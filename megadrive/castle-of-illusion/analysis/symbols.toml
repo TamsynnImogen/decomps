@@ -452,6 +452,7 @@ note = "Bus-request Z80, copy $0784B0[$EF0]->Z80 $0000, $0793A0[$880]->$0F00, $0
 [[symbol]]
 addr = 0x0784B0
 name = "Z80DriverImage"
+size = 0xEF0
 kind = "data"
 confidence = "confirmed"
 note = "$EF0 bytes loaded at Z80 $0000 (Z80 program). Disassembly of Z80 code is not yet done."
@@ -459,6 +460,7 @@ note = "$EF0 bytes loaded at Z80 $0000 (Z80 program). Disassembly of Z80 code is
 [[symbol]]
 addr = 0x0793A0
 name = "Z80Block_0F00"
+size = 0x880
 kind = "data"
 confidence = "confirmed"
 note = "$880 bytes loaded at Z80 $0F00. Contents not yet identified (code or data)."
@@ -466,6 +468,7 @@ note = "$880 bytes loaded at Z80 $0F00. Contents not yet identified (code or dat
 [[symbol]]
 addr = 0x079C20
 name = "Z80Block_1900"
+size = 0x2C0
 kind = "data"
 confidence = "confirmed"
 note = "$2C0 bytes loaded at Z80 $1900. Contents not yet identified."
@@ -473,6 +476,7 @@ note = "$2C0 bytes loaded at Z80 $1900. Contents not yet identified."
 [[symbol]]
 addr = 0x079F76
 name = "Z80MailboxInit"
+size = 0xF
 kind = "data"
 confidence = "confirmed"
 note = "15 bytes loaded at Z80 $1C00; the 68000 later writes command bytes at $A01C08..$A01C13."
