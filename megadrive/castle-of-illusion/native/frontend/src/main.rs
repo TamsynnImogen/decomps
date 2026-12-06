@@ -7,8 +7,10 @@
 //!   coi --headless --frames N --screenshot out.ppm   (offscreen, for tests)
 //!
 //! Controls: D-pad / arrows scroll, START / Enter next round, Esc quits.
-//! Plane B scrolls at half the camera speed: a viewer approximation, not
-//! the game's per-level scroll rules (not yet analysed).
+//! Plane B follows the round's parallax routine (header +2, table
+//! $00FB20; coi_gameplay::camera), from the viewer's free camera. The
+//! viewer wraps plane B instead of clamping it, and rounds whose own
+//! scroll routine moves the planes are not reproduced.
 
 use coi_assets::rom::Rom;
 use coi_assets::rounds::{self, Plane, PlaneImage};
@@ -62,6 +64,7 @@ struct Viewer {
     a: PlaneImage,
     b: PlaneImage,
     backdrop: u32,
+    parallax: u16,
     cam_x: i32,
     cam_y: i32,
 }
@@ -72,7 +75,9 @@ impl Viewer {
         let backdrop = coi_assets::palette::to_rgb(s.cram[0]);
         let a = rounds::render_plane(&rom.data, &s, Plane::A, u32::MAX);
         let b = rounds::render_plane(&rom.data, &s, Plane::B, backdrop);
-        Ok(Viewer { level, round, a, b, backdrop, cam_x: 0, cam_y: 0 })
+        let hdr = rounds::round_header(&rom.data, level, round);
+        let parallax = u16::from_be_bytes([rom.data[hdr + 2], rom.data[hdr + 3]]);
+        Ok(Viewer { level, round, a, b, backdrop, parallax, cam_x: 0, cam_y: 0 })
     }
 
     fn step(&mut self, pad: PadFrame) -> bool {
@@ -88,10 +93,12 @@ impl Viewer {
     }
 
     fn draw(&self, fb: &mut [u32]) {
+        let (tx, ty) = coi_gameplay::camera::parallax_target(self.parallax, (self.cam_x as i16, self.cam_y as i16));
+        let (box_, boy) = (tx.map_or(0, i32::from), ty.map_or(0, i32::from));
         for y in 0..H {
             for x in 0..W {
                 let mut c = self.backdrop;
-                let (bx, by) = (x as i32 + self.cam_x / 2, y as i32 + self.cam_y / 2);
+                let (bx, by) = (x as i32 + box_, y as i32 + boy);
                 if self.b.width > 0 && self.b.height > 0 {
                     let bx = bx.rem_euclid(self.b.width as i32) as usize;
                     let by = by.rem_euclid(self.b.height as i32) as usize;

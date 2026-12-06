@@ -8,5 +8,6 @@ publish.workspace = true
 
 [dependencies]
 coi-engine = { path = "../engine" }
+coi-gameplay = { path = "../gameplay" }
 coi-assets = { path = "../assets" }
 coi-platform = { path = "../platform" }

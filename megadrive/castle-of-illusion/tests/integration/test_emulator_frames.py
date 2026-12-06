@@ -568,3 +568,29 @@ def test_camera_follows_dead_zone_model(emu):
             emu.run(1, keys)
             want = follow(*cam, emu.u16(0xDC10), emu.u16(0xDC14), zone, bounds)
             assert want == (emu.u16(0xFA84), emu.u16(0xFA80)), (stage, k)
+
+
+def test_plane_b_parallax_model(emu):
+    """tools/reference/camera.py's plane B (parallax routine $FF9802 from
+    the round header, then clamp or not by $FF9800 bit 0) matches every
+    frame in stage 9 (routine 7, unclamped) and stage 25 (routine 11,
+    clamped). A one-off run over all 27 stages (600 frames each, not kept
+    as a test for time) matched every unshaken frame in 26; in stage 11
+    its own $FF9808 routine moves plane B."""
+    from reference.camera import follow_plane_b
+    for stage in (9, 25):
+        _start_stage(emu, stage)
+        routine = emu.u16(0x9802)
+        clamp = not emu.u8(0x9800) & 1
+        for k in range(400):
+            b = (emu.u16(0xFAC4), emu.u16(0xFAC0))
+            step_y = emu.u16(0xFADC)
+            keys = {"RIGHT"} if (k // 200) % 2 == 0 else {"LEFT"}
+            if k % 50 < 15:
+                keys |= {"C"}
+            emu.run(1, keys)
+            if emu.u16(0xF362) or emu.u16(0xF364):
+                continue
+            bounds = [emu.u16(0xFAE0 + 2 * i) for i in range(4)]
+            want = follow_plane_b(*b, step_y, routine, emu.u16(0xFA84), emu.u16(0xFA80), bounds, clamp)
+            assert want == (emu.u16(0xFAC4), emu.u16(0xFAC0)), (stage, k)

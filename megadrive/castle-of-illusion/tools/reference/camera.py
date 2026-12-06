@@ -37,3 +37,52 @@ def follow(cam_x: int, cam_y: int, px: int, py: int, zone, bounds):
     sy = dead_zone_step(py - cam_y, yh, yl)
     return (min(max(cam_x + sx, min_x), max_x),
             min(max(cam_y + sy, min_y), max_y))
+
+
+def _asr(v: int, n: int) -> int:
+    """asr.w on a 16-bit value."""
+    v &= 0xFFFF
+    return ((v ^ 0x8000) - 0x8000) >> n & 0xFFFF
+
+
+def _divu(v: int, d: int) -> int:
+    return (v & 0xFFFF) // d & 0xFFFF
+
+
+def plane_b_target(routine: int, ax: int, ay: int):
+    """Plane B's target (x, y) for the $FF9802 routine (table $00FB20)
+    given plane A's camera; None for an axis the routine leaves alone."""
+    m = lambda v, k: (v * k) & 0xFFFF
+    return {
+        0: (None, None),
+        1: (_asr(ax, 1), _asr(m(ay, 7), 3)),
+        2: (_asr(ax, 1), _asr(ay, 1)),
+        3: (_asr(ax, 1), _divu(ay, 11)),
+        4: (_asr(ax, 1), None),
+        5: (ax, ay),
+        6: (_asr(m(ax, 7), 3), ay),
+        7: (_asr(ax, 1), _divu(m(ay, 2), 3)),
+        8: (_asr(ax, 1), _asr(ay, 1)),
+        9: (ax, ay),
+        10: (_asr(m(ax, 5), 2), ay),
+        11: (_asr(ax, 2), _divu(m(ay, 2), 5)),
+    }[routine]
+
+
+def follow_plane_b(bx: int, by: int, step_y_prev: int, routine: int, ax: int, ay: int, bounds,
+                   clamp: bool = True):
+    """One frame of plane B ($00FB10 then $00F872 with a6 = $FFFAC0).
+    bounds = plane B's (min_y, min_x, max_y, max_x) at $FFFAE0. A routine
+    that leaves Y alone reuses the previous Y step (+$1C is not
+    rewritten), which is 0 in practice. With bit 0 of $FF9800 set
+    ($00F7B4) the steps are added without the clamp (and the per-line
+    scroll paths that follow are not modelled here): clamp=False."""
+    tx, ty = plane_b_target(routine, ax, ay)
+    sx = 0 if tx is None else (tx - bx)
+    sy = step_y_prev if ty is None else (ty - by)
+    min_y, min_x, max_y, max_x = [(v ^ 0x8000) - 0x8000 for v in bounds]
+    s16 = lambda v: ((v & 0xFFFF) ^ 0x8000) - 0x8000
+    nx, ny = s16(bx + sx), s16(by + sy)
+    if clamp:
+        nx, ny = min(max(nx, min_x), max_x), min(max(ny, min_y), max_y)
+    return nx & 0xFFFF, ny & 0xFFFF

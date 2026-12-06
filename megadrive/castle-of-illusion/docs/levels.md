@@ -136,9 +136,36 @@ Reference model `tools/reference/camera.py`: predicts the camera exactly
 on every frame of 1,200-frame runs (walking both ways, jumping) in stages
 0, 1, 5, 9 and 13 (6,000 frames); integration test
 `test_camera_follows_dead_zone_model`. Rounds with their own scroll
-routine (auto-scroll, the raster scene) are not modelled, and plane B's
-parallax rules (the per-round routine tables `$00F6FE`/`$00FB20`) are
-not yet analysed.
+routine (auto-scroll, the raster scene) are not modelled.
+
+### Plane B parallax — confirmed
+
+Header +2 → `ParallaxRoutine` (`$FFFF9802`) selects a routine in
+`$00FB20` that sets plane B's step to *target − current* (A = plane A):
+
+| Routine | X target | Y target | Stages (emulator) |
+|---|---|---|---|
+| 0 | — | — | 11 |
+| 1 | A/2 | 7A/8 | 0, 1, 2, 4, 6, 8 |
+| 2, 8 | A/2 | A/2 | 3; 10, 12 |
+| 3 | A/2 | A/11 | 5 |
+| 4 | A/2 | — | 7 |
+| 5 | A | A | 13–17 |
+| 6 | 7A/8 | A | 23, 24 |
+| 7 | A/2 | 2A/3 | 9 |
+| 9 | A | A, plus a line-wave table (`$00FBEA`) | 18–20 |
+| 10 | 5A/4 | A | 21, 22 |
+| 11 | A/4 | 2A/5 | 25, 26 |
+
+Halving is `asr.w`, the thirds/fifths/elevenths `divu.w`. Then
+`ScrollPlaneApply` clamps plane B to its own bounds, unless bit 0 of the
+byte `$FFFF9800` is set (`$00F7B4`), when the steps are added unclamped
+(stage 9). Checked frame by frame in all 27 stages (600 frames each,
+walking both ways and jumping): exact on every frame without screen shake
+in 26 stages; stage 11's plane B is moved by its `$FF9808` routine (`$00F6FE`
+entry 11, not analysed). Integration test `test_plane_b_parallax_model`;
+Rust port `coi_gameplay::camera` (tested against recorded frames), used by
+the native viewer.
 
 ## Block map — confirmed
 

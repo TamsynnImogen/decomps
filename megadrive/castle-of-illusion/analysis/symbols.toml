@@ -5929,3 +5929,24 @@ name = "InitScrollPlane"
 kind = "code"
 confidence = "strong"
 note = "Copies 16 header bytes into a plane state block (a1) and sets the clamps: min 0 (min X = start X if bit 31 of the start long), max Y = rows*16-224, max X = width*16-320."
+
+[[symbol]]
+addr = 0xFFFF9802
+name = "ParallaxRoutine"
+kind = "ram"
+confidence = "confirmed"
+note = "Round header +2: plane B parallax routine, index into tbl_00FB20 (docs/levels.md, Plane B parallax). Emulator: the model matches every frame in 26 of 27 stages."
+
+[[symbol]]
+addr = 0x00FB10
+name = "UpdateParallax"
+kind = "code"
+confidence = "confirmed"
+note = "Dispatch ParallaxRoutine through tbl_00FB20: each routine sets plane B's step (+$1C/+$1E of $FFFAC0) to a fraction of plane A's camera minus plane B's position."
+
+[[symbol]]
+addr = 0x00F7A4
+name = "UpdateScroll"
+kind = "code"
+confidence = "strong"
+note = "Per frame: ScrollPlaneApply for plane A, UpdateParallax, then plane B either through ScrollPlaneApply (clamped) or, with bit 0 of $FF9800, unclamped with the per-line scroll paths ($FF9870 = 2 or 3)."
