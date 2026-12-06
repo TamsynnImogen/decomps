@@ -83,6 +83,18 @@ V-scroll raster effect, RNG.
   timer B effects/commands), command ranges and tables, sound bank at ROM
   `$070000` (music table `$07008D`), effect tables in Z80 RAM `$0F00`.
   `PlaySound` `$079F86` (97 call sites). docs/sound.md.
+* **Data formats decoded** (2026-12-06): bank header, song and effect
+  headers, sequence bytes (durations, notes, 32 commands with parameter
+  counts), 25-byte FM voices; music voices come from a second bank
+  (`$078000`) selected by the mailbox defaults `$1C0D`/`$1C0E`. Handlers
+  named in `analysis/z80_symbols.toml`. `tools/assets/sound.py` parses
+  all 27 songs and 40 effects: 33,752 of the bank's 33,968 bytes and all
+  but 7 bytes of the Z80 RAM data blocks. The rest is unread header words,
+  fill and three unreferenced sequences, which parse exactly to their gap
+  ends. Every jump target lands on an element boundary, except one. Song
+  `$90`'s control track jumps into song `$81`'s header: a probable
+  original bug, not yet observed at run time.
+  `tests/regression/test_sound_data.py`.
 
 ### Levels and collision (M3) — 2026-12-06
 * 6 levels with 6/4/4/10/4/1 rounds (three tables agree); round header
@@ -197,7 +209,9 @@ V-scroll raster effect, RNG.
   | Nemesis / Enigma / palettes | 294,491 + 2,702 | decoded from referenced pointers |
   | code + jump tables | 81,260 + 2,864 | tracer |
   | player art | 40,192 | `PlayerArtTable` entries, 1 KiB copies |
-  | sound banks, Z80 images | 33,884 + 6,719 | bank window; loader lengths (formats inside not decoded) |
+  | sound sequences, tables, voices | 32,857 + 1,743 + 2,025 | `sound.py`: parsed from the song/effect tables with the driver's formats |
+  | unreferenced sound (sequences that fit their gap; unread header words) | 77 + 55 | `sound.py` exact fit; rest of the bank window |
+  | Z80 driver code image and mailbox | 3,846 | loader lengths (traced by `z80_driver.py`) |
   | sprite animations + mappings | 17,545 | `anim_extent.py` from `+$06` pointers |
   | declared data tables | 14,755 | `symbols.toml`, sizes from the readers' index ranges |
   | object placement | 10,046 | `spawns.py` (all rounds) |
@@ -297,7 +311,8 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
   not resolved. All other stages and the attract sequence pass.
 * The sound banks' contents (`$070000-$0784AF`) are addressed by the Z80
   through raw window addresses: padding *inside* them breaks the music.
-  How the Z80 selects the second bank (`$078000`) is not traced yet.
+  The second bank (`$078000`, music voices) is selected by the mailbox
+  defaults `$1C0D`/`$1C0E` (docs/sound.md).
 * Data reached only on paths no scenario exercises (Practice end,
   continue screens, level 5 in normal play) may still hold raw pointers.
 
@@ -308,19 +323,23 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 * 0.23% of the ROM is not decoded (`tools/assets/coverage.py`): 898
   bytes in 154 small inline tables whose layout is not read (their extent
   is fixed by the code around them) and 310 bytes with no reference.
-  "Sound" (33,884) and the Z80 images are classified by extent only: the
-  song and voice formats inside them are not decoded. `fill?` (3,859
-  bytes of $00/$FF runs) is a heuristic.
+  Sound data is parsed with the driver's formats (`sound.py`); what each
+  command does at run time is read from the handlers, not yet compared
+  with emulator audio. `fill?` (3,859 bytes of $00/$FF runs) is a
+  heuristic.
 * Object type ids `$5C`, `$5E`, `$63` point at non-code (presumed unused).
 * Header region field is "US" ("S" is non-standard); serial prefix "Gk".
 * Emulator traces are per-frame only (libretro has no CPU trace API).
 * SDL3 dev packages not installed, so no window/renderer yet.
-* Z80: ~52% of loaded bytes are untraced data (tables, effects, one song);
-  track command handlers and `$D0`–`$D3` commands unnamed.
+* Z80: ~52% of loaded bytes are data (effect tables and sequences, song
+  `$92`), now parsed by `sound.py`. `$E2` (writes `$1C19`, no reader
+  found) and `$FC` (pause control) are tentative. The song `$90` stray
+  jump is not confirmed at run time: the libretro host does not expose Z80
+  RAM.
 
 ## Test results (2026-12-06)
 
-* `make test`: **71 passed** (Python: unit, ROM identity, matching build,
+* `make test`: **75 passed** (Python: unit, ROM identity, matching build,
   capstone cross-check, routine execution, emulator integration).
 * `make native-test`: **35 passed** (engine 15, gameplay 5, modding 14,
   example-mod integration 1).
@@ -335,8 +354,8 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
    art (`$016B80`); object placement per round; collision type meanings.
 2. Object types: name the invisible scene objects by reading their
    handlers.
-3. Sound: name track commands, decode note/instrument formats, map game
-   events to sound ids.
+3. Sound: map game events to sound ids; a converter to an intermediate
+   format and an offline renderer checked against emulator audio.
 4. Rest of the player: walk acceleration routine, jump start, swimming,
    enemy contact (`$0092D2`).
 5. Instruction-level traces when needed: MAME's debugger (RPM unpacked

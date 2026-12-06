@@ -69,3 +69,259 @@ addr = 0x09AD
 count = 32
 name = "TrackCommandTable"
 note = "Sequence bytes $E0-$FF inside music/effect data dispatch here (sub_097C)."
+
+# ---------------------------------------------------------------- 68000 control commands $D0-$D3 (2026-12-06)
+[[symbol]]
+addr = 0x0769
+name = "CmdFadeOutMusic"
+kind = "code"
+confidence = "strong"
+note = "$D0: fade counter $1C0F = $28, step period $1C10/$1C11 = 3; sub_0783 then raises every music track's attenuation (ix+$19, ix+6) each period and stops everything (sub_07D5) when the counter runs out. Also turns off the two music PSG tracks ($1D90/$1DC0) and silences the PSG."
+
+[[symbol]]
+addr = 0x07D5
+name = "StopAllSound"
+kind = "code"
+confidence = "strong"
+note = "$D1 and the fallback of ProcessCommands: clear $1C0D-$1FA3, keeping the voice-bank word $1C0D/$1C0E and $1C1B, divider 1, key off and silence all FM operators, PSG off, $27 = $0F."
+
+[[symbol]]
+addr = 0x0856
+name = "SilencePSG"
+kind = "code"
+confidence = "strong"
+note = "$D2: write $9F $BF $DF $FF (all four PSG channels to maximum attenuation)."
+
+[[symbol]]
+addr = 0x0511
+name = "CmdStopEffectsC8"
+kind = "code"
+confidence = "strong"
+note = "$D3: stop the two tracks at $1E20/$1E50 (the $C8 effect class, $1C1D = $80) through TrkStop."
+
+# ---------------------------------------------------------------- sequence commands $E0-$FF (TrackCommandTable)
+# Parameter counts are those tools/assets/sound.py uses (CMD_LEN); the
+# whole sound bank parses with them (tests/regression/test_sound_data.py).
+[[symbol]]
+addr = 0x0C49
+name = "TrkPan"
+kind = "code"
+confidence = "strong"
+note = "$E0 p: $B4 = (ix+$0A & $3F) | p (pan bits; AMS/FMS kept)."
+
+[[symbol]]
+addr = 0x0AA8
+name = "TrkDetune"
+kind = "code"
+confidence = "strong"
+note = "$E1 d: frequency offset ix+$10 (signed, added in sub_03F9)."
+
+[[symbol]]
+addr = 0x0AAC
+name = "TrkSet1C19"
+kind = "code"
+confidence = "tentative"
+note = "$E2 v: $1C19 = v. No reader of $1C19 found in the traced driver."
+
+[[symbol]]
+addr = 0x0AD1
+name = "TrkSilenceStop"
+kind = "code"
+confidence = "strong"
+note = "$E3: TL = $7F and release on the channel's operators (sub_08A3), then TrkStop."
+
+[[symbol]]
+addr = 0x0AE1
+name = "TrkPSGEnvelope"
+kind = "code"
+confidence = "strong"
+note = "$E4 a b c d e: copy 5 bytes to ix+$11..$15 (PSG envelope state/rates), ix+$16 = 1."
+
+[[symbol]]
+addr = 0x0A9C
+name = "TrkTieDetune"
+kind = "code"
+confidence = "strong"
+note = "$E5 d: FM: tie (flag bit 1) and detune ix+$10 = d (1 byte). PSG: skip 2 bytes without effect."
+
+[[symbol]]
+addr = 0x0C8B
+name = "TrkVolumeAdd"
+kind = "code"
+confidence = "strong"
+note = "$E6 v: FM only: ix+6 += v + ix+$19, then rewrite TL (sub_0C63)."
+
+[[symbol]]
+addr = 0x0AF4
+name = "TrkTie"
+kind = "code"
+confidence = "strong"
+note = "$E7: no parameter; set flag bit 1 so the next note does not key off/on."
+
+[[symbol]]
+addr = 0x0AD7
+name = "TrkNoteCut"
+kind = "code"
+confidence = "strong"
+note = "$E8 t: ix+$1E/$1F = t * tempo multiplier: key off that many ticks into each note."
+
+[[symbol]]
+addr = 0x0C5A
+name = "TrkLFO"
+kind = "code"
+confidence = "strong"
+note = "$E9 l p: YM $22 (LFO) = l; $B4 = (ix+$0A & $C0) | p."
+
+[[symbol]]
+addr = 0x0A8F
+name = "TrkTimerA"
+kind = "code"
+confidence = "strong"
+note = "$EA hi lo: timer A value $1C05 = hi, $1C04 = lo (written to YM $24/$25 on the next reload, sub_00AD)."
+
+[[symbol]]
+addr = 0x0A84
+name = "TrkQueueCommand"
+kind = "code"
+confidence = "strong"
+note = "$EB c: $1C09 = c (processed as a sound command, e.g. an effect or $D0-$D3)."
+
+[[symbol]]
+addr = 0x0AB0
+name = "TrkPSGVolumeAdd"
+kind = "code"
+confidence = "strong"
+note = "$EC v: PSG only: ix+6 += v; clears flag bit 4 and decrements ix+$17."
+
+[[symbol]]
+addr = 0x09F8
+name = "TrkTieMode"
+kind = "code"
+confidence = "strong"
+note = "$ED m: m = 1 sets flag bits 3 and 1 (legato), otherwise clears them."
+
+[[symbol]]
+addr = 0x0A88
+name = "TrkDivider"
+kind = "code"
+confidence = "strong"
+note = "$EE n: music update every n-th timer A tick ($1C16/$1C17)."
+
+[[symbol]]
+addr = 0x0B37
+name = "TrkVoice"
+kind = "code"
+confidence = "strong"
+note = "$EF v: FM: load 25-byte voice v (sub_044B selects the voice bank, sub_04B6 writes it). PSG: derive envelope rates ix+$12..$16 from voice v's bytes +5, +9, +13, +17 via the tables at $0BC0-$0C3F."
+
+[[symbol]]
+addr = 0x0AC3
+name = "TrkModulation"
+kind = "code"
+confidence = "strong"
+note = "$F0 a b c d: ix+$20/$21 = address of the 4 parameter bytes (read in place by sub_033D/sub_0385: delay, period, step, count), ix+7 = $80 (on)."
+
+[[symbol]]
+addr = 0x0C95
+name = "TrkVolume"
+kind = "code"
+confidence = "strong"
+note = "$F1 v: ix+6 = v; FM: ix+6 = v/4 + ix+$19 and rewrite TL."
+
+[[symbol]]
+addr = 0x0CEA
+name = "TrkStop"
+kind = "code"
+confidence = "strong"
+note = "$F2: track off (flag bit 7 clear), key off; an effect track restores the music voice of the channel it borrowed."
+
+[[symbol]]
+addr = 0x0CB4
+name = "TrkPSGNoise"
+kind = "code"
+confidence = "strong"
+note = "$F3 n: PSG noise control byte; n = 0 turns noise mode off."
+
+[[symbol]]
+addr = 0x0A98
+name = "TrkQueueMusic"
+kind = "code"
+confidence = "strong"
+note = "$F4 m: $1C0C = m (start music m at the next ProcessCommands; values < $81 are ignored there)."
+
+[[symbol]]
+addr = 0x09ED
+name = "TrkTimerAAdd"
+kind = "code"
+confidence = "strong"
+note = "$F5 n: timer A word $1C04 += n."
+
+[[symbol]]
+addr = 0x0CE4
+name = "TrkJump"
+kind = "code"
+confidence = "strong"
+note = "$F6 lo hi: continue at the little-endian Z80 address."
+
+[[symbol]]
+addr = 0x0D98
+name = "TrkLoop"
+kind = "code"
+confidence = "strong"
+note = "$F7 s n lo hi: counter ix+$28+s (loaded with n when 0), decrement; nonzero: jump."
+
+[[symbol]]
+addr = 0x0D6B
+name = "TrkCall"
+kind = "code"
+confidence = "strong"
+note = "$F8 lo hi: push the return address on the track's stack (ix+9 index, grows down inside the track block) and jump."
+
+[[symbol]]
+addr = 0x0D85
+name = "TrkReturn"
+kind = "code"
+confidence = "strong"
+note = "$F9: pop the return address."
+
+[[symbol]]
+addr = 0x0CB0
+name = "TrkTranspose"
+kind = "code"
+confidence = "strong"
+note = "$FA t: transpose ix+5 = t (semitones added to notes)."
+
+[[symbol]]
+addr = 0x0CA9
+name = "TrkTransposeAdd"
+kind = "code"
+confidence = "strong"
+note = "$FB t: ix+5 += t."
+
+[[symbol]]
+addr = 0x0A12
+name = "TrkPauseControl"
+kind = "code"
+confidence = "tentative"
+note = "$FC m: with $1C13 = 0 resume paused tracks (flag bit 2 -> 7); else m = 4 stop all music tracks, m = 5 resume, other values set $1C12 and stop this track. $1C12/$1C13 are written by the 68000 at $009786-$0097A8."
+
+[[symbol]]
+addr = 0x0CD7
+name = "TrkJumpUnlessFlag"
+kind = "code"
+confidence = "strong"
+note = "$FD lo hi: if $1C08 is set (68000 writes it at $002430, $00D948) clear it and continue; otherwise jump."
+
+[[symbol]]
+addr = 0x0AFA
+name = "TrkCh3Special"
+kind = "code"
+confidence = "strong"
+note = "$FE a b c d: on FM channel 3 only: special (per-operator frequency) mode, offsets from the table at $0B2F; other channels skip the 4 bytes."
+
+[[symbol]]
+addr = 0x0A0E
+name = "TrkVolumeBase"
+kind = "code"
+confidence = "strong"
+note = "$FF v: ix+$19 = v (added by $E6/$F1 and the fade)."

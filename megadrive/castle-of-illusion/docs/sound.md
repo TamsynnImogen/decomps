@@ -1,4 +1,4 @@
-# Sound: Z80 driver and 68000 interface (partial)
+# Sound: Z80 driver, 68000 interface and data formats
 
 ## Loading — confirmed
 
@@ -26,7 +26,8 @@ and notes live in `analysis/z80_symbols.toml`.
 The 68000 puts a sound id in `$FFF40E` and calls `$079F86` (`PlaySound`),
 which takes the Z80 bus and writes the id to Z80 `$1C0C` if it is below
 `$A0`, otherwise to `$1C0A`. Other 68000 writes to `$1C08`–`$1C13` exist
-(e.g. `$002430`, `$009786`) and are not yet classified.
+(`$002430` and `$00D948` set `$1C08`, read by sequence command `$FD`;
+`$009786`–`$0097A8` write `$1C12`/`$1C13`, read by `$FC` and `sub_070F`).
 
 Inside the driver, `ProcessCommands` (`$04DB`) dispatches by id:
 
@@ -35,7 +36,7 @@ Inside the driver, `ProcessCommands` (`$04DB`) dispatches by id:
 | `$81`–`$9F` | music | bank `$808D` (ROM `$07008D`), 31 entries; ids `$8D $8F $95 $97` are empty (0) |
 | `$A0`–`$C6` | sound effect | Z80 `$0F00`, 39 entries |
 | `$C7`–`$CF` | second effect class (uses another track set) | Z80 `$0F4E`; only `$C8` has a real entry (it points at the same data as `$B3`); others would read effect data as pointers |
-| `$D0`–`$D3` | control commands | `CommandTableD0` (`$0509`); handlers `$0769`, `$07D5` (also used as "stop all"), `$0856`, `$0511`. Not yet named |
+| `$D0`–`$D3` | control commands | `CommandTableD0` (`$0509`): `$D0` `CmdFadeOutMusic`, `$D1` `StopAllSound` (also the fallback for ids < `$80`), `$D2` `SilencePSG`, `$D3` `CmdStopEffectsC8` |
 | `$D4`–`$D8` | — | pass the range check but index past the 4-entry table into code: never send |
 
 ## Timing — strong
@@ -55,29 +56,141 @@ timer rates, not per video frame.
 
 ## Data in the 68000 ROM — strong
 
-Bank select (`$06FF`) writes the 9-bit bank from `$1C00`/`$1C01` to the
-bank register `$6000`. The default `$07`,`$00` maps Z80 `$8000`–`$FFFF`
-to ROM **`$070000`–`$077FFF`**: the sound data bank. Its first words:
+Bank select (`$06FF`) writes a 9-bit bank number to the bank register
+`$6000`. Two banks are used, both from the mailbox defaults
+(`Z80MailboxInit`), which the 68000 never changes:
 
-| Bank address | Value | Used by |
+| Mailbox | Value | ROM window | Used for |
+|---|---|---|---|
+| `$1C00`/`$1C01` | `$07`,`$00` | `$070000`–`$077FFF` | tables, songs, sequences (default bank) |
+| `$1C0D`/`$1C0E` | `$07`,`$80` | `$078000`–`$07FFFF` | music FM voices (`sub_044B`, TL writes `sub_0C63`); the driver switches back afterwards |
+
+### Bank header
+
+`rst $20` (`$0020`) reads the word at `$8000 + c`; the code uses
+c = 0, 2, 4 and 6 only:
+
+| Word | Value | Table |
 |---|---|---|
-| `$8000` | `$803E` | (probably FM instrument voices; `rst $20` with c = 0) |
-| `$8002` | `$0F4E` | `$C8`… effect table |
-| `$8004` | `$808D` | music table |
-| `$8006` | `$0F00` | `$A0`… effect table |
+| `$8000` | `$803E` | priority, one byte per id `$81`–`$CF` (`sub_087B`: a lower or equal priority replaces the current effect) |
+| `$8002` | `$0F4E` | `$C8` effect table, one entry (Z80 RAM) |
+| `$8004` | `$808D` | music table, 31 words for `$81`–`$9F`; `$8D $8F $95 $97` are 0 |
+| `$8006` | `$0F00` | effect table, 39 words for `$A0`–`$C6` (Z80 RAM) |
 
-A song header (pointed to by the music table) holds at least: +2 number
-of FM tracks, +3 number of PSG tracks, +4 a tempo/timing byte, then
-4-byte track entries from +6. Track state blocks are `$30` bytes: music at
-`$1C70` (9), one at `$1C40`, effects at `$1D90`, `$1DC0`, `$1E20` (2),
-`$1E80` (6). Byte `$E0`–`$FF` inside track data are commands dispatched
-through `TrackCommandTable` (`$09AD`, 32 handlers, unnamed).
+The next 54 bytes (`$070008`–`$07003D`) look like further pointer words
+and bytes but no code reads them (probably left from another game's
+driver; unreferenced).
+
+### Song header (`sub_0532`)
+
+| Offset | Size | Meaning |
+|---|---|---|
+| +0 | word | voice table (Z80 address, voice bank); always `$8000` |
+| +2 | byte | FM track count n, including the control track |
+| +3 | byte | PSG track count |
+| +4 | byte | tempo multiplier (durations are multiplied by it, `sub_02C5`) |
+| +5 | byte | not read |
+| +6 | 4 × n | FM entries: sequence word, transpose, volume |
+| | 6 × PSG | PSG entries: sequence word, transpose, volume, modulation flag, envelope voice |
+
+Track blocks are `$30` bytes. The first FM entry is a **control track**
+(`$1C40`, `sub_0975`): it plays no notes; it reads only durations and
+commands (typically `$EA` timer A changes). The others go to `$1C70`
+onwards (channels from the table at `$05D3`). PSG tracks go to `$1D90`
+and `$1DC0`.
+
+### Effect header (`loc_05F0`)
+
+| Offset | Size | Meaning |
+|---|---|---|
+| +0 | word | voice table (Z80 RAM, next to the effect) |
+| +2 | byte | tempo multiplier |
+| +3 | byte | track count |
+| +4 | 6 × count | flags (always `$80`), channel (`$02` FM 3, `$C0` PSG 3), sequence word, transpose, volume |
+
+An effect track borrows the channel from the music (`sub_0679` maps the
+channel to the effect slot and the music track it mutes) and gives it
+back when it stops (`TrkStop` reloads the music voice).
+
+### Sequences (`sub_01EB`, `sub_097C`)
+
+| Byte | Meaning |
+|---|---|
+| `$00`–`$7F` | duration only (ticks × tempo multiplier) |
+| `$80` | rest |
+| `$81`–`$DF` | note (semitone from the frequency table at `$08C1`, plus transpose) |
+| `$E0`–`$FF` | command, then its parameters |
+
+A note or rest uses the next byte as its duration when it is below
+`$80`, otherwise the previous duration again. Flag bit 5 of a track would
+add a detune byte before the duration, but no song or effect sets it.
+
+Commands, with their parameter bytes (handlers named in
+`analysis/z80_symbols.toml`, all strong unless marked):
+
+| Cmd | Params | Name | Cmd | Params | Name |
+|---|---|---|---|---|---|
+| `$E0` | 1 | pan | `$F0` | 4 | modulation (read in place) |
+| `$E1` | 1 | detune | `$F1` | 1 | volume |
+| `$E2` | 1 | write `$1C19` (tentative: no reader) | `$F2` | 0 | stop track |
+| `$E3` | 0 | silence and stop | `$F3` | 1 | PSG noise |
+| `$E4` | 5 | PSG envelope | `$F4` | 1 | queue music |
+| `$E5` | 1 FM / 2 PSG | tie + detune | `$F5` | 1 | timer A add |
+| `$E6` | 1 | FM volume add | `$F6` | 2 | jump |
+| `$E7` | 0 | tie | `$F7` | 4 | loop (slot, count, word) |
+| `$E8` | 1 | note cut | `$F8` | 2 | call |
+| `$E9` | 2 | LFO + AMS/FMS | `$F9` | 0 | return |
+| `$EA` | 2 | timer A | `$FA` | 1 | transpose |
+| `$EB` | 1 | queue sound command | `$FB` | 1 | transpose add |
+| `$EC` | 1 | PSG volume add | `$FC` | 1 | pause control (tentative) |
+| `$ED` | 1 | tie mode | `$FD` | 2 | jump unless `$1C08` set |
+| `$EE` | 1 | divider | `$FE` | 4 | FM 3 special mode |
+| `$EF` | 1 | voice / PSG envelope | `$FF` | 1 | volume base |
+
+Words are little-endian Z80 addresses: `$8000`+ in the default bank, or
+Z80 RAM (song `$92` and all effects live in the loaded RAM blocks).
+
+### Voices (`sub_04B6`, `sub_0C63`)
+
+25 bytes: `$B0` (feedback/algorithm), then 4 bytes each for `$30`
+(DT/MUL), `$50` (RS/AR), `$60` (AM/D1R), `$70` (D2R), `$80` (SL/RR) in
+operator order 1, 3, 2, 4 (register list at `$0499`), then 4 TL bytes
+(`$40`; a TL byte with bit 7 set has the track volume added). PSG tracks
+use the same voices: `$EF` turns bytes +5, +9, +13 and +17 into envelope
+rates through the tables at `$0BC0`–`$0C3F`.
+
+### Byte coverage — verified by parsing
+
+`tools/assets/sound.py` follows every song and effect with these rules
+(jumps, calls, loops and conditional jumps followed);
+`tests/regression/test_sound_data.py` pins the result:
+
+* Bank `$070000`–`$0784AF` (33,968 bytes): 33,752 parsed as tables,
+  headers, sequences and voices. The 48 music voices (25 bytes each) fill
+  `$078000`–`$0784AF` exactly; voices 19, 25 and 27 are never selected.
+  The rest: 54 unread header bytes, 85 bytes of `$FF` fill at the bank end,
+  and three unreferenced sequences (`$072393`, a second return;
+  `$074036`–`$074056`; `$074438`–`$074462`, with an internal call).
+  Each of the three parses as a sequence that ends exactly at the end of
+  its gap.
+* Z80 `$0F00` block: all but 7 bytes parsed: a 6-byte track entry after
+  effect `$C1`'s header (count 1), and the block's last byte.
+* Z80 `$1900` block: entirely song `$92`.
+* Every jump/call/loop target lands on the start of an element, with one
+  exception. Song `$90`'s control track ends with `$F6` to `$80F2`,
+  inside song `$81`'s header, and its jump word shares its last byte with
+  the first byte of `$90`'s next track. By the data, the control track
+  reaches that jump at tick 2,448, when all the other `$90` tracks loop.
+  It would then read `$81`'s header as control data. **Observed in the
+  emulator: not yet.** This looks like an original bug in the data. The
+  parser reports it and does not follow it.
 
 ## Not done yet
 
-* Name the `$D0`–`$D3` commands and the 32 track commands.
-* Decode the track/note format and the instrument format, then write a
-  converter (sound data → a documented intermediate format) and an
-  offline renderer to compare against recordings from the emulator.
+* Confirm the song `$90` stray jump at run time (Z80 RAM is not exposed
+  by the libretro host).
+* Write a converter (sound data → a documented intermediate format) and
+  an offline renderer to compare against recordings from the emulator.
 * Map which game event sends which id (the 68000 call sites of
   `PlaySound`).
+* `$E2` (`$1C19`) has no reader in the traced code; `$FC` is tentative.

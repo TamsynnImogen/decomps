@@ -19,7 +19,12 @@ inventory (tools/assets/inventory.py), each with its evidence:
   byte_map     cmd + w/h/base header, one byte per cell (sub_00AE1E)
   anim_frames  animation-slot frame lists (SetupAnimSlots records)
   map_block    animated level-map blocks (w*h bytes per frame)
-  sound        sound banks $070000-$0784AF (Z80 window data)
+  sound_seq/sound_table/sound_voice  song and effect sequences, their
+               headers and tables, FM voices (tools/assets/sound.py), in
+               the bank window $070000-$0784AF and the Z80 RAM images
+  sound_seq_unref  bank gaps that parse as a sequence ending exactly at
+               the gap end (unused song fragments)
+  sound_unref?  rest of the bank window: no table or track reaches it
   z80_driver   Z80 driver images copied by the loader (symbol sizes)
   sprite_anim  animation tables and frame mappings (anim_extent.py)
   placement    object spawn lists and start lists (tools/assets/spawns.py)
@@ -80,7 +85,17 @@ def classify(rom: bytes):
     inv = inventory.build(rom)
     for addr, b in inv.blocks.items():
         mark(addr, addr + b["packed"], b["format"])
-    mark(*SOUND, "sound")
+    # Sound data parsed from the driver's formats (tools/assets/sound.py):
+    # sequence bytes reached from the song/effect tables, headers and
+    # tables, FM voices. The rest of the bank window is unreferenced.
+    from assets.sound import SoundBank, unreferenced_sequences
+    sb = SoundBank(rom)
+    for lo, hi, what in sb.ranges:
+        mark(lo, hi, "sound_voice" if "voice" in what else
+             "sound_seq" if "track" in what else "sound_table")
+    for lo, hi in unreferenced_sequences(sb):
+        mark(lo, hi, "sound_seq_unref")
+    mark(*SOUND, "sound_unref?")
     # Object placement (tools/assets/spawns.py): spawn lists (Nemesis or
     # raw; raw lists counted to the last byte the parser uses) and start
     # object lists (count byte + 7-byte records).
