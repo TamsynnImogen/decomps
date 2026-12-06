@@ -160,6 +160,22 @@ def main(argv=None) -> int:
     (BUILD / "coi.map.json").write_text(json.dumps(
         {"regions": rmap_entries, "code": code_ranges}, indent=0))
 
+    # Classify every indirect jump/call site.
+    import tomllib
+    doc = tomllib.loads((ROOT / "analysis" / "symbols.toml").read_text())
+    explained = {e["addr"]: e["note"] for e in doc.get("indirect_site", [])}
+    indirect_report = {}
+    for site in sorted(set(a.indirect)):
+        tabs = [t for t in a.tables.values()
+                if t.referenced_from == site or site in t.sites]
+        if tabs:
+            how = "table " + ", ".join(f"${t.addr:06X}" for t in tabs)
+        elif site in explained:
+            how = "explained: " + explained[site]
+        else:
+            how = "unresolved"
+        indirect_report[f"{site:06X}"] = how
+
     code_bytes = len(a.owner)
     st = em.stats
     report = {
@@ -180,7 +196,9 @@ def main(argv=None) -> int:
                                       if t.source == "manual"),
                         "auto": sum(1 for t in a.tables.values()
                                     if t.source != "manual")},
-        "unresolved_indirect_flow": [f"{x:06X}" for x in sorted(a.indirect)],
+        "indirect_flow": indirect_report,
+        "unresolved_indirect_flow": [k for k, v in indirect_report.items()
+                                     if v == "unresolved"],
         "analysis_problems": [[f"{p:06X}", m] for p, m in a.problems],
         "labels": len(em.L.names),
         "seconds": round(time.time() - t0, 2),
@@ -196,7 +214,9 @@ def main(argv=None) -> int:
         print(f"code bytes         {code_bytes} "
               f"({report['code_percent']:.2f}% of ROM)")
         print(f"jump tables        {report['jump_tables']}")
-        print(f"unresolved jumps   {len(a.indirect)}")
+        unresolved = [k for k, v in indirect_report.items() if v == "unresolved"]
+        print(f"indirect sites     {len(indirect_report)} "
+              f"({len(unresolved)} unresolved{': ' + ', '.join(unresolved) if unresolved else ''})")
         print(f"analysis problems  {len(a.problems)}")
         print(f"source             {src.relative_to(ROOT)}")
         print(f"time               {report['seconds']}s")

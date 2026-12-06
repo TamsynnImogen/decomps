@@ -53,6 +53,7 @@ note = "24 zero-extended word addresses indexed by the byte offset in GameState.
 
 [[jump_table]]
 addr = 0x0003D8
+site = [0x0003CE]
 format = "word_abs"
 count = 24
 confidence = "confirmed"
@@ -112,6 +113,7 @@ note = "RAM copy of RamVectorStubs."
 # So the data table is declared from $001D42 (id 1).
 [[jump_table]]
 addr = 0x001D42
+site = [0x00192A]
 format = "word_abs"
 count = 199
 skip = [91, 93, 98]
@@ -120,6 +122,7 @@ note = "ids 1..$C7. 200 words from $1D40 end exactly at $1ED0. ids $5C ($2156, m
 
 [[jump_table]]
 addr = 0x001ED0
+site = [0x00192A]
 format = "long_abs"
 count = 38
 confidence = "strong"
@@ -150,6 +153,7 @@ note = "Bare rts used by several dispatch-table entries."
 # run with interrupts masked (sr=$2700).
 [[jump_table]]
 addr = 0x00DC92
+site = [0x00DC7E]
 format = "word_abs"
 count = 6
 confidence = "strong"
@@ -157,6 +161,7 @@ note = "Sub-table 0 of $00DC86."
 
 [[jump_table]]
 addr = 0x00DC9E
+site = [0x00DC7E]
 format = "word_abs"
 count = 4
 confidence = "strong"
@@ -164,6 +169,7 @@ note = "Sub-table 1 of $00DC86."
 
 [[jump_table]]
 addr = 0x00DCA6
+site = [0x00DC7E]
 format = "word_abs"
 count = 4
 confidence = "strong"
@@ -171,6 +177,7 @@ note = "Sub-table 2 of $00DC86."
 
 [[jump_table]]
 addr = 0x00DCAE
+site = [0x00DC7E]
 format = "word_abs"
 count = 10
 confidence = "strong"
@@ -178,6 +185,7 @@ note = "Sub-table 3 of $00DC86."
 
 [[jump_table]]
 addr = 0x00DCC2
+site = [0x00DC7E]
 format = "word_abs"
 count = 4
 confidence = "strong"
@@ -185,6 +193,7 @@ note = "Sub-table 4 of $00DC86."
 
 [[jump_table]]
 addr = 0x00DCCA
+site = [0x00DC7E]
 format = "word_abs"
 count = 1
 confidence = "tentative"
@@ -199,6 +208,7 @@ note = "6 word pointers to the sub-tables $00DC92..$00DCCA. Emitted as data; sub
 
 [[jump_table]]
 addr = 0x00F390
+site = [0x00F38E]
 format = "word_rel"
 count = 3
 confidence = "strong"
@@ -206,6 +216,7 @@ note = "lea ($F390).l,a3; adda.w (a3,d1.w),a3; jmp (a3). Index 0 is never used (
 
 [[jump_table]]
 addr = 0x07FD84
+site = [0x07FD34]
 format = "bra_s"
 count = 8
 confidence = "strong"
@@ -857,3 +868,74 @@ name = "SoundId"
 kind = "ram"
 confidence = "strong"
 note = "byte argument of PlaySound: $81-$9F music, $A0-$C6/$C8 effects, $D0-$D3 control."
+
+# ---------------------------------------------------------------- indirect jumps resolved 2026-12-06
+[[jump_table]]
+addr = 0x00BEE2
+site = [0x00BEDE]
+format = "word_rel"
+count = 18
+confidence = "strong"
+note = "jmp (0,a1,d7.w) at $00BEDE. Bounded by its lowest target ($00BF06, directly after the table); all 18 targets decode as code."
+
+[[jump_table]]
+addr = 0x00CC38
+site = [0x00CC10]
+format = "byte_rel"
+base = 0x00CC14
+count = 16
+confidence = "strong"
+note = "Byte offsets from $00CC14, indexed by animation id/2 ((0xA,a0)>>1), jmp at $00CC10. 16 bytes, then code; targets are the four moveq/moveq/rts stubs at $00CC14-$00CC36."
+
+[[jump_table]]
+addr = 0x00F6FE
+site = [0x00F6FC]
+format = "word_rel"
+count = 13
+confidence = "strong"
+note = "a3 = table + word[$FFFF9808]; jmp (a3) at $00F6FC. Ends at its first target ($00F718)."
+
+[[jump_table]]
+addr = 0x00FB20
+site = [0x00FB1E]
+format = "word_abs"
+count = 12
+confidence = "strong"
+note = "Word addresses indexed by $FFFF9802; jmp (a1) at $00FB1E. Ends at its lowest target ($00FB38)."
+
+[[dispatch_helper]]
+addr = 0x07C146
+table_reg = "a1"
+format = "word_rel"
+
+[[symbol]]
+addr = 0x07C146
+name = "DispatchByState"
+kind = "code"
+confidence = "confirmed"
+note = "jmp a1 + a1[2 * (3,a0)] (signed word offsets). Used by 7 handlers in the $07A000 bank."
+
+[[jump_table]]
+addr = 0x00D87A
+site = [0x00D818]
+format = "word_rel"
+count = 6
+confidence = "strong"
+note = "a1 = table + word[$FFFF9876] (index 0 is skipped by the caller); jsr (a1) at $00D818. Ends at its first target ($00D886)."
+
+# Indirect jumps whose targets are not one table at the site itself.
+[[indirect_site]]
+addr = 0x001C82
+note = "ObjDispatchStateAbs: tables are found at each caller (dispatch_helper)."
+
+[[indirect_site]]
+addr = 0x001C92
+note = "ObjDispatchStateRel: tables are found at each caller (dispatch_helper)."
+
+[[indirect_site]]
+addr = 0x07C152
+note = "DispatchByState: tables are found at each caller (dispatch_helper)."
+
+[[indirect_site]]
+addr = 0x07FC38
+note = "jmp (a3) to the Nemesis row writer chosen by the entry point (NemWriteRow* symbols)."

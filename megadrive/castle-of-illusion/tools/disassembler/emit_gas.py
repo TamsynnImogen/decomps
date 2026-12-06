@@ -224,8 +224,12 @@ class Emitter:
                                          signed=t.fmt == "word_rel")
                     n = self.L.name(t.addr + off)
                     line = f"\t.short {n}-{base_name}" if n else None
+                elif t.fmt == "byte_rel":
+                    n = self.L.name(t.base + val)
+                    b = self.L.name(t.base)
+                    line = f"\t.byte {n}-{b}" if n and b else None
             if line is None:
-                fmt = ".short" if t.stride == 2 else ".long"
+                fmt = {1: ".byte", 2: ".short", 4: ".long"}[t.stride]
                 line = f"\t{fmt} 0x{val:0{t.stride * 2}x}"
                 if i in t.skip:
                     line += f"\t{COMMENT} [{i}] not a code address"

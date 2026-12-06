@@ -198,3 +198,32 @@ def test_attract_mode_sequence(emu):
         if gs != states[-1]:
             states.append(gs)
     assert states[:9] == [0x00, 0x02, 0x04, 0x06, 0x1C, 0x1E, 0x0C, 0x0E, 0x00]
+
+
+def test_level_art_in_vram(emu, rom):
+    """In the first level (CurrentLevel 0, CurrentRound 0) every tile set of
+    ArtLists group 0 entry 0 is in VRAM at the address the list gives,
+    byte-identical to our Nemesis output. VRAM is read from the core's
+    save state (stored word-swapped, as work RAM is)."""
+    from assets.compression import nemesis_decompress
+    from assets.inventory import Inventory
+    _reach_gameplay(emu)
+    assert (emu.u16(0xFF44), emu.u16(0xFF46)) == (0, 0)
+    state = emu.save_state()
+    inv = Inventory(rom.data)
+    inv.from_art_lists()
+    sets = [(b["addr"], e["vram"]) for b in inv.blocks.values() for e in b["evidence"]
+            if e.get("table") == "art_lists" and e["group"] == 0 and e["entry"] == 0]
+    assert len(sets) == 6
+
+    def swap(x):
+        return bytes(x[i ^ 1] for i in range(len(x)))
+
+    base = None
+    for addr, vram in sets:
+        tiles, _ = nemesis_decompress(rom.data, addr)
+        pos = state.find(swap(tiles))
+        assert pos >= 0, f"{addr:06X} not in VRAM"
+        if base is None:
+            base = pos - vram
+        assert pos - vram == base, f"{addr:06X} at the wrong VRAM address"

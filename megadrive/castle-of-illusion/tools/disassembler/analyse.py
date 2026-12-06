@@ -43,11 +43,13 @@ class JumpTable:
     confidence: str = "tentative"
     note: str = ""
     skip: tuple = ()       # entry indices that are not valid code targets
+    base: int | None = None  # byte_rel: address the byte offsets are added to
+    sites: tuple = ()        # manual tables: the indirect jump(s) that use it
 
     @property
     def stride(self):
         return {"word_abs": 2, "word_rel": 2, "word_rel_u": 2,
-                "long_abs": 4, "bra": 4, "bra_s": 2}[self.fmt]
+                "long_abs": 4, "bra": 4, "bra_s": 2, "byte_rel": 1}[self.fmt]
 
     @property
     def end(self):
@@ -90,7 +92,9 @@ def load_symbols(path: Path):
                                 count=t["count"], source="manual",
                                 confidence=t.get("confidence", "tentative"),
                                 note=t.get("note", ""),
-                                skip=tuple(t.get("skip", ()))))
+                                skip=tuple(t.get("skip", ())),
+                                base=t.get("base"),
+                                sites=tuple(t.get("site", ()))))
     return syms, tables, mirrors, helpers
 
 
@@ -241,6 +245,8 @@ class Analyser:
                 tgt = int.from_bytes(rom[p:p + 4], "big") & 0xFFFFFF
             elif t.fmt == "word_rel_u":
                 tgt = t.addr + int.from_bytes(rom[p:p + 2], "big")
+            elif t.fmt == "byte_rel":
+                tgt = t.base + rom[p]
             else:   # word_rel
                 off = int.from_bytes(rom[p:p + 2], "big", signed=True)
                 tgt = t.addr + off

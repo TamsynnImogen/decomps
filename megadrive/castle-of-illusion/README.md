@@ -14,7 +14,7 @@ user's own copy and generates everything else locally.
 |---|---|
 | ROM identification, header, checksum, vectors | Done, tested |
 | 68000 disassembly that rebuilds the ROM byte-for-byte | Done, tested |
-| Code discovered by tracing | 18,193 instructions, 14.1% of the ROM (plus ~58% identified as compressed assets) |
+| Code discovered by tracing | 19,950 instructions, 15.4% of the ROM (plus ~58% identified as compressed assets); all indirect jumps resolved |
 | Boot, VBlank, HBlank, main loop, frame sync | Analysed; see docs/hardware |
 | Object system, RNG | Partly analysed; RNG verified by execution and in emulator |
 | Dynamic analysis | Headless libretro host (Genesis Plus GX): per-frame RAM, input, screenshots |

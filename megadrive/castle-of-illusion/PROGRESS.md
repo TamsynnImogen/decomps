@@ -84,6 +84,13 @@ V-scroll raster effect, RNG.
   `$070000` (music table `$07008D`), effect tables in Z80 RAM `$0F00`.
   `PlaySound` `$079F86` (97 call sites). docs/sound.md.
 
+### Disassembly coverage — 2026-12-06
+* Resolved the last 6 unresolved indirect sites (new `byte_rel` table
+  format; `DispatchByState` helper); the report now classifies every
+  indirect site. 19,950 instructions, 0 analysis problems.
+* Emulator test: the first level's six tile sets are in VRAM at the
+  addresses `ArtLists` gives, byte-identical to our Nemesis output.
+
 ### Milestone 2/6 starts
 * Object system structure (slots, type dispatch, state dispatch, fields):
   docs/objects.md.
@@ -96,7 +103,7 @@ V-scroll raster effect, RNG.
 | Measure | Value |
 |---|---|
 | Rebuild | **byte-identical** (SHA-256 matches) |
-| Instructions traced | 18,193, all emitted symbolically (0 raw) |
+| Instructions traced | 19,950 (80,672 bytes, 15.4%), all emitted symbolically (0 raw) |
 | Code bytes | 73,930 (14.1% of ROM) |
 | Jump tables | 11 manual + 167 automatic |
 | Indirect jump/call sites | 17; 10 covered by known tables, 7 unresolved |
@@ -144,10 +151,13 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 
 ## Known issues / open problems
 
-* 86% of the ROM is unclassified data; most is presumably assets, but some
-  code is still unreached. Indirect sites without a known table:
-  `$00BEDE`, `$00C906`, `$00CC10`, `$00F6FC`, `$00FB1E`, `$07C152`. (`build/disasm_report.json` lists all 17 sites, including the
-  10 already covered by tables.)
+* All 18 indirect jump/call sites are resolved by a table or explained
+  (`indirect_flow` in `build/disasm_report.json`; `make disasm` prints any
+  unresolved one). Code only reachable through pointers stored in data
+  (not via a jump table) may still be untraced.
+* ~28% of the ROM is still unclassified: uncompressed art (player frames
+  at `$016B80`), sprite mappings, animation scripts, level layouts,
+  object placement, the sound bank's songs and voices.
 * Object type ids `$5C`, `$5E`, `$63` point at non-code (presumed unused).
 * Header region field is "US" ("S" is non-standard); serial prefix "Gk".
 * Emulator traces are per-frame only (libretro has no CPU trace API).
@@ -157,7 +167,7 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 
 ## Test results (2026-12-06)
 
-* `make test`: **56 passed** (Python: unit, ROM identity, matching build,
+* `make test`: **57 passed** (Python: unit, ROM identity, matching build,
   capstone cross-check, routine execution, emulator integration).
 * `make native-test`: **35 passed** (engine 15, gameplay 5, modding 14,
   example-mod integration 1).
@@ -169,13 +179,12 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
    level loaders), sprite mappings and animations, uncompressed player art
    (`$016B80`), level layout/collision, then a tilemap renderer to check
    screens against emulator screenshots.
-2. Resolve the remaining indirect jumps; identify further dispatch helpers.
-3. Name object types with frame_trace (slot type ids per screen).
-4. Sound: name track commands, decode note/instrument formats, map game
+2. Name object types with frame_trace (slot type ids per screen).
+3. Sound: name track commands, decode note/instrument formats, map game
    events to sound ids.
-5. Rest of the player: walk acceleration routine, jump start, collision,
+4. Rest of the player: walk acceleration routine, jump start, collision,
    damage/health (POWER stars), lives (TRIES).
-6. Instruction-level traces when needed: MAME's debugger (RPM unpacked
+5. Instruction-level traces when needed: MAME's debugger (RPM unpacked
    locally) or BlastEm.
 
 ## Relevant commits
