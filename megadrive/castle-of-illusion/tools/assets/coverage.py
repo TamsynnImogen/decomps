@@ -26,6 +26,10 @@ inventory (tools/assets/inventory.py), each with its evidence:
   plane_map    uncompressed plane maps copied by the map blit ($00ADD8)
   player_art   uncompressed player frames (PlayerArtTable $016B80)
   player_art_unref?  tile art in that span no table entry reaches
+  sprite_map_unref  frame mappings no animation reaches (exact chain)
+  pad?         1-4 byte alignment gaps beside sprite data
+  enigma_unref   Enigma blocks no pointer reaches (decode fits the gap)
+  plane_map_unref?, ptr_table_unref   see the notes in classify()
   ref_data?    referenced from code/tables, format not decoded yet
                (extent bounded by the next known object)
 Anything else is "unclassified" (nothing found that references it). For each unclassified gap the report gives
@@ -313,6 +317,44 @@ def classify(rom: bytes):
                 _, used = nemesis_decompress(rom, p)
                 mark(p, p + used, "nemesis_unref")
                 changed = True
+    # Enigma blocks nothing points to: accepted only when the decode
+    # consumes the gap exactly (start to the next classified byte).
+    from assets.compression import enigma_decompress
+    for lo, hi in gaps(cls):
+        p = lo + (lo & 1)
+        if hi - p >= 8:
+            try:
+                out, used = enigma_decompress(rom, p)
+            except Exception:
+                continue
+            if p + used == hi and out:
+                mark(p, hi, "enigma_unref")
+    # Gaps beside sprite data that parse as a chain of frame mappings
+    # ending exactly at the gap end: frames no animation reaches. Gaps of
+    # 1-4 bytes there are alignment padding.
+    def mapping_chain(lo, hi):
+        p = lo
+        while p < hi:
+            c = rom[p]
+            if c & 0x80:
+                p += 6
+            elif c <= 40:
+                p += 6 + 5 * (c + 1)
+            else:
+                return False
+        return p == hi
+    for lo, hi in gaps(cls):
+        if not any(cls[x] == "sprite_anim" for x in (lo - 1, hi) if 0 <= x < len(rom)):
+            continue
+        if hi - lo > 4 and mapping_chain(lo, hi):
+            mark(lo, hi, "sprite_map_unref")
+        elif hi - lo <= 4:
+            mark(lo, hi, "pad?")
+    # $04A11C-$04A2C0: $21xx tile words right after the unreferenced Nemesis
+    # block at $049900 (probably its plane map; nothing reads it), then four
+    # longs pointing at the $0064B6 plane maps (an unread duplicate table).
+    mark(0x04A11C, 0x04A2C0, "plane_map_unref?")
+    mark(0x04A2C0, 0x04A2D0, "ptr_table_unref")
     # Last: what is left but starts at a label that code or a table
     # references is "referenced data, format not decoded" (extent runs to
     # the next classified byte, so it is a bound, not a measured size).

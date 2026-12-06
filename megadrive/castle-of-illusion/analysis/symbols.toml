@@ -2809,10 +2809,10 @@ note = "Sparse palette offsets (from this table) for $00D644: entry d3 and entry
 
 [[data_table]]
 addr = 0x0699CE
-count = 59
+count = 256
 fields = ["u8", "u8", "u8", "u8"]
 confidence = "strong"
-note = "Hitboxes indexed by object +$20 (sub_00926C / sub_00927C, x4): signed top, bottom offsets from y (+$14), left, right from x (+$10); compared in sub_0091A6. Count bounded by the next object."
+note = "Hitboxes indexed by object +$20 (sub_00926C / sub_00927C, x4): signed top, bottom offsets from y (+$14), left, right from x (+$10); compared in sub_0091A6. 256 entries (one per byte value) end exactly at the next object, $069DCE; entries $3B-$4D are all zero."
 
 [[data_table]]
 addr = 0x068A2A
@@ -3582,3 +3582,59 @@ count = 11
 fields = ["u16", "u8", "u8"]
 confidence = "strong"
 note = "Per param +$29 at $001598: art word (+$04, +$20 on level 2), state (+$03), flags (+$02)."
+
+[[data_table]]
+addr = 0x00E346
+count = 87
+fields = ["u8"]
+confidence = "strong"
+note = "Level-map patch: 3 rows of 29 block bytes copied to $FF337C (row stride $50) by sub_00E1A6 ($00E1B8-$00E1C6); a zero pad byte follows."
+
+[[symbol]]
+addr = 0x07C358
+name = "UnusedPaletteFadeEntry"
+kind = "code"
+confidence = "probable"
+note = "Not referenced: follows an rts and falls through into loc_07C392. Steps $FFF35C up or down and works on the $FFF780/$FFF800 palette buffers (sub at +$C6); apparently an unused fade entry."
+
+[[data_table]]
+addr = 0x00B5DE
+count = 5
+fields = ["ptr16"]
+confidence = "tentative"
+note = "Not referenced by any traced code or table. Word pointers to five $FFFF-terminated lists of (n, x, y) word triples; they fill $00B5DE-$00B66A exactly. Purpose unknown (waypoint-like paths)."
+
+[[data_table]]
+addr = 0x00B5E8
+count = 1
+fields = ["u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16"]
+confidence = "tentative"
+note = "Unreferenced list: four (n, x, y) triples, then $FFFF."
+
+[[data_table]]
+addr = 0x00B602
+count = 1
+fields = ["u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16"]
+confidence = "tentative"
+note = "Unreferenced list: four (n, x, y) triples, then $FFFF."
+
+[[data_table]]
+addr = 0x00B61C
+count = 1
+fields = ["u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16"]
+confidence = "tentative"
+note = "Unreferenced list: four (n, x, y) triples, then $FFFF."
+
+[[data_table]]
+addr = 0x00B636
+count = 1
+fields = ["u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16"]
+confidence = "tentative"
+note = "Unreferenced list: four (n, x, y) triples, then $FFFF."
+
+[[data_table]]
+addr = 0x00B650
+count = 1
+fields = ["u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16"]
+confidence = "tentative"
+note = "Unreferenced list: four (n, x, y) triples, then $FFFF."
