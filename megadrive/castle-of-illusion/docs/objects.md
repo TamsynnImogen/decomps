@@ -148,7 +148,7 @@ have no creator; they are listed under [Not seen in play](#not-seen-in-play).
   handler is shared with a named type.
 * **tentative**: the name is a judgement from a small or unclear sprite or
   from behaviour.
-* **unknown**: nothing drawn and no behaviour that identifies it (12
+* **unknown**: nothing drawn and no behaviour that identifies it (6
   types, 5 of them unused).
 
 Most scene-script objects are invisible controllers built on three
@@ -187,7 +187,7 @@ lifetime.
 | `$0D` | `$000CBE` | gear wheel; can fall | placed 2-0 3-0 3-1 3-2 3-3 3-4 …; seen: between levels; play: 2-0 3-0 3-1 3-2 3-3 3-4 3-8 4-0 … | — | strong |
 | `$0E` | `$000DAC` | water fountain | placed 2-0; seen: between levels; play: 2-0 | — | strong |
 | `$0F` | `$000E1E` | trigger zone: on player contact (`sub_009264`) sets `$FFF44D` = parameter | placed 2-0; seen: between levels; play: 2-0 | — | strong |
-| `$10` | `$000E4C` | no sprite captured (3-8, 3-9) | placed 3-8 3-9; seen: between levels, boss runs; play: 3-0 3-8 3-9 | — | unknown |
+| `$10` | `$000E4C` | cake block (3-8, 3-9); parameter selects variants (`+$0E` bits, flags) | placed 3-8 3-9; seen: between levels, boss runs; play: 3-0 3-8 3-9 | — | strong |
 | `$11` | `$006D28` | palette fade: line 2 in | script: ending, opening castle scene, title intro; seen: attract, ending run, game over | scene script (`$00A276`) | strong |
 | `$12` | `$006D72` | palette fade: line 3 in | script: ending, title intro; seen: attract, ending run, game over | scene script (`$00A276`) | strong |
 | `$13` | `$007026` | line scroll: plane A −1 px/frame, lines 0–144 | script: title intro; seen: attract, ending run, game over | scene script (`$00A276`) | strong |
@@ -202,8 +202,8 @@ lifetime.
 | `$1C` | `$006AFA` | Minnie (intro) | script: title intro; seen: attract | scene script (`$00A276`) | strong |
 | `$1D` | `$006FA6` | copies palette data between `$FFF7E0` (line 3) and `$FFF860`, then marks the palette dirty | script: title intro; seen: attract | scene script (`$00A276`) | strong |
 | `$1E` | `$006BF0` | witch on a broom (intro) | script: title intro; seen: attract | scene script (`$00A276`) | strong |
-| `$1F` | `$0072B6` | scene object in fixed slot `$FFD1C0`, slides left | script: title intro; seen: attract, ending run, game over | scene script (`$00A276`) | unknown |
-| `$20` | `$00734C` | scene object in fixed slot `$FFD200`, slides right | script: title intro; seen: attract, ending run, game over | scene script (`$00A276`) | unknown |
+| `$1F` | `$0072B6` | black panel, left (64×112 px, all tiles colour 15 = black); after `$9D8` frames accelerates left for 160 frames, then removed; fixed slot `$FFD1C0` | script: title intro; seen: attract, ending run, game over | scene script (`$00A276`) | strong |
+| `$20` | `$00734C` | black panel, right; mirror of `$1F` (accelerates right); fixed slot `$FFD200` | script: title intro; seen: attract, ending run, game over | scene script (`$00A276`) | strong |
 | `$21` | `$0071FA` | caption "ONCE UPON A MOUSE..." (intro); fades line 0 in, then out | script: title intro; seen: attract, ending run, game over | scene script (`$00A276`) | strong |
 | `$22` | `$006EF6` | loads palettes `dat_06924E`, `dat_06922E` | script: title intro; seen: attract | scene script (`$00A276`) | strong |
 | `$23` | `$0070C8` | line scroll: plane A −2 px/frame, lines 0–144 | script: title intro; seen: attract | scene script (`$00A276`) | strong |
@@ -286,15 +286,15 @@ lifetime.
 | `$79` | `$008A02` | line scroll: plane A +1 px/frame, lines 0–144 | script: ending; seen: ending run | scene script (`$00A276`) | strong |
 | `$7A` | `$008A42` | line scroll: plane B +1 px/frame, lines 0–144 | script: ending; seen: ending run | scene script (`$00A276`) | strong |
 | `$7B` | `$008916` | palette fade to black, all lines (`sub_058D9A`, d0 = 7): the scripts' scene-end fade | script: ending, witch-defeated scene; seen: attract, ending run | `$A8`, scene script (`$00A276`) | strong |
-| `$7C` | `$008B14` | dust / debris particles (ending) | script: ending; seen: ending run | scene script (`$00A276`) | tentative |
+| `$7C` | `$008B14` | Mickey and Minnie running (ending; earlier read as debris from a sprite drawn mid-fade) | script: ending; seen: ending run | scene script (`$00A276`) | strong |
 | `$7D` | `$008AA4` | creates objects (`$2D`) | script: ending; seen: ending run | scene script (`$00A276`) | tentative |
 | `$7E` | `$008B5E` | palette fade: line 1 in, then out | script: ending; seen: ending run | scene script (`$00A276`) | strong |
 | `$7F` | `$008478` | line scroll: plane B +1 px, lines 0–160, every 8 frames | script: ending; seen: ending run | scene script (`$00A276`) | strong |
 | `$80` | `$008C9C` | plane B vertical scroll `$70`, line-scroll reset, VRAM write at `$C000`, `$FFF40D` = 6 | script: ending; seen: ending run | scene script (`$00A276`) | strong |
-| `$81` | `$008E42` | scene object, no sprite | script: ending; seen: ending run | scene script (`$00A276`) | unknown |
+| `$81` | `$008E42` | caption "The" (of "The End", ending) | script: ending; seen: ending run | scene script (`$00A276`) | strong |
 | `$82` | `$001F70` | scripted Mickey, between-level screen (player slot) | seen: between levels, boss runs | state `$20` (`$07ACFE`) | confirmed |
 | `$83` | `$001F7E` | doors, between-level screen | seen: attract, between levels, boss runs | state `$20` (`$07AD0C`) | strong |
-| `$84` | `$001F84` | between-level screen object, created by `$82` | seen: attract, between levels, boss runs | `$82`, state `$20` (`$07AD22`) | unknown |
+| `$84` | `$001F84` | level-themed vertical strips (forest stone, purple/orange, striped), 24×88 px, between-level screen: probably level pictures in the doors | seen: attract, between levels, boss runs | `$82`, state `$20` (`$07AD22`) | tentative |
 | `$85` | `$001F8A` | rainbow segment (parameter 8–21), between-level screen | seen: between levels after level 4, and at the end of Practice | helper `$07C002` (from `$82` at `$07B40A`/`$07B7D2`, and `$07BEEA`) | strong |
 | `$86` | `$001F90` | witch on a broom: end of Practice (after 2-3) | seen: between-level screen after 2-3 on Practice | `$82` at `$07B376` / `$07B3D6` | strong |
 | `$87` | `$001F96` | digits / text, between-level screen | seen: between levels, boss runs | `$82` | strong |
@@ -310,8 +310,8 @@ lifetime.
 | `$95` | `$00175A` | ring of stars (gem collected) | seen: between levels, boss runs; play: 0-5 1-3 2-3 3-8 | `$4D`, `$98` | strong |
 | `$96` | `$0017A0` | shown only when flag `$FFFF4B` (parameter 0) or `$FFFF4C` (parameter 1) is set | placed 3-1 3-2 3-3 3-4; play: 3-1 3-2 3-3 3-4 3-5 3-6 3-7 | — | tentative |
 | `$97` | `$0017DA` | splash emitter: creates a `$93` splash at random (1 frame in 64), size by parameter | placed 4-0 4-1; play: 4-0 4-1 | — | strong |
-| `$98` | `$00184C` | scroll/camera restore: counts down `$FFF362`/`$FFF364`, then copies saved scroll and camera values | seen: between levels, boss runs; play: 0-5 2-3 3-8 | — | tentative |
-| `$A0` | `$008EDE` | scene object (ending) | script: ending; seen: ending run | scene script (`$00A276`) | unknown |
+| `$98` | `$00184C` | yellow gem sprite; its code also counts down `$FFF362`/`$FFF364` and then restores saved scroll and camera values | seen: between levels, boss runs; play: 0-5 2-3 3-8 | — | tentative |
+| `$A0` | `$008EDE` | caption "End" (of "The End", ending) | script: ending; seen: ending run | scene script (`$00A276`) | strong |
 | `$A1` | `$007518` | palette: line 1 back from white (mode 14) | script: witch-defeated scene; seen: ending run | scene script (`$00A276`) | strong |
 | `$A2` | `$007B84` | palette fade: line 1 in | script: ending; seen: ending run | scene script (`$00A276`) | strong |
 | `$A3` | `$008FF6` | palette fade: line 0 in slowly (step 1) | script: ending; seen: ending run | scene script (`$00A276`) | strong |
@@ -430,6 +430,9 @@ any census run.
 
 ## Next steps
 
-* `$1F`, `$20` (intro, fixed slots), `$10`, `$81`, `$84`, `$A0`, `$A9` are
-  animated but drew nothing (or a fragment) in the census: find out what
-  they draw.
+* `$A9` (opening) drew only a small fragment in the census.
+* Census limitation: a sprite is drawn once per (type, animation table,
+  animation, frame). The first sighting can come before the object's art
+  or palette is loaded. `$10` was blank in the census but draws normally
+  when rendered later. Lines that are all black now fall back to the fade
+  target palette.

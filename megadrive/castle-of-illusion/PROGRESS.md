@@ -150,8 +150,8 @@ V-scroll raster effect, RNG.
 
 ### Object types (M3/M6) — 2026-12-06
 * All 213 real object types listed in docs/objects.md with handler, name,
-  where they appear, creator and confidence (3 confirmed, 167 strong, 31
-  tentative, 12 unknown). Invisible scene objects are palette-fade and
+  where they appear, creator and confidence (3 confirmed, 173 strong, 31
+  tentative, 6 unknown). Invisible scene objects are palette-fade and
   line-scroll controllers (helpers `$058D64`, `$058D9A`, `$05906E`).
 * Scene scripts decoded (`SceneScripts` $068620, interpreter $00A276):
   they create the intro, opening, witch-defeated and ending objects.
