@@ -3477,3 +3477,108 @@ count = 3
 fields = ["u16", "u16", "u16", "u16"]
 confidence = "strong"
 note = "Two tile-word pairs per record, written to two plane rows at $009B02-$009B10; index from $009B14 (values 0..2)."
+
+[[data_table]]
+addr = 0x001A76
+count = 6
+fields = ["u16", "u8", "u8", "u16", "u16"]
+confidence = "strong"
+note = "Sprite attribute entries (y, skipped byte, size, tile, x; sub_001A50 writes its own link byte) appended by sub_001A50 at $0019F8: 4 entries, then 2 more unless $FFF41D is set."
+
+[[data_table]]
+addr = 0x001AA6
+count = 2
+fields = ["u16", "u8", "u8", "u16", "u16"]
+confidence = "strong"
+note = "Sprite attribute entries appended at $001A68 (2 entries)."
+
+[[data_table]]
+addr = 0x001354
+count = 8
+fields = ["u32"]
+confidence = "strong"
+note = "Longs read with $001374 at $00131C/$001330 (index d0 or d2), signs set from d1 bits 0-1: a velocity pair per direction."
+
+[[data_table]]
+addr = 0x001374
+count = 8
+fields = ["u32"]
+confidence = "strong"
+note = "Second component for $001354 (negated at $001324)."
+
+[[data_table]]
+addr = 0x07B1CE
+count = 32
+fields = ["u16"]
+confidence = "tentative"
+note = "Byte column offsets indexed by +$22 at $07B1B6; $42 rows cleared at that column in the $FF1500 buffer. Count bounded by the next object."
+
+[[data_table]]
+addr = 0x07A000
+count = 31
+fields = ["u16"]
+confidence = "tentative"
+note = "Palette colours: 11 words copied to $FFF784 from byte offset $FFF31E at $07A514. Extent bounded by the next object."
+
+[[data_table]]
+addr = 0x07AFC2
+count = 10
+fields = ["u8"]
+confidence = "strong"
+note = "Added to +$04 (art) per index d1 at $07AFAA; with $07AFCC (x) and $07AFE0 (y), 10 entries each."
+
+[[data_table]]
+addr = 0x07AFCC
+count = 10
+fields = ["u16"]
+confidence = "strong"
+note = "x (+$10) per index d1 at $07AFB4."
+
+[[data_table]]
+addr = 0x07AFE0
+count = 10
+fields = ["u16"]
+confidence = "strong"
+note = "y (+$14) per index d1 at $07AFBA."
+
+[[data_table]]
+addr = 0x07BF8E
+count = 26
+fields = ["u8"]
+confidence = "strong"
+note = "Signed speed per step +$23 (0..$19; $1A ends, $07BF16) -> 16.16 / 8 into +$1C at $07BF1E-$07BF32, doubled on Practice."
+
+[[data_table]]
+addr = 0x07BFA8
+count = 26
+fields = ["u8"]
+confidence = "strong"
+note = "Per step +$23 at $07BF5E: value * d2 / 6 -> +$2A. The 2 bytes after it are not read here."
+
+[[data_table]]
+addr = 0x07AF06
+count = 24
+fields = ["u8"]
+confidence = "tentative"
+note = "Animation id (+$0B) per index d1 at $07AF70. Count bounded by $07AF1E."
+
+[[data_table]]
+addr = 0x07AF1E
+count = 24
+fields = ["u8"]
+confidence = "tentative"
+note = "Height above $FFF32A -> y (+$14) per index d1 at $07AF76. Count bounded by the next object."
+
+[[data_table]]
+addr = 0x0015C8
+count = 11
+fields = ["u8"]
+confidence = "strong"
+note = "Per param +$29 (0..10) at $00157E -> d0; params 9 and 10 also set +$0E bit 5. The byte after it is not read."
+
+[[data_table]]
+addr = 0x0015D4
+count = 11
+fields = ["u16", "u8", "u8"]
+confidence = "strong"
+note = "Per param +$29 at $001598: art word (+$04, +$20 on level 2), state (+$03), flags (+$02)."

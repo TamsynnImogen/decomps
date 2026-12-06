@@ -32,9 +32,10 @@ def anim_table_ranges(rom, table, max_anims=128):
             raise ValueError(f"bad offset {i}")
         a = table + off
         # Frame count: BuildObjectSprites ($001ADA-$001AE4) advances +$0B
-        # and resets it to 0 when it reaches this byte, so frames 0..n-1.
-        n = rom[a]
-        if not 1 <= n <= 64:
+        # and resets it to 0 when it reaches this byte, so frames 0..n-1;
+        # n = 0 also resets every time: one static frame.
+        n = max(rom[a], 1)
+        if n > 64:
             raise ValueError("bad frame count")
         base = a + 2
         out.append((a, base + 2 * n, "animation"))
