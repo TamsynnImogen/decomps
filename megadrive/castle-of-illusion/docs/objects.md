@@ -99,6 +99,27 @@ draws markers on the round render). Evidence:
 (RAM list = decoder output, start objects, every object spawned while
 walking through the forest, the Hard-mode extra object).
 
+## Object types identified — strong (screenshots)
+
+Identified by playing through the forest (0/0) holding right and jumping
+(POWER refilled every frame so the run does not end), taking a
+screenshot when each type first comes near the player and cropping at
+the object's screen position (x − `CameraX`, y − camera Y):
+
+| Type | Object | How it appears |
+|---|---|---|
+| `$01` | the player | fixed slot `$FFDC00` (confirmed) |
+| `$03` | hit sparkle / points | spawned when an enemy is bounced on (score +200 seen) |
+| `$07` | (end-of-round object, two at x 3792) | forest start objects; not yet seen on screen |
+| `$0B` | hanging vine | spawn list |
+| `$0C` | apple (pickup in the trees) | spawn list |
+| `$3C` | walking tree | spawn list |
+| `$3D` | snapping flower | spawn list |
+| `$3E` | the flower's seed projectile | spawned by `$3D` |
+| `$50` | mushroom | spawn list |
+
+Other levels: not yet done; `spawns.py` gives every placement per round.
+
 ## Next steps
 
 * Name the object types: type 1 is the player (confirmed). For others,

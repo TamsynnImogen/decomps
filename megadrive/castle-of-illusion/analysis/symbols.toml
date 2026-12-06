@@ -360,8 +360,8 @@ note = "DMA source for the H-scroll table: $400 bytes to VRAM $BC00 (modes 2,3) 
 addr = 0xFFFFFA80
 name = "PlaneA_VScroll"
 kind = "ram"
-confidence = "strong"
-note = "word written to VSRAM[0] each serviced VBlank."
+confidence = "confirmed"
+note = "word written to VSRAM[0] each serviced VBlank; it is the camera Y (32 in the forest). +4 ($FFFA84) is the camera X: player x minus it stays ~189 while walking (emulator). +$14/+$18 hold the previous values (UpdateSpawns)."
 
 [[symbol]]
 addr = 0xFFFFFAC0
@@ -1248,3 +1248,10 @@ name = "SpawnListRam"
 kind = "ram"
 confidence = "confirmed"
 note = "The current round's spawn list (see SpawnLists)."
+
+[[symbol]]
+addr = 0xFFFFFA84
+name = "CameraX"
+kind = "ram"
+confidence = "confirmed"
+note = "Plane A horizontal camera position in pixels (emulator: tracks the player at a fixed offset while walking). PlaneA_VScroll ($FFFA80) is the camera Y."
