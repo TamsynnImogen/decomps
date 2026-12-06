@@ -939,3 +939,53 @@ note = "DispatchByState: tables are found at each caller (dispatch_helper)."
 [[indirect_site]]
 addr = 0x07FC38
 note = "jmp (a3) to the Nemesis row writer chosen by the entry point (NemWriteRow* symbols)."
+
+# ---------------------------------------------------------------- levels / collision
+[[symbol]]
+addr = 0x00E896
+name = "LoadRoundHeader"
+kind = "code"
+confidence = "strong"
+note = "RoundHeaders[CurrentLevel][CurrentRound]: sets $FFFF9808/$FFFF9802 (scroll routine indices), clears and loads CollisionTypes, $FFFF9820/$FFFF9824, vertical scroll setup. docs/levels.md."
+
+[[symbol]]
+addr = 0x00E8F2
+name = "RoundHeaders"
+kind = "data"
+confidence = "strong"
+note = "6 long pointers (one per level) to word pointer lists (one per round: 6/4/4/10/4/1 rounds, matching ArtLists) to round headers."
+
+[[symbol]]
+addr = 0x00EEFC
+name = "LoadCollisionTypes"
+kind = "code"
+confidence = "strong"
+note = "d0 = table number: Enigma block 68 ($00EF28) -> $FFA000 (word offset index, then 256-byte tables); copies table d0 to CollisionTypes."
+
+[[symbol]]
+addr = 0xFFFF1400
+name = "CollisionTypes"
+kind = "ram"
+confidence = "strong"
+note = "256 bytes: collision type per block id. Observed in the forest: 0 air, 1 solid; 2, 4, 5, 6 also used."
+
+[[symbol]]
+addr = 0x009454
+name = "GetCollisionType"
+kind = "code"
+confidence = "strong"
+note = "d1/d2 = y/x offsets from the object's position (pixels) -> d7 = CollisionTypes[map[(y>>4)*LevelMapWidth + (x>>4)]]; negative coordinates skip."
+
+[[symbol]]
+addr = 0xFFFFFA88
+name = "LevelMapPtr"
+kind = "ram"
+confidence = "confirmed"
+note = "long; $FF2000 in the forest, holding the Nemesis-decompressed block map (16x16-pixel blocks, one byte each)."
+
+[[symbol]]
+addr = 0xFFFFFA8E
+name = "LevelMapWidth"
+kind = "ram"
+confidence = "confirmed"
+note = "word; blocks per map row (240 in the forest round 0)."

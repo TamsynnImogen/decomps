@@ -84,6 +84,13 @@ V-scroll raster effect, RNG.
   `$070000` (music table `$07008D`), effect tables in Z80 RAM `$0F00`.
   `PlaySound` `$079F86` (97 call sites). docs/sound.md.
 
+### Levels and collision (M3) — 2026-12-06
+* 6 levels with 6/4/4/10/4/1 rounds (three tables agree); round header
+  layout (`RoundHeaders` `$00E8F2`); block maps (16×16-pixel blocks,
+  Nemesis-compressed; forest 0/0 = `$022D0E`, 240×16); collision types per
+  block via `$FF1400` from Enigma `$00EF28`. Confirmed against RAM in the
+  emulator (integration test). docs/levels.md.
+
 ### Disassembly coverage — 2026-12-06
 * Resolved the last 6 unresolved indirect sites (new `byte_rel` table
   format; `DispatchByState` helper); the report now classifies every
@@ -136,6 +143,7 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 | Nemesis/Enigma/palette decoders | ROM routine vs model on every inventoried block |
 | `$FFFF44` level, `$FFFF46` round | emulator, three demos + new game |
 | Z80 decoder; Z80 driver listing reassembles to ROM bytes | z80asm round trip; tests/regression/test_z80_driver.py |
+| Forest map = Nemesis `$022D0E` at `$FF2000`; collision table from `$00EF28` | emulator RAM vs decoder output |
 
 ## Unverified / inferred (needs dynamic evidence)
 
@@ -167,7 +175,7 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 
 ## Test results (2026-12-06)
 
-* `make test`: **57 passed** (Python: unit, ROM identity, matching build,
+* `make test`: **58 passed** (Python: unit, ROM identity, matching build,
   capstone cross-check, routine execution, emulator integration).
 * `make native-test`: **35 passed** (engine 15, gameplay 5, modding 14,
   example-mod integration 1).

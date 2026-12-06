@@ -227,3 +227,22 @@ def test_level_art_in_vram(emu, rom):
         if base is None:
             base = pos - vram
         assert pos - vram == base, f"{addr:06X} at the wrong VRAM address"
+
+
+def test_forest_map_and_collision(emu, rom):
+    """Forest round 0: the block map at LevelMapPtr is Nemesis block
+    $022D0E, 240 blocks wide; CollisionTypes is the round header's table
+    from Enigma block $00EF28."""
+    from assets.compression import nemesis_decompress, enigma_decompress
+    _reach_gameplay(emu)
+    r = emu.ram()
+    assert emu.u32(0xFA88) == 0xFF2000 and emu.u16(0xFA8E) == 240
+    m, _ = nemesis_decompress(rom.data, 0x022D0E)
+    assert len(m) == 240 * 16 and r[0x2000:0x2000 + len(m)] == m
+    d = rom.data
+    hdr_list = int.from_bytes(d[0xE8F2:0xE8F6], "big")
+    hdr = int.from_bytes(d[hdr_list:hdr_list + 2], "big")
+    table_no = int.from_bytes(d[hdr + 4:hdr + 6], "big")
+    words, _ = enigma_decompress(d, 0x00EF28)
+    off = int.from_bytes(words[2 * table_no:2 * table_no + 2], "big")
+    assert r[0x1400:0x1500] == words[off:off + 256]

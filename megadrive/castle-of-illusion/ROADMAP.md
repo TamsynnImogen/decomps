@@ -23,6 +23,7 @@ frame-sync cadence confirmed in the emulator; the H-int raster scene
 
 ## M3 — Gameplay analysis 🔶
 Player slot, gravity, friction, jump and walk speeds done (docs/player.md).
+Level/round structure, block maps, collision-type lookup (docs/levels.md).
 Player movement/physics, collision, camera, enemies, bosses, levels.
 Depends on M2 objects + input; strongly helped by M5 traces.
 
