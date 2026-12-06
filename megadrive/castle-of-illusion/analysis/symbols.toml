@@ -3983,3 +3983,52 @@ count = 3
 fields = ["u16"]
 confidence = "strong"
 note = "DemoStages: Stage for each of the 3 attract demos (DemoIndex * 2, $009918)."
+
+[[data_table]]
+addr = 0x00CF30
+count = 3
+fields = ["u8", "u8", "u8"]
+confidence = "confirmed"
+note = "Per ControlConfig (0-2, * 3, $00CEFA): rotate counts for the A, B and C bits (sub_00CF16) that build PlayerInput's first mapped button. Reproduced by tools/reference/player_input.py and checked in the emulator (tests/integration)."
+
+[[data_table]]
+addr = 0x00CF3A
+count = 1
+fields = ["u8", "u8", "u8"]
+confidence = "confirmed"
+note = "Rotate counts for the second mapped button ($00CF06), the same for every ControlConfig."
+
+[[data_table]]
+addr = 0x00924E
+count = 4
+fields = ["u8"]
+confidence = "tentative"
+note = "Box of 4 signed byte offsets for the player test sub_009258 -> sub_0091F2 (a6)."
+
+[[data_table]]
+addr = 0x009450
+count = 4
+fields = ["u8"]
+confidence = "tentative"
+note = "4 signed byte offsets passed to sub_00942C (a5) by sub_009446 for $FFF354."
+
+[[data_table]]
+addr = 0x0123CA
+count = 4
+fields = ["u8"]
+confidence = "tentative"
+note = "Bytes indexed by +$27 + 2 ($01233E), passed to sub_0125A2 (1-3 boss)."
+
+[[data_table]]
+addr = 0x012918
+count = 4
+fields = ["u8"]
+confidence = "strong"
+note = "Signed X speeds (-1, 1, -2, 2) indexed by +$26 - 1 ($0128F2), stored as words in +$18 of the created object."
+
+[[data_table]]
+addr = 0x07A93A
+count = 4
+fields = ["u8"]
+confidence = "strong"
+note = "When Difficulty = 2 at the end of a level ($07A91A): low byte of Stage set from this table by CurrentLevel ($07A926; 7 after level 0, 9 after level 1)."

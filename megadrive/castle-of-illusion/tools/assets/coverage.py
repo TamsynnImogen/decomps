@@ -34,6 +34,7 @@ inventory (tools/assets/inventory.py), each with its evidence:
   sprite_map_unref  frame mappings no animation reaches (exact chain)
   pad?         1-4 byte alignment gaps beside sprite data
   pad          single bytes at odd addresses before classified data
+  nemesis_pad  two zero bytes between two Nemesis blocks
   enigma_unref   Enigma blocks no pointer reaches (decode fits the gap)
   plane_map_unref?, ptr_table_unref   see the notes in classify()
   code_unref   gaps that decode as 68000 code ending exactly at the gap
@@ -393,6 +394,11 @@ def classify(rom: bytes):
             last, p = ins, ins.end
         if ok and p == hi and last.flow in ("return", "jump"):
             mark(lo, hi, "code_unref")
+    # Two zero bytes between two Nemesis blocks: a trailing word the decoder
+    # never reads (the compressor's padding).
+    for lo, hi in gaps(cls):
+        if hi - lo == 2 and rom[lo:hi] == b"\0\0" and cls[lo - 1] == "nemesis" == cls[hi]:
+            mark(lo, hi, "nemesis_pad")
     # A single byte at an odd address before something already classified
     # is alignment padding (the next object starts at an even address).
     for lo, hi in gaps(cls):
