@@ -4,6 +4,7 @@ Tests that need the proprietary ROM or the m68k toolchain skip (not fail)
 when those are unavailable, so the suite runs on a clean checkout.
 """
 
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -26,6 +27,9 @@ def rom():
 
 
 def _tool(name):
+    prefix = os.environ.get("COI_BINUTILS_PREFIX")     # same rule as build.py
+    if prefix:
+        return prefix + name if Path(prefix + name).exists() else None
     local = ROOT / "build/toolchain/usr/bin" / f"m68k-linux-gnu-{name}"
     if local.exists():
         return str(local)
