@@ -357,7 +357,8 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 
   * one whole game leaving rounds through their own exit doorways
     (`--doors`: the player teleported onto each exit door placement in
-    turn; the flag only in boss rounds), 70,000 frames at 2 addresses.
+    turn; the flag where no door did it: the boss rounds and stages 5
+    and 23), 70,000 frames at 2 addresses.
     Route taken: 0, 2, 3, 1, 4 | 5-8 | 9-12 | 13, 21, 22 | 23-26 | 27,
     every step as `NextStage` gives.
 

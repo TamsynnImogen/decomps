@@ -1028,7 +1028,7 @@ addr = 0x0098BE
 name = "NextStage"
 kind = "data"
 confidence = "strong"
-note = "Byte per stage: the Stage that follows when a round is left through a doorway ($FFF412 set by object $07 at $0006F0, read at $009878; $0098B4) and $FFF453 is 0. Stage numbers are not in play order: level 0 goes 0, 2, 3, 1, 4; level 3 (stages 13-22) branches. Observed through doorways (shift_test --chain and --doors): 0->2, 2->3, 3->1, 1->4, 5->6, 6->7, 7->8, 9->10, 10->11, 11->12, 13->21, 15->22, 23->24, 24->25, 25->26, all as the table gives."
+note = "Byte per stage: the Stage that follows when a round is left through a doorway ($FFF412 set by object $07 at $0006F0, read at $009878; $0098B4) and $FFF453 is 0. Stage numbers are not in play order: level 0 goes 0, 2, 3, 1, 4; level 3 (stages 13-22) branches. Observed through doorways (shift_test --chain and --doors): 0->2, 2->3, 3->1, 1->4, 6->7, 7->8, 9->10, 10->11, 11->12, 13->21, 15->22, 24->25, 25->26, all as the table gives."
 
 [[symbol]]
 addr = 0x00994E
