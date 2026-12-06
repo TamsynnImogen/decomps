@@ -3751,3 +3751,144 @@ count = 8
 fields = ["u32"]
 confidence = "strong"
 note = "Powers of ten 10,000,000 down to 1 for decimal conversion: sub_07C1D0 subtracts each repeatedly ($07C1E2 moveq #7 + dbf: 8 digits) into $FFF2F0."
+
+# ---------------------------------------------------------------- small inline tables (2026-12-06, evening)
+[[data_table]]
+addr = 0x012788
+count = 6
+fields = ["u16", "u16", "u16", "u16"]
+confidence = "strong"
+note = "sub_012748 creates 6 objects ($012750-$01277E, moveq #5 + dbf): per object X offset, Y offset (added to the parent's position), X speed (+$18), Y speed (+$1C)."
+
+[[data_table]]
+addr = 0x013E4C
+count = 4
+fields = ["u16", "u16"]
+confidence = "strong"
+note = "4-3 boss beaten ($013E08): 4 objects ($62 sparkles, moveq #3 + dbf), X and Y offsets from the boss."
+
+[[data_table]]
+addr = 0x00FED8
+count = 9
+fields = ["u16"]
+confidence = "strong"
+note = "sub_00FDFC: 9 X positions searched from the last (d7 = 16 down to 0, step 2, $00FE40)."
+
+[[data_table]]
+addr = 0x00FEEA
+count = 9
+fields = ["u16"]
+confidence = "strong"
+note = "sub_00FE0C: 9 X positions, read like $00FED8."
+
+[[data_table]]
+addr = 0x07B4AE
+count = 7
+fields = ["u16", "u16", "u8", "u8"]
+confidence = "strong"
+note = "6-byte records (index d1 * 6, $07B494): X (+$10), Y (+$14), a byte passed in d0 to sub_07C0EC, state (+3). Count 7 from the extent up to the next label (index range not traced)."
+
+[[data_table]]
+addr = 0x001016
+count = 7
+fields = ["u16", "u16", "u16"]
+confidence = "tentative"
+note = "Sparse palette entries of 3 colours, one per object parameter (+$29 * 6, $000FF6, LoadPalette). Count 7 from the extent (parameter range not traced)."
+
+[[data_table]]
+addr = 0x00B772
+count = 34
+fields = ["u8"]
+confidence = "tentative"
+note = "Animation frame for the player, indexed by the frame byte (+$0B) of the object at $FFF230 ($00B754); written to +$0B. Count 34 from the extent (index range not traced)."
+
+[[data_table]]
+addr = 0x0133AE
+count = 5
+fields = ["u16", "u16", "u16"]
+confidence = "strong"
+note = "3-9 boss positions: index +$2A (0-4, reset at 5, $01330E) * 6: X (+$10, +$32), parameter (+$29), timer (+$22). The 2 bytes after the table are 0 (pad before sub_0133CE)."
+
+[[data_table]]
+addr = 0x0098BE
+count = 28
+fields = ["u8"]
+confidence = "strong"
+note = "NextStage: the Stage that follows each Stage ($0098B4)."
+
+[[data_table]]
+addr = 0x07B9CA
+count = 28
+fields = ["u8"]
+confidence = "tentative"
+note = "Signed speeds indexed by +$23 ($07B856; ext, swap, asr 3 -> 16.16 velocity). Count 28 from the extent."
+
+[[data_table]]
+addr = 0x07BE10
+count = 7
+fields = ["u16"]
+confidence = "tentative"
+note = "X speeds indexed by parameter +$29 ($07BDE2; *2 -> +$18). Count 7: the Y table follows at $07BE1E."
+
+[[data_table]]
+addr = 0x07BE1E
+count = 7
+fields = ["u16"]
+confidence = "tentative"
+note = "Y speeds indexed like $07BE10 ($07BDEA; *2 -> +$1C)."
+
+[[data_table]]
+addr = 0x00DD3A
+count = 24
+fields = ["u8"]
+confidence = "strong"
+note = "24 offsets into the structure at a0 set to 1 ($00DD1E moveq #23 + dbf)."
+
+[[data_table]]
+addr = 0x0117FC
+count = 6
+fields = ["u16", "u16"]
+confidence = "strong"
+note = "sub_01179C creates 6 objects (moveq #5 + dbf): X and Y offset from the parent (index d7 * 4)."
+
+[[data_table]]
+addr = 0x0129F4
+count = 4
+fields = ["u16"]
+confidence = "strong"
+note = "Colour for $FFF7A2/$FFF822, index d0 (even, $0129C2); with $0129FC and $012A04 one colour triple per step."
+
+[[data_table]]
+addr = 0x0129FC
+count = 4
+fields = ["u16"]
+confidence = "strong"
+note = "Colour for $FFF7A4/$FFF844 (see $0129F4)."
+
+[[data_table]]
+addr = 0x012A04
+count = 4
+fields = ["u16"]
+confidence = "strong"
+note = "Colour for $FFF7A6/$FFF866 (see $0129F4)."
+
+[[data_table]]
+addr = 0x07BB60
+count = 3
+fields = ["u8", "u8", "u16", "u16", "u16"]
+confidence = "strong"
+note = "8-byte records by parameter +$29 ($07BB46): state (+3), byte for sub_07C0EC, art word (+4), X (+$10), Y (+$14). Count 3 from the extent."
+
+[[data_table]]
+addr = 0x0006B0
+count = 11
+fields = ["u8", "u8"]
+confidence = "tentative"
+note = "By parameter +$29 ($000694): animation id, then a byte split into +$22 (bits 5-7) and state +3 (bits 0-2). Count 11 from the extent."
+
+[[data_table]]
+addr = 0x000F22
+count = 8
+fields = ["u8", "u8"]
+confidence = "tentative"
+note = "Pairs indexed by d1 ($000F08): flags (+2), state (+3). Count 8 from the extent."
