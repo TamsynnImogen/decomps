@@ -3,6 +3,25 @@
 Last updated: 2026-12-06. Supported ROM: USA/Europe rev 00,
 SHA-256 `2d535ff7eda650a64a9093ba6fabf8d5ac87801b898a76b591db41a1c8e47c4f`.
 
+## Core systems (M2) and coverage (M5), 2026-12-06 (late)
+
+* RAM: `tools/disassembler/ram_usage.py` lists every absolutely addressed
+  RAM location with its routines and access forms. 105 of 428 named,
+  1361 of 2346 references (58%); a regression test keeps the floor.
+  Checked in the emulator: Score (`$FFF22C`, binary long) and ThrowItems
+  (`$FFF320`) against the HUD. Found while doing it: the 20 RAM jump stubs
+  had never been symbolised because `.w` operands need the sign-extended
+  symbol address (`0xFFFFFFxx`).
+* VRAM: both VDP register sets decoded (gameplay `$00ACC6`; story scenes
+  `SetVdpSceneLayout`); plane A `$C000` and B `$E000` confirmed in the
+  emulator cell for cell. docs/memory-map.md.
+* Every object handler now has a code symbol (`ObjXX_…`) carrying the
+  docs/objects.md confidence.
+* Per-function understanding levels (`function_levels.py`, also in the
+  build report): 1612 functions; 54 confirmed, 216 strong, 24 tentative,
+  9 unknown, 1309 unexamined (82% of code bytes). The object handlers are
+  small dispatchers; their state routines are mostly unexamined.
+
 ## Native foundation (M6), 2026-12-06
 
 * SDL3 3.2.8 built locally without root (`tools/build/setup_sdl3.sh`;
@@ -421,7 +440,7 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 
 ## Test results (2026-12-06)
 
-* `make test`: **76 passed** (Python: unit, ROM identity, matching build,
+* `make test`: **79 passed** (Python: unit, ROM identity, matching build,
   capstone cross-check, routine execution, emulator integration).
 * `make native-test`: **35 passed** (engine 15, gameplay 5, modding 14,
   example-mod integration 1).
@@ -432,10 +451,10 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 ## Remaining tasks (next, in order)
 
 1. Assets, next layer: replay setup-code patches and animated tiles in
-   the round renderer; sprite mappings and animations; uncompressed player
-   art (`$016B80`); object placement per round; collision type meanings.
-2. Object types: name the invisible scene objects by reading their
-   handlers.
+   the round renderer; uncompressed player art (`$016B80`); collision
+   type meanings.
+2. Unexamined functions: read the largest (`function_levels.py --list
+   unexamined`) and the per-level `$FF98xx` effect work area.
 3. Sound: a converter to an intermediate
    format and an offline renderer checked against emulator audio.
 4. Rest of the player: walk acceleration routine, jump start, swimming,
@@ -447,6 +466,3 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 
 See `git log`. Milestone commits are prefixed `M0`, `M1`, ...
 
-Pending: the first milestone (M0/M1) is staged but not committed because
-git has no author identity configured on this machine. Message:
-`.git/MILESTONE_M0_M1_MSG` (`git commit -F .git/MILESTONE_M0_M1_MSG`).

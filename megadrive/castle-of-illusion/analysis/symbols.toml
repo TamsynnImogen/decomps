@@ -4424,3 +4424,1438 @@ name = "SetVdpSceneLayout"
 kind = "code"
 confidence = "strong"
 note = "VDP registers for the story scenes: reg 11 = $03 (per-line H-scroll), reg 5 = $5C (sprite table $B800), reg 13 = $2F (H-scroll $BC00), reg 16 = $03 (128x32 planes). Called from game states $04 (sub_009CAC, intro story), $14 (sub_00A0B8, ending) and $28 (sub_00A170, opening castle scene); these use VBlankMode 2/3, whose DMA targets match. Gameplay keeps the boot table (LoadVDPRegisterTable)."
+
+[[symbol]]
+addr = 0x0004FA
+name = "Obj03_HitStarsScore"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $03 (docs/objects.md): hit stars / score sparkle"
+
+[[symbol]]
+addr = 0x000536
+name = "Obj04_CheckedToyBlock"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $04 (docs/objects.md): checked toy block"
+
+[[symbol]]
+addr = 0x0005C4
+name = "Obj05_BlockBreaking"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $05 (docs/objects.md): block breaking (collision type 8 hit by a thrown item; lives ~13 frames)"
+
+[[symbol]]
+addr = 0x0005F8
+name = "Obj06_Spring"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $06 (docs/objects.md): spring"
+
+[[symbol]]
+addr = 0x000664
+name = "Obj07_Doorway"
+kind = "code"
+confidence = "tentative"
+note = "Object handler for type $07 (docs/objects.md): doorway (round exit)"
+
+[[symbol]]
+addr = 0x000806
+name = "Obj09_Key"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $09 (docs/objects.md): key"
+
+[[symbol]]
+addr = 0x000854
+name = "Obj0A_FloatingLeafPlatform"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $0A (docs/objects.md): floating leaf platform: sinks when stood on (vy `$8000`) and drifts with the player"
+
+[[symbol]]
+addr = 0x000A70
+name = "Obj0B_HangingVineRope"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $0B (docs/objects.md): hanging vine / rope"
+
+[[symbol]]
+addr = 0x000B56
+name = "Obj0C_PickupItem"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $0C (docs/objects.md): pickup item; its form depends on the parameter (apple, candle seen)"
+
+[[symbol]]
+addr = 0x000CBE
+name = "Obj0D_GearWheel"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $0D (docs/objects.md): gear wheel; can fall"
+
+[[symbol]]
+addr = 0x000DAC
+name = "Obj0E_WaterFountain"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $0E (docs/objects.md): water fountain"
+
+[[symbol]]
+addr = 0x000E1E
+name = "Obj0F_TriggerZone"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $0F (docs/objects.md): trigger zone: on player contact (`sub_009264`) sets `$FFF44D` = parameter"
+
+[[symbol]]
+addr = 0x000E4C
+name = "Obj10_CakeBlock"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $10 (docs/objects.md): cake block (3-8, 3-9); parameter selects variants (`+$0E` bits, flags)"
+
+[[symbol]]
+addr = 0x000EAC
+name = "Obj4D_Gem"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $4D (docs/objects.md): gem"
+
+[[symbol]]
+addr = 0x00106C
+name = "Obj4E_Skull"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $4E (docs/objects.md): skull"
+
+[[symbol]]
+addr = 0x00113C
+name = "Obj4F_MovingPlatform"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $4F (docs/objects.md): moving platform (moves on a circle: vx, vy ±0.87)"
+
+[[symbol]]
+addr = 0x00122E
+name = "Obj8C_ClockGear"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $8C (docs/objects.md): clock gear"
+
+[[symbol]]
+addr = 0x001284
+name = "Obj8D_PendulumBob"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $8D (docs/objects.md): pendulum bob (swings: vx ±4)"
+
+[[symbol]]
+addr = 0x001394
+name = "Obj8E_BobbingCakePlatform"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $8E (docs/objects.md): bobbing cake platform (red cake with a cherry): vy swings between −`$C000` and `$C000`"
+
+[[symbol]]
+addr = 0x00140C
+name = "Obj8F_TriggerZone"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $8F (docs/objects.md): trigger zone: on player contact sets `$FFF452` = parameter (once; not while `$FFF346` ≠ 0)"
+
+[[symbol]]
+addr = 0x001446
+name = "Obj90_EXITSign"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $90 (docs/objects.md): 'EXIT' sign"
+
+[[symbol]]
+addr = 0x0014BA
+name = "Obj91_ForestBossPart"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $91 (docs/objects.md): forest boss part, no sprite captured"
+
+[[symbol]]
+addr = 0x0014DA
+name = "Obj92_ChainLinks"
+kind = "code"
+confidence = "tentative"
+note = "Object handler for type $92 (docs/objects.md): chain links"
+
+[[symbol]]
+addr = 0x001558
+name = "Obj93_WhiteSplashDust"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $93 (docs/objects.md): white splash / dust puff"
+
+[[symbol]]
+addr = 0x0016EE
+name = "Obj94_MusicZone"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $94 (docs/objects.md): music zone: on player contact plays music `$86`/`$94`/`$85` (by parameter) unless already playing (`$FFF425`)"
+
+[[symbol]]
+addr = 0x00175A
+name = "Obj95_RingStars"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $95 (docs/objects.md): ring of stars (gem collected)"
+
+[[symbol]]
+addr = 0x0017A0
+name = "Obj96_FlagGatedSprite"
+kind = "code"
+confidence = "tentative"
+note = "Object handler for type $96 (docs/objects.md): shown only when flag `$FFFF4B` (parameter 0) or `$FFFF4C` (parameter 1) is set"
+
+[[symbol]]
+addr = 0x0017DA
+name = "Obj97_SplashEmitter"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $97 (docs/objects.md): splash emitter: creates a `$93` splash at random (1 frame in 64), size by parameter"
+
+[[symbol]]
+addr = 0x00184C
+name = "Obj98_YellowGemSprite"
+kind = "code"
+confidence = "tentative"
+note = "Object handler for type $98 (docs/objects.md): yellow gem sprite; its code also counts down `$FFF362`/`$FFF364` and then restores saved scroll and camera values"
+
+[[symbol]]
+addr = 0x001F6A
+name = "Obj6D_GameOverController"
+kind = "code"
+confidence = "tentative"
+note = "Object handler for type $6D (docs/objects.md): no sprite; game-over / between-level controller (state `$18` creates it)"
+
+[[symbol]]
+addr = 0x001F70
+name = "Obj82_ScriptedMickey"
+kind = "code"
+confidence = "confirmed"
+note = "Object handler for type $82 (docs/objects.md): scripted Mickey, between-level screen (player slot)"
+
+[[symbol]]
+addr = 0x001F7E
+name = "Obj83_Doors"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $83 (docs/objects.md): doors, between-level screen"
+
+[[symbol]]
+addr = 0x001F84
+name = "Obj84_LevelThemedVertical"
+kind = "code"
+confidence = "tentative"
+note = "Object handler for type $84 (docs/objects.md): level-themed vertical strips (forest stone, purple/orange, striped), 24×88 px, between-level screen: probably level pictures in the doors"
+
+[[symbol]]
+addr = 0x001F8A
+name = "Obj85_RainbowSegment"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $85 (docs/objects.md): rainbow segment (parameter 8–21), between-level screen"
+
+[[symbol]]
+addr = 0x001F90
+name = "Obj86_WitchBroom"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $86 (docs/objects.md): witch on a broom: end of Practice (after 2-3)"
+
+[[symbol]]
+addr = 0x001F96
+name = "Obj87_DigitsText"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $87 (docs/objects.md): digits / text, between-level screen"
+
+[[symbol]]
+addr = 0x001F9C
+name = "Obj62_Sparkles"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $62 (docs/objects.md): sparkles: four created when the 4-3 boss is beaten"
+
+[[symbol]]
+addr = 0x00202A
+name = "Obj6A_PistonScrew"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $6A (docs/objects.md): piston / screw"
+
+[[symbol]]
+addr = 0x0020C6
+name = "Obj64_Unused"
+kind = "code"
+confidence = "unknown"
+note = "Object handler for type $64 (docs/objects.md): no creator; when forced, GameState becomes 0"
+
+[[symbol]]
+addr = 0x002138
+name = "Obj65_GreenBlock"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $65 (docs/objects.md): green block"
+
+[[symbol]]
+addr = 0x002270
+name = "Obj58_BookLyingFlat"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $58 (docs/objects.md): book lying flat (platform)"
+
+[[symbol]]
+addr = 0x0023A0
+name = "Obj5A_FallingWaterColumn"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $5A (docs/objects.md): falling water column (short)"
+
+[[symbol]]
+addr = 0x002444
+name = "Obj5B_FallingWaterColumn"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $5B (docs/objects.md): falling water column (tall)"
+
+[[symbol]]
+addr = 0x0024A8
+name = "Obj59_WaterColumnSpawner"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $59 (docs/objects.md): no sprite; creates `$5A`/`$5B` (2-1)"
+
+[[symbol]]
+addr = 0x00260E
+name = "Obj5D_Unused"
+kind = "code"
+confidence = "unknown"
+note = "Object handler for type $5D (docs/objects.md): no creator; when forced, GameState becomes 0 within 25–43 frames"
+
+[[symbol]]
+addr = 0x002644
+name = "Obj57_GiantRollingApple"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $57 (docs/objects.md): giant rolling apple"
+
+[[symbol]]
+addr = 0x0027FA
+name = "Obj56_LeapingFishSkeleton"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $56 (docs/objects.md): leaping fish skeleton"
+
+[[symbol]]
+addr = 0x002906
+name = "Obj3B_GhostAlias"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $3B/$55 (docs/objects.md): shares the ghost handler (`$2906`) with `$55`; no creator found"
+
+[[symbol]]
+addr = 0x002A28
+name = "Obj54_BigRollingApple"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $54 (docs/objects.md): big rolling apple"
+
+[[symbol]]
+addr = 0x002ADC
+name = "Obj5F_Unused"
+kind = "code"
+confidence = "tentative"
+note = "Object handler for type $5F (docs/objects.md): animated, plays sound `$B2`; no creator"
+
+[[symbol]]
+addr = 0x002BEA
+name = "Obj53_Leaf"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $53 (docs/objects.md): leaf"
+
+[[symbol]]
+addr = 0x002D7E
+name = "Obj52_SpiderSThread"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $52 (docs/objects.md): spider's thread"
+
+[[symbol]]
+addr = 0x002DB8
+name = "Obj60_Unused"
+kind = "code"
+confidence = "unknown"
+note = "Object handler for type $60 (docs/objects.md): no creator; when forced, GameState becomes 0"
+
+[[symbol]]
+addr = 0x002DC2
+name = "Obj51_Spider"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $51 (docs/objects.md): spider"
+
+[[symbol]]
+addr = 0x002F06
+name = "Obj61_Unused"
+kind = "code"
+confidence = "tentative"
+note = "Object handler for type $61 (docs/objects.md): plays sound `$A8`; no creator; GameState becomes 0 when forced"
+
+[[symbol]]
+addr = 0x002F74
+name = "Obj50_Mushroom"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $50 (docs/objects.md): mushroom"
+
+[[symbol]]
+addr = 0x0031A6
+name = "Obj37_JackBox"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $37 (docs/objects.md): jack-in-the-box"
+
+[[symbol]]
+addr = 0x003328
+name = "Obj38_JackBoxPunching"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $38 (docs/objects.md): jack-in-the-box punching sideways (earlier listed as a '?' block: the census sprite shows the jack)"
+
+[[symbol]]
+addr = 0x0034E2
+name = "Obj39_SpringSegment"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $39 (docs/objects.md): spring segment of `$38`"
+
+[[symbol]]
+addr = 0x003554
+name = "Obj32_ToySoldier"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $32/$36 (docs/objects.md): toy soldier"
+
+[[symbol]]
+addr = 0x00370A
+name = "Obj33_ToyPlaneRider"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $33 (docs/objects.md): toy plane with a rider"
+
+[[symbol]]
+addr = 0x00380C
+name = "Obj3A_JugglingBallThrown"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $3A (docs/objects.md): juggling ball thrown by the clown"
+
+[[symbol]]
+addr = 0x0038E6
+name = "Obj34_ClownUnicycle"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $34 (docs/objects.md): clown on a unicycle"
+
+[[symbol]]
+addr = 0x003B3A
+name = "Obj35_UnicycleLeftBehind"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $35 (docs/objects.md): unicycle left behind by the clown"
+
+[[symbol]]
+addr = 0x003FC2
+name = "ObjC4_MickeyRingVines"
+kind = "code"
+confidence = "tentative"
+note = "Object handler for type $C4 (docs/objects.md): Mickey in a ring of vines; probably the options screen (lives 278 frames, options state 270)"
+
+[[symbol]]
+addr = 0x0041E2
+name = "ObjC5_DigitSprites"
+kind = "code"
+confidence = "tentative"
+note = "Object handler for type $C5 (docs/objects.md): digit sprites ('8' seen), created by `$C4`"
+
+[[symbol]]
+addr = 0x00420E
+name = "ObjC6_OrangeFrameBar"
+kind = "code"
+confidence = "tentative"
+note = "Object handler for type $C6 (docs/objects.md): orange frame bar, created by `$C4`"
+
+[[symbol]]
+addr = 0x004258
+name = "ObjC7_OrangeFrameBars"
+kind = "code"
+confidence = "tentative"
+note = "Object handler for type $C7 (docs/objects.md): orange frame bars, created by `$C4`; writes plane A name-table rows (`$C5AC`, `$C92C`…): text"
+
+[[symbol]]
+addr = 0x00449E
+name = "Obj46_Signpost"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $46 (docs/objects.md): signpost"
+
+[[symbol]]
+addr = 0x0044C6
+name = "ObjC2_SuitArmourSword"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $C2 (docs/objects.md): suit of armour with a sword (4-0)"
+
+[[symbol]]
+addr = 0x0045C2
+name = "Obj3C_WalkingTree"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $3C/$49/$4A/$C3 (docs/objects.md): walking tree"
+
+[[symbol]]
+addr = 0x0047BA
+name = "Obj3D_SnappingFlower"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $3D (docs/objects.md): snapping flower"
+
+[[symbol]]
+addr = 0x004880
+name = "Obj3E_FlowerSSeed"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $3E (docs/objects.md): flower's seed"
+
+[[symbol]]
+addr = 0x0048DE
+name = "Obj3F_Bat"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $3F (docs/objects.md): bat"
+
+[[symbol]]
+addr = 0x004BC4
+name = "Obj40_Caterpillar"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $40 (docs/objects.md): caterpillar"
+
+[[symbol]]
+addr = 0x004C6C
+name = "Obj42_WalkingBlock"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $42 (docs/objects.md): walking block"
+
+[[symbol]]
+addr = 0x004D64
+name = "Obj41_Letter"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $41 (docs/objects.md): letter 'A'"
+
+[[symbol]]
+addr = 0x005110
+name = "Obj43_LeapingFish"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $43 (docs/objects.md): leaping fish"
+
+[[symbol]]
+addr = 0x0052F2
+name = "Obj44_FishSkeleton"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $44 (docs/objects.md): fish skeleton (swimming)"
+
+[[symbol]]
+addr = 0x00570C
+name = "Obj48_Bubble"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $48 (docs/objects.md): bubble"
+
+[[symbol]]
+addr = 0x0057F4
+name = "Obj45_ArmouredKnight"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $45 (docs/objects.md): armoured knight"
+
+[[symbol]]
+addr = 0x005A1E
+name = "Obj47_KnightSThrown"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $47 (docs/objects.md): knight's thrown wand (purple, star tip)"
+
+[[symbol]]
+addr = 0x005AB8
+name = "Obj4C_LargeDarkBall"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $4C (docs/objects.md): large dark ball"
+
+[[symbol]]
+addr = 0x005C2C
+name = "ObjAF_WitchWhiteFlash"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $AF/$E8 (docs/objects.md): witch in a white flash (witch-defeated scene)"
+
+[[symbol]]
+addr = 0x005DF4
+name = "ObjB0_Minnie"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $B0 (docs/objects.md): Minnie (witch-defeated scene)"
+
+[[symbol]]
+addr = 0x005F78
+name = "ObjB1_MickeyMinnie"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $B1 (docs/objects.md): Mickey and Minnie (witch-defeated scene)"
+
+[[symbol]]
+addr = 0x00613E
+name = "ObjB2_ScreenShakeTimer"
+kind = "code"
+confidence = "tentative"
+note = "Object handler for type $B2 (docs/objects.md): screen-shake timer: `$FFF419` = `$1E`, later 0"
+
+[[symbol]]
+addr = 0x006180
+name = "Obj30_CastleFireCastle"
+kind = "code"
+confidence = "tentative"
+note = "Object handler for type $30 (docs/objects.md): castle on fire / castle silhouette (intro)"
+
+[[symbol]]
+addr = 0x0061DC
+name = "Obj2F_MickeySFace"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $2F (docs/objects.md): Mickey's face, close-up (intro)"
+
+[[symbol]]
+addr = 0x00626E
+name = "Obj2E_PaletteCopy"
+kind = "code"
+confidence = "tentative"
+note = "Object handler for type $2E (docs/objects.md): palette copy (lines 2–3)"
+
+[[symbol]]
+addr = 0x006314
+name = "Obj2B_IntroStepCounter"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $2B (docs/objects.md): intro step counter `$FFF40D` = 3, 4; creates objects, loads palettes `dat_0691EE`/`dat_0692AE`, fades line 1"
+
+[[symbol]]
+addr = 0x0064FC
+name = "Obj2A_IntroStepCounter"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $2A (docs/objects.md): intro step counter `$FFF40D` = 2"
+
+[[symbol]]
+addr = 0x006544
+name = "Obj2C_TrunkSpawner"
+kind = "code"
+confidence = "tentative"
+note = "Object handler for type $2C (docs/objects.md): creates objects (the scrolling trunk `$2D`, vx −1)"
+
+[[symbol]]
+addr = 0x0065E0
+name = "Obj2D_TreeTrunk"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $2D (docs/objects.md): tree trunk (intro and ending)"
+
+[[symbol]]
+addr = 0x006642
+name = "Obj29_ScrollingBushes"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $29 (docs/objects.md): scrolling bushes (intro)"
+
+[[symbol]]
+addr = 0x0066C6
+name = "Obj28_ScrollingGroundStrip"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $28 (docs/objects.md): scrolling ground strip (intro); fixed slot `$FFD240`"
+
+[[symbol]]
+addr = 0x00674A
+name = "Obj26_PaletteFade"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $26 (docs/objects.md): palette fade: line 1 in, then out"
+
+[[symbol]]
+addr = 0x006886
+name = "Obj25_IntroStepCounter"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $25 (docs/objects.md): intro step counter `$FFF40D` = 1"
+
+[[symbol]]
+addr = 0x0068E6
+name = "Obj1B_Mickey"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $1B (docs/objects.md): Mickey (intro)"
+
+[[symbol]]
+addr = 0x006AFA
+name = "Obj1C_Minnie"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $1C (docs/objects.md): Minnie (intro)"
+
+[[symbol]]
+addr = 0x006BF0
+name = "Obj1E_WitchBroom"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $1E (docs/objects.md): witch on a broom (intro)"
+
+[[symbol]]
+addr = 0x006D28
+name = "Obj11_PaletteFade"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $11 (docs/objects.md): palette fade: line 2 in"
+
+[[symbol]]
+addr = 0x006D72
+name = "Obj12_PaletteFade"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $12 (docs/objects.md): palette fade: line 3 in"
+
+[[symbol]]
+addr = 0x006DBC
+name = "Obj16_PaletteFade"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $16 (docs/objects.md): palette fade: line 0 in"
+
+[[symbol]]
+addr = 0x006E06
+name = "Obj17_PaletteFadeBlack"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $17 (docs/objects.md): palette fade to black (`sub_058D9A`); creates objects"
+
+[[symbol]]
+addr = 0x006E56
+name = "Obj19_LoadsPalette"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $19 (docs/objects.md): loads palette `dat_06926E`, fades line 0 out; no creator"
+
+[[symbol]]
+addr = 0x006EB0
+name = "Obj1A_PaletteFade"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $1A (docs/objects.md): palette fade: line 3 to black"
+
+[[symbol]]
+addr = 0x006EF6
+name = "Obj22_LoadsPalettes"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $22 (docs/objects.md): loads palettes `dat_06924E`, `dat_06922E`"
+
+[[symbol]]
+addr = 0x006F3E
+name = "Obj18_CopiesPaletteData"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $18 (docs/objects.md): copies palette data between `$FFF7E0` (line 3) and `$FFF860`, then marks the palette dirty"
+
+[[symbol]]
+addr = 0x006FA6
+name = "Obj1D_CopiesPaletteData"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $1D (docs/objects.md): copies palette data between `$FFF7E0` (line 3) and `$FFF860`, then marks the palette dirty"
+
+[[symbol]]
+addr = 0x007026
+name = "Obj13_LineScroll"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $13 (docs/objects.md): line scroll: plane A −1 px/frame, lines 0–144"
+
+[[symbol]]
+addr = 0x007066
+name = "Obj14_LineScroll"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $14 (docs/objects.md): line scroll: plane B −1 px/frame, lines 0–144"
+
+[[symbol]]
+addr = 0x0070C8
+name = "Obj23_LineScroll"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $23 (docs/objects.md): line scroll: plane A −2 px/frame, lines 0–144"
+
+[[symbol]]
+addr = 0x007108
+name = "Obj24_LineScroll"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $24 (docs/objects.md): line scroll: plane B −1 px/frame, lines 0–144"
+
+[[symbol]]
+addr = 0x00716A
+name = "Obj27_PlaneBVertical"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $27 (docs/objects.md): plane B vertical scroll −1 per frame; no creator"
+
+[[symbol]]
+addr = 0x0071B0
+name = "Obj15_MickeyMinnieWalking"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $15 (docs/objects.md): Mickey and Minnie walking (intro)"
+
+[[symbol]]
+addr = 0x0071FA
+name = "Obj21_CaptionONCEUPON"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $21 (docs/objects.md): caption 'ONCE UPON A MOUSE...' (intro); fades line 0 in, then out"
+
+[[symbol]]
+addr = 0x0072B6
+name = "Obj1F_BlackPanel"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $1F (docs/objects.md): black panel, left (64×112 px, all tiles colour 15 = black); after `$9D8` frames accelerates left for 160 frames, then removed; fixed slot `$FFD1C0`"
+
+[[symbol]]
+addr = 0x00734C
+name = "Obj20_BlackPanel"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $20 (docs/objects.md): black panel, right; mirror of `$1F` (accelerates right); fixed slot `$FFD200`"
+
+[[symbol]]
+addr = 0x007404
+name = "ObjAC_Palette"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $AC (docs/objects.md): palette: line 3 back from white (mode 14)"
+
+[[symbol]]
+addr = 0x007460
+name = "ObjAD_Palette"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $AD (docs/objects.md): palette: line 2 back from white (mode 14)"
+
+[[symbol]]
+addr = 0x0074BC
+name = "ObjAE_Palette"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $AE (docs/objects.md): palette: line 0 back from white (mode 14)"
+
+[[symbol]]
+addr = 0x007518
+name = "ObjA1_Palette"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $A1 (docs/objects.md): palette: line 1 back from white (mode 14)"
+
+[[symbol]]
+addr = 0x007574
+name = "ObjB4_PaletteFade"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $B4 (docs/objects.md): palette fade: line 0 to black; no creator"
+
+[[symbol]]
+addr = 0x0075D0
+name = "ObjA8_MickeyJumping"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $A8 (docs/objects.md): Mickey jumping (opening scene)"
+
+[[symbol]]
+addr = 0x007868
+name = "ObjA7_HoodedWitch"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $A7 (docs/objects.md): hooded witch (opening scene)"
+
+[[symbol]]
+addr = 0x00793C
+name = "ObjA9_WitchFragment"
+kind = "code"
+confidence = "unknown"
+note = "Object handler for type $A9 (docs/objects.md): small fragment created by `$A7`"
+
+[[symbol]]
+addr = 0x0079B4
+name = "Obj6B_ToySoldierVariant"
+kind = "code"
+confidence = "tentative"
+note = "Object handler for type $6B (docs/objects.md): toy soldier variant (created by `$A8`)"
+
+[[symbol]]
+addr = 0x007A4E
+name = "ObjA6_Spawner"
+kind = "code"
+confidence = "tentative"
+note = "Object handler for type $A6 (docs/objects.md): creates objects"
+
+[[symbol]]
+addr = 0x007B3A
+name = "ObjA5_PaletteFade"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $A5 (docs/objects.md): palette fade: line 1 in"
+
+[[symbol]]
+addr = 0x007B84
+name = "ObjA2_PaletteFade"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $A2 (docs/objects.md): palette fade: line 1 in"
+
+[[symbol]]
+addr = 0x007BCE
+name = "ObjAB_PaletteFade"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $AB (docs/objects.md): palette fade: line 3 in"
+
+[[symbol]]
+addr = 0x007C18
+name = "ObjAA_PaletteFade"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $AA (docs/objects.md): palette fade: line 1 to black"
+
+[[symbol]]
+addr = 0x007C70
+name = "Obj6E_PaletteWrite"
+kind = "code"
+confidence = "tentative"
+note = "Object handler for type $6E (docs/objects.md): palette write (line 2)"
+
+[[symbol]]
+addr = 0x007D1E
+name = "Obj6F_WitchBroom"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $6F (docs/objects.md): witch on a broom (ending)"
+
+[[symbol]]
+addr = 0x0080D4
+name = "Obj71_MickeyMinnie"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $71 (docs/objects.md): Mickey and Minnie (ending)"
+
+[[symbol]]
+addr = 0x008256
+name = "Obj77_MinnieRunning"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $77 (docs/objects.md): Minnie running (ending)"
+
+[[symbol]]
+addr = 0x0083D4
+name = "Obj70_LineScroll"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $70 (docs/objects.md): line scroll: plane B +4 px/frame"
+
+[[symbol]]
+addr = 0x008426
+name = "Obj74_LineScroll"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $74 (docs/objects.md): line scroll: plane A +4 px/frame"
+
+[[symbol]]
+addr = 0x008478
+name = "Obj7F_LineScroll"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $7F (docs/objects.md): line scroll: plane B +1 px, lines 0–160, every 8 frames"
+
+[[symbol]]
+addr = 0x0084CC
+name = "ObjB6_LineScroll"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $B6 (docs/objects.md): line scroll: plane A +1 px, lines 0–224, every 4 frames"
+
+[[symbol]]
+addr = 0x008520
+name = "ObjB7_LineScroll"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $B7 (docs/objects.md): line scroll: plane B +1 px every 2 frames, from line 160"
+
+[[symbol]]
+addr = 0x008574
+name = "Obj72_BurstSpawner"
+kind = "code"
+confidence = "tentative"
+note = "Object handler for type $72 (docs/objects.md): creates objects (`$B3` bursts)"
+
+[[symbol]]
+addr = 0x00860C
+name = "ObjB3_RadialBurst"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $B3 (docs/objects.md): radial burst"
+
+[[symbol]]
+addr = 0x0086E6
+name = "Obj73_FadeBlack"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $73 (docs/objects.md): fade to black, then display off and DMA to VRAM `$FCA0` and `$E000` (scene change)"
+
+[[symbol]]
+addr = 0x00882E
+name = "Obj75_ScrollingBushes"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $75 (docs/objects.md): scrolling bushes (ending)"
+
+[[symbol]]
+addr = 0x0088A2
+name = "Obj76_ScrollingGroundStrip"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $76 (docs/objects.md): scrolling ground strip (ending)"
+
+[[symbol]]
+addr = 0x008916
+name = "Obj7B_PaletteFadeBlack"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $7B (docs/objects.md): palette fade to black, all lines (`sub_058D9A`, d0 = 7): the scripts' scene-end fade"
+
+[[symbol]]
+addr = 0x008956
+name = "Obj78_DMAVRAM"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $78 (docs/objects.md): DMA to VRAM `$51A0` and `$6E40`, then music `$90` (ending)"
+
+[[symbol]]
+addr = 0x008A02
+name = "Obj79_LineScroll"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $79 (docs/objects.md): line scroll: plane A +1 px/frame, lines 0–144"
+
+[[symbol]]
+addr = 0x008A42
+name = "Obj7A_LineScroll"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $7A (docs/objects.md): line scroll: plane B +1 px/frame, lines 0–144"
+
+[[symbol]]
+addr = 0x008AA4
+name = "Obj7D_TrunkSpawner"
+kind = "code"
+confidence = "tentative"
+note = "Object handler for type $7D (docs/objects.md): creates objects (`$2D`)"
+
+[[symbol]]
+addr = 0x008B14
+name = "Obj7C_MickeyMinnieRunning"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $7C (docs/objects.md): Mickey and Minnie running (ending; earlier read as debris from a sprite drawn mid-fade)"
+
+[[symbol]]
+addr = 0x008B5E
+name = "Obj7E_PaletteFade"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $7E (docs/objects.md): palette fade: line 1 in, then out"
+
+[[symbol]]
+addr = 0x008C9C
+name = "Obj80_PlaneBVertical"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $80 (docs/objects.md): plane B vertical scroll `$70`, line-scroll reset, VRAM write at `$C000`, `$FFF40D` = 6"
+
+[[symbol]]
+addr = 0x008D52
+name = "ObjB8_VRAMWrite"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $B8 (docs/objects.md): VRAM write at `$E000`; colours 2–3 of line 2 set to `$068A`/`$0468`"
+
+[[symbol]]
+addr = 0x008DFC
+name = "ObjB5_PlaneBVertical"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $B5 (docs/objects.md): plane B vertical scroll −1 per frame"
+
+[[symbol]]
+addr = 0x008E42
+name = "Obj81_Caption"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $81 (docs/objects.md): caption 'The' (of 'The End', ending)"
+
+[[symbol]]
+addr = 0x008EDE
+name = "ObjA0_CaptionEnd"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $A0 (docs/objects.md): caption 'End' (of 'The End', ending)"
+
+[[symbol]]
+addr = 0x008F62
+name = "ObjB9_PaletteFade"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $B9 (docs/objects.md): palette fade: line 1 in slowly"
+
+[[symbol]]
+addr = 0x008FAC
+name = "ObjBA_PaletteFade"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $BA (docs/objects.md): palette fade: line 3 in slowly"
+
+[[symbol]]
+addr = 0x008FF6
+name = "ObjA3_PaletteFade"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $A3 (docs/objects.md): palette fade: line 0 in slowly (step 1)"
+
+[[symbol]]
+addr = 0x009040
+name = "ObjBB_WritesVRAMThrough"
+kind = "code"
+confidence = "tentative"
+note = "Object handler for type $BB (docs/objects.md): writes to VRAM `$2A00` through the VDP data port"
+
+[[symbol]]
+addr = 0x0090FE
+name = "ObjBC_MickeySHead"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $BC (docs/objects.md): Mickey's head, waving (ending)"
+
+[[symbol]]
+addr = 0x009152
+name = "ObjBD_MinnieSHead"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $BD (docs/objects.md): Minnie's head (ending)"
+
+[[symbol]]
+addr = 0x00CCC2
+name = "Obj02_ThrownItem"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $02 (docs/objects.md): thrown item (apple, marble, fireball: the art follows the level)"
+
+[[symbol]]
+addr = 0x00CE0A
+name = "Obj6C_SparkleBurst"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $6C (docs/objects.md): sparkle burst"
+
+[[symbol]]
+addr = 0x00FDFC
+name = "ObjBE_CakeTower"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $BE (docs/objects.md): cake tower"
+
+[[symbol]]
+addr = 0x00FE0C
+name = "ObjBF_CakeBase"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $BF (docs/objects.md): cake base"
+
+[[symbol]]
+addr = 0x0104D2
+name = "ObjD8_BossHitSparkles"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $D8 (docs/objects.md): boss hit sparkles"
+
+[[symbol]]
+addr = 0x01051A
+name = "ObjE1_FinalBoss"
+kind = "code"
+confidence = "confirmed"
+note = "Object handler for type $E1 (docs/objects.md): final boss (witch)"
+
+[[symbol]]
+addr = 0x010B60
+name = "ObjE4_WitchController"
+kind = "code"
+confidence = "tentative"
+note = "Object handler for type $E4 (docs/objects.md): witch controller, no sprite"
+
+[[symbol]]
+addr = 0x010BF2
+name = "ObjE3_GreenSkullGhost"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $E3 (docs/objects.md): green skull ghost (witch's magic)"
+
+[[symbol]]
+addr = 0x010BFC
+name = "ObjE6_GreenSkullGhost"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $E6 (docs/objects.md): green skull ghost"
+
+[[symbol]]
+addr = 0x010C22
+name = "ObjE7_GreenSkullGhost"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $E7 (docs/objects.md): green skull ghost"
+
+[[symbol]]
+addr = 0x010DB0
+name = "ObjD1_WitchSMagic"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $D1 (docs/objects.md): witch's magic bolt"
+
+[[symbol]]
+addr = 0x010DEE
+name = "ObjD0_Witch"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $D0 (docs/objects.md): witch, defeated form"
+
+[[symbol]]
+addr = 0x010F24
+name = "ObjEA_CrystalBall"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $EA (docs/objects.md): crystal ball"
+
+[[symbol]]
+addr = 0x010F9E
+name = "ObjEB_MickeyMinnie"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $EB (docs/objects.md): Mickey and Minnie (final room)"
+
+[[symbol]]
+addr = 0x01109C
+name = "ObjE2_PaletteFlash"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $E2 (docs/objects.md): palette flash: line 3 to white and back"
+
+[[symbol]]
+addr = 0x011122
+name = "ObjE9_PaletteFlash"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $E9 (docs/objects.md): palette flash: line 2 to white and back"
+
+[[symbol]]
+addr = 0x0111A8
+name = "ObjEC_PaletteFlash"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $EC (docs/objects.md): palette flash: line 0 to white and back"
+
+[[symbol]]
+addr = 0x01122E
+name = "ObjCF_PaletteFlash"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $CF (docs/objects.md): palette flash: line 1 to white and back (witch defeat)"
+
+[[symbol]]
+addr = 0x0112B4
+name = "ObjED_PaletteFlash"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $ED (docs/objects.md): palette flash, half of line 2, to white and back (created by the witch `$E1`)"
+
+[[symbol]]
+addr = 0x01132C
+name = "ObjDB_Boss"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $DB (docs/objects.md): 2-3 boss, stone statue"
+
+[[symbol]]
+addr = 0x011682
+name = "ObjDC_Boss"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $DC (docs/objects.md): 2-3 boss, statue body"
+
+[[symbol]]
+addr = 0x011814
+name = "ObjDD_Boss"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $DD (docs/objects.md): 2-3 boss, frog creature"
+
+[[symbol]]
+addr = 0x011B44
+name = "ObjCE_BossMinion"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $CE (docs/objects.md): 2-3 boss minion (frog creature)"
+
+[[symbol]]
+addr = 0x011C28
+name = "ObjDE_StoneRubble"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $DE (docs/objects.md): stone rubble"
+
+[[symbol]]
+addr = 0x011D14
+name = "ObjDF_Unused"
+kind = "code"
+confidence = "unknown"
+note = "Object handler for type $DF (docs/objects.md): no creator; handler next to the 2-3 boss's; art not loaded when forced"
+
+[[symbol]]
+addr = 0x011D42
+name = "ObjE0_Unused"
+kind = "code"
+confidence = "unknown"
+note = "Object handler for type $E0 (docs/objects.md): no creator; handler next to the 2-3 boss's; art not loaded when forced"
+
+[[symbol]]
+addr = 0x011D70
+name = "ObjD9_ForestBoss"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $D9 (docs/objects.md): forest boss (tree face)"
+
+[[symbol]]
+addr = 0x0120C6
+name = "ObjDA_AcornsDroppedForest"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $DA (docs/objects.md): acorns dropped by the forest boss"
+
+[[symbol]]
+addr = 0x012156
+name = "ObjD2_Boss"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $D2 (docs/objects.md): 1-3 boss, spring legs"
+
+[[symbol]]
+addr = 0x01260E
+name = "ObjD3_Boss"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $D3 (docs/objects.md): 1-3 boss, diamond-pattern body"
+
+[[symbol]]
+addr = 0x0127B8
+name = "ObjD4_Boss"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $D4 (docs/objects.md): 1-3 boss, clown face"
+
+[[symbol]]
+addr = 0x012ADC
+name = "ObjD5_Boss"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $D5 (docs/objects.md): 1-3 boss, boxing gloves"
+
+[[symbol]]
+addr = 0x012DB8
+name = "ObjD6_RingsThrownBoss"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $D6 (docs/objects.md): rings thrown by the 1-3 boss"
+
+[[symbol]]
+addr = 0x012F06
+name = "ObjD7_SpringStack"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $D7 (docs/objects.md): spring stack (1-3 boss)"
+
+[[symbol]]
+addr = 0x012FEC
+name = "ObjCC_BossSBlob"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $CC (docs/objects.md): 3-9 boss's blob"
+
+[[symbol]]
+addr = 0x013042
+name = "ObjCD_BossSStriped"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $CD (docs/objects.md): 3-9 boss's striped shot"
+
+[[symbol]]
+addr = 0x013088
+name = "ObjCB_Boss"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $CB (docs/objects.md): 3-9 boss"
+
+[[symbol]]
+addr = 0x0138F2
+name = "ObjC8_Boss"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $C8 (docs/objects.md): 4-3 boss, lower body; hits in `+$2A` (beaten at 16, `$013DD6`), attack cycles in `+$26`"
+
+[[symbol]]
+addr = 0x01415E
+name = "ObjC9_Boss"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $C9 (docs/objects.md): 4-3 boss, head"
+
+[[symbol]]
+addr = 0x0142D2
+name = "ObjCA_Boss"
+kind = "code"
+confidence = "strong"
+note = "Object handler for type $CA (docs/objects.md): 4-3 boss, upper part (placed record)"

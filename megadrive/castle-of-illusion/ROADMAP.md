@@ -13,7 +13,7 @@ frame-sync cadence confirmed in the emulator; the H-int raster scene
 ## M2 — Core systems 🔶
 | Item | State | Depends on |
 |---|---|---|
-| Object management | 🔶 slot layout known; 217 types catalogued in docs/objects.md (3 confirmed, 180 strong, 24 tentative, 6 unknown, 4 unused) | — |
+| Object management | 🔶 slot layout known; every handler named (ObjXX_…); 217 types catalogued in docs/objects.md (3 confirmed, 180 strong, 24 tentative, 6 unknown, 4 unused) | — |
 | Game states | ✅ all 24 identified on screen (docs/hardware/boot-and-interrupts.md) | — |
 | Timing | ✅ frame sync, lag frames | — |
 | Memory structures | 🔶 RAM map: 105 of 428 absolutely addressed locations named, 58% of references (tools/disassembler/ram_usage.py) | — |
@@ -31,8 +31,9 @@ Depends on M2 objects + input; strongly helped by M5 traces.
 ## M4 — Asset pipeline 🔶
 Done: compression formats (Nemesis, Enigma) and palettes verified against
 the ROM; inventory with evidence; deterministic extraction of tiles,
-tilemaps, palettes (docs/assets.md). Next: palette↔tileset association,
-sprite mappings/animations, level layouts, collision, audio.
+tilemaps, palettes (docs/assets.md). Sprite mappings and animation
+format done (docs/sprites.md). Next: palette↔tileset association, level
+layouts export, collision, audio.
 Tiles → sprites/mappings → animations → tilemaps/levels → collision →
 palettes → audio → text. Depends on compression analysis (verify each
 decompressor by executing the ROM routine, as for the RNG). Output formats
@@ -46,7 +47,7 @@ compression and ids recorded; deterministic, cache in `extracted/`.
 | Routine verification (isolated CPU) | ✅ runner + first tests |
 | Emulator traces | ✅ per-frame (libretro host on Genesis Plus GX); ⬜ instruction-level (MAME/BlastEm debugger) |
 | Regression fixtures (per-frame reference states) | 🔶 first scenarios in tests/integration |
-| Coverage reporting | ✅ build report; ⬜ per-function understanding levels |
+| Coverage reporting | ✅ build report; ✅ per-function understanding levels (`function_levels` in build/disasm_report.json, tools/disassembler/function_levels.py) |
 | Z80 matching build | ✅ per-block reassembly with GNU z80asm |
 
 ## M6 — Native engine foundation ✅

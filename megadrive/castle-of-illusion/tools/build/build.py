@@ -88,6 +88,12 @@ def build_map(a, labeller) -> list:
     return regions
 
 
+def _function_levels(a):
+    """Functions and bytes per understanding level (function_levels.py)."""
+    import function_levels
+    return function_levels.summary(function_levels.levels(a))
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--rom")
@@ -201,6 +207,7 @@ def main(argv=None) -> int:
                                      if v == "unresolved"],
         "analysis_problems": [[f"{p:06X}", m] for p, m in a.problems],
         "labels": len(em.L.names),
+        "function_levels": _function_levels(a),
         "seconds": round(time.time() - t0, 2),
     }
     (BUILD / "disasm_report.json").write_text(json.dumps(report, indent=2))
