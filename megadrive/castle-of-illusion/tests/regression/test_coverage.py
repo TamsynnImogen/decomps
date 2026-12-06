@@ -17,3 +17,33 @@ def test_no_hidden_pointers(rom):
     ]
     undecoded = sum(1 for c in cls if c in (None, "ref_data?"))
     assert undecoded <= 40
+
+
+
+def test_no_unnamed_rom_addresses_in_code(rom):
+    """Absolute operands into the ROM all land on something the emitter
+    labels (a traced instruction, a declared table or a data reference), and
+    the three long immediates used with an address register are pinned:
+    two are emitted as labels, one is a RAM offset. The
+    other long immediates in the ROM range (about 380) are 16.16 speeds,
+    scores, VDP/DMA words and packed bytes, written to data registers or
+    object fields. A missed address would break a moved build on a path the
+    shift test does not reach."""
+    import coverage
+    a, _, _ = coverage.classify(rom.data)
+    labelled = set(a.instructions) | {t.addr for t in a.data_tables.values()} | set(a.data_refs)
+    unlabelled, imm_to_an = [], []
+    for addr, ins in a.instructions.items():
+        ops = ins.operands
+        for i, o in enumerate(ops):
+            if o.kind in ("absw", "absl") and o.value < 0x80000 and o.value not in labelled:
+                unlabelled.append((addr, o.value))
+            if o.kind == "imm" and o.size == "l" and 0x200 <= o.value < 0x80000 \
+                    and i + 1 < len(ops) and ops[i + 1].kind == "an":
+                imm_to_an.append((addr, o.value))
+    assert unlabelled == []
+    assert sorted(imm_to_an) == [
+        (0x000324, 0x000200),   # movea.l #Reset,a0: emitted as a label
+        (0x00A228, 0x068692),   # cmpa.l #dat_068692,a1: emitted as a label
+        (0x058FA6, 0x002000),   # adda.l: offset into the $FF1020 RAM buffer, not a ROM address
+    ]

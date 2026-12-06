@@ -342,8 +342,12 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
   (`--difficulty 1/2`; observed starting POWER 3 Normal, 2 Hard, 5
   Practice); every forced stage (0-27) in Hard and in Practice with
   padding at `$0004FA`: 56/56 identical. Every referenced table is declared, and no undecoded
-  byte holds a pointer-like value (`coverage.py`). So any remaining raw
-  pointer would have to be a constant inside code.
+  byte holds a pointer-like value (`coverage.py`). Constants inside code were checked too
+  (`test_no_unnamed_rom_addresses_in_code`): every absolute operand into
+  the ROM is labelled, and of the ~380 long immediates in the ROM range
+  the three used with an address register are two labels and a RAM
+  offset; the rest are speeds, scores, VDP words and packed art/map
+  index bytes (those equal to code addresses were read one by one).
 
 * All 18 indirect jump/call sites are resolved by a table or explained
   (`indirect_flow` in `build/disasm_report.json`; `make disasm` prints any
