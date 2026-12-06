@@ -10,7 +10,7 @@
 --input   comma list of FRAME:BUTTONS:DURATION; BUTTONS joined with '+'
           (A B C START UP DOWN LEFT RIGHT).
 --changes print only frames where a watched value changed.
---shots   directory for a PNG on each GameState change (game content:
+--shots   directory for a PNG --shot-delay frames after each GameState change (game content:
           build/ only, never commit).
 Output: one line per frame, or --json FILE for the full table.
 """
@@ -67,6 +67,8 @@ def main(argv=None):
     ap.add_argument("--input")
     ap.add_argument("--changes", action="store_true")
     ap.add_argument("--shots")
+    ap.add_argument("--shot-delay", type=int, default=20,
+                    help="frames after a GameState change before the PNG")
     ap.add_argument("--json")
     args = ap.parse_args(argv)
 
@@ -78,7 +80,7 @@ def main(argv=None):
     if args.shots:
         Path(args.shots).mkdir(parents=True, exist_ok=True)
 
-    rows, prev, prev_gs = [], None, None
+    rows, prev, prev_gs, shot_at = [], None, None, {}
     for _ in range(args.frames):
         f = h.frame_number
         held = set().union(*[b for s, e, b in events if s <= f < e])
@@ -97,7 +99,10 @@ def main(argv=None):
         prev = vals
         gs = int.from_bytes(r[0xF300:0xF302], "big")
         if args.shots and gs != prev_gs:
-            h.screenshot_png(Path(args.shots) / f"{h.frame_number:06d}_gs{gs:02X}.png")
+            shot_at[h.frame_number + args.shot_delay] = gs
+        if h.frame_number in shot_at:
+            h.screenshot_png(Path(args.shots) /
+                             f"{h.frame_number:06d}_gs{shot_at.pop(h.frame_number):02X}.png")
         prev_gs = gs
     if args.json:
         Path(args.json).write_text(json.dumps(rows))

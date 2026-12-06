@@ -63,7 +63,7 @@ addr = 0xFFFFF300
 name = "GameState"
 kind = "ram"
 confidence = "strong"
-note = "Word byte-offset into GameStateTable. Observed (Genesis Plus GX): $00 boot, $02 SEGA logo, $04 short black transition, $06 intro story, $08 transition after Start, $0A options screen, $28->$2A opening castle scene with story text, $20/$22 level load, $0C then $0E in-level."
+note = "Word byte-offset into GameStateTable. Observed (Genesis Plus GX), see docs/hardware/boot-and-interrupts.md: $00 boot, $02 SEGA logo, $04 fade, $06 intro story then title, $08 fade, $0A options, $12 copyright screen, $1C/$1E demo or game setup, $28/$2A opening scene, $20/$22 level load, $0C/$0E in level."
 
 # ---------------------------------------------------------------- RAM vectors
 # At boot ($000438) the ROM block at $00044C is copied to RAM $FFFF60 with the
@@ -637,3 +637,81 @@ name = "PlayerPhysicsFlags"
 kind = "ram"
 confidence = "tentative"
 note = "byte; bit 3 selects the lower falling gravity ($1540) in ApplyGravity. Meaning of the bit not yet observed."
+
+# ---------------------------------------------------------------- input
+[[symbol]]
+addr = 0x00AE4E
+name = "ReadController"
+kind = "code"
+confidence = "confirmed"
+note = "3-button pad on port 1 only (TH low then high, Z80 bus held). Writes JoyHeld then JoyPressed = held & ~previous. Called once per serviced VBlank from VBlankHandler. Bit layout confirmed in Genesis Plus GX (tests/integration)."
+
+[[symbol]]
+addr = 0xFFFFF308
+name = "JoyHeld"
+kind = "ram"
+confidence = "confirmed"
+note = "byte, active high: bit7 Start, 6 A, 5 C, 4 B, 3 Right, 2 Left, 1 Down, 0 Up."
+
+[[symbol]]
+addr = 0xFFFFF309
+name = "JoyPressed"
+kind = "ram"
+confidence = "confirmed"
+note = "byte, buttons that went down this frame (same layout as JoyHeld)."
+
+[[symbol]]
+addr = 0x00CE3C
+name = "ReadPlayerInput"
+kind = "code"
+confidence = "confirmed"
+note = "Called first by PlayerHandler. JoyHeld/JoyPressed word -> PlayerInput: optional Up/Down (InputSwapFlags bit 0) and Left/Right (bit 1) swap, then A/B/C mapped to bit 4 'shot' and bit 5 'jump/attack' per ControlConfig. Skips the mapping when $FFF40A is nonzero. Model tools/reference/player_input.py verified by ROM execution; mapping confirmed against the options screen."
+
+[[symbol]]
+addr = 0xFFFFF310
+name = "PlayerInput"
+kind = "ram"
+confidence = "confirmed"
+note = "word: high byte held, low byte pressed. Bits 0-3 directions, bit 4 shot, bit 5 jump/attack, bit 7 Start."
+
+[[symbol]]
+addr = 0xFFFFF441
+name = "InputSwapFlags"
+kind = "ram"
+confidence = "strong"
+note = "bit 0 swaps Up/Down, bit 1 swaps Left/Right in ReadPlayerInput. Toggled when the player touches an object of type 8 ($00076A; which bit depends on its subtype)."
+
+[[symbol]]
+addr = 0x00076A
+name = "ObjInputSwapToggle"
+kind = "code"
+confidence = "strong"
+note = "Object type 8 handler: on player contact (sub_009264) plays sound $C2 and toggles InputSwapFlags bit 0 (state 1) or bit 1 (state >= 2). Which level uses it not yet observed."
+
+[[symbol]]
+addr = 0xFFFFFF0D
+name = "Difficulty"
+kind = "ram"
+confidence = "confirmed"
+note = "byte: 0 Normal, 1 Hard, 2 Practice (options screen, observed in emulator)."
+
+[[symbol]]
+addr = 0xFFFFFF0E
+name = "ControlConfig"
+kind = "ram"
+confidence = "confirmed"
+note = "byte 0-2. Jump/attack on C (0), A (1) or B (2); the other two buttons shoot. Options screen, observed."
+
+[[symbol]]
+addr = 0xFFFFF41E
+name = "OptionsCursor"
+kind = "ram"
+confidence = "confirmed"
+note = "byte: options screen row 0 difficulty, 1 sound test, 2 control."
+
+[[symbol]]
+addr = 0xFFFFF41F
+name = "SoundTestIndex"
+kind = "ram"
+confidence = "confirmed"
+note = "byte 0-$18; displayed as SOUND nn = index+1. B decrements, C increments (options code $00436x-$00439C)."

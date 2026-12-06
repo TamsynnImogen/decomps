@@ -14,10 +14,10 @@ frame-sync cadence confirmed in the emulator; the H-int raster scene
 | Item | State | Depends on |
 |---|---|---|
 | Object management | 🔶 structure known; type 1 = player, others unnamed | — |
-| Game states | 🔶 9 of 24 states identified on screen (docs/hardware) | traces |
+| Game states | 🔶 12 of 24 identified on screen | traces |
 | Timing | ✅ frame sync, lag frames | — |
 | Memory structures | 🔶 RAM map started | — |
-| Input | ⬜ | — |
+| Input | ✅ pad read, player mapping, options (docs/input.md) | — |
 | Graphics interface (DMA queue, VRAM layout) | 🔶 | — |
 | Audio interface (68k → Z80 mailbox) | 🔶 addresses known | Z80 decoder |
 

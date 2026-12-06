@@ -51,11 +51,17 @@ addressing (`($xxxx).w`, sign-extended to `$FFFFxxxx`).
 | `$FFF302` | `VBlankMode` | 0–6 | confirmed |
 | `$FFF304` | `VBlankTimer` | countdown | strong |
 | `$FFF306` | `FrameCounter` | per serviced VBlank | strong |
+| `$FFF308` | `JoyHeld` | pad 1, SACBRLDU, active high | confirmed |
+| `$FFF309` | `JoyPressed` | newly pressed this frame | confirmed |
+| `$FFF310` | `PlayerInput` | word: held/pressed after swap + button mapping | confirmed |
 | `$FFF370` | `LagFrameCount` | per unserviced VBlank | strong |
 | `$FFF400` | `VBlankPending` | main loop ↔ VBlank handshake | confirmed |
 | `$FFF403` | `PaletteDirty` | bit 0 | confirmed |
 | `$FFF404` | — | bit 0: dynamic art pending | strong |
 | `$FFF406` | `PlayerPhysicsFlags` | bit 3: lower falling gravity | tentative |
+| `$FFF41E` | `OptionsCursor` | options row | confirmed |
+| `$FFF41F` | `SoundTestIndex` | 0–$18 | confirmed |
+| `$FFF441` | `InputSwapFlags` | bit 0 up/down, bit 1 left/right | strong |
 | `$FFF500` | `SpriteTableBuffer` | 80 sprites × 8 bytes | confirmed |
 | `$FFF780` | `PaletteBuffer` | 64 colours | confirmed |
 | `$FFFA80/84` | `PlaneA_VScroll` / `PlaneA_CameraX` | | strong |
@@ -64,6 +70,8 @@ addressing (`($xxxx).w`, sign-extended to `$FFFFxxxx`).
 | `$FFFF04` | `TopScoreMaybe` | 50000 at cold boot | tentative |
 | `$FFFF08/0A` | `VDPReg1DisplayOff/On` | NTSC/PAL variants | confirmed |
 | `$FFFF0C` | `HardwareVersion` | | confirmed |
+| `$FFFF0D` | `Difficulty` | 0 Normal, 1 Hard, 2 Practice | confirmed |
+| `$FFFF0E` | `ControlConfig` | jump on C / A / B | confirmed |
 | `$FFFF60` | `RamVectors` | 21 × 6-byte jmp stubs | confirmed |
 | `$FFFF00` (top) | stack | SSP starts at `$FFFF00`, grows down | confirmed |
 

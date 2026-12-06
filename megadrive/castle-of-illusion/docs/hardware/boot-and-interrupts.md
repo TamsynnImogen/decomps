@@ -73,19 +73,33 @@ Entries 12–19 of `GameStateTable` point at six-byte `jmp` trampolines
 Observed screens (Genesis Plus GX, power-on, scripted input; frame numbers
 from that core):
 
-| GameState | Seen at | Screen |
+| GameState | Seen at (no input) | Screen |
 |---|---|---|
 | `$00` | frames 58–64 | boot, black (after ~57 frames of ROM checksum) |
 | `$02` | 64–274 | SEGA logo |
-| `$04` | 274–340 | short black transition |
-| `$06` | 340+ | intro story ("Once upon a mouse…"), runs until Start |
-| `$08` | ~29 frames | transition after Start |
-| `$0A` | | options screen (difficulty, sound test, control) |
-| `$28` → `$2A` | | opening castle scene with story text |
+| `$04` | 274–340 | fade |
+| `$06` | 340–4192 | intro story ("Once upon a mouse…", Vera City, Mizrabel), then the title screen ("Press Start Button") |
+| `$08` | ~29 frames | fade after Start on the title |
+| `$0A` | | options screen (difficulty, sound test, control); docs/input.md |
+| `$12` | | copyright screen ("© 1990 The Walt Disney Company / Source codes © 1990 Sega") |
+| `$1C` → `$1E` | 4192–4387 | setup before the demo; `$1C` also appears for one frame on the way from `$12` to the options |
+| `$0C` → `$0E` | 4387–6166 | demo gameplay (a castle stage); also real play |
+| `$28` → `$2A` | | opening castle scene with story text, after Start on the options screen |
 | `$20` → `$22` | | level loading |
-| `$0C` → `$0E` | | in-level (forest stage); `$0E` while playing |
 
-`$10` (the raster scene) and the remaining states were not reached yet.
+Transitions observed (`tests/integration/test_emulator_frames.py` covers
+the no-input cycle):
+
+* no input: `$00 $02 $04 $06` → demo `$1C $1E $0C $0E` → back to `$00`
+  after ~1,630 frames of demo;
+* Start in the first ~60 frames of `$06`: ignored;
+* Start during the story: `$12` copyright screen; then either the demo
+  (no input) or, on Start, `$1C` for one frame → `$08` → `$0A`;
+* Start on the title: `$08` → `$0A` options;
+* Start on the options: `$28` → `$2A` opening scene → `$20 $22` → `$0C $0E`.
+
+`$10` (the raster scene), `$14`–`$1A`, `$24`, `$26`, `$2C`, `$2E` were not
+reached yet.
 
 ## Frame synchronisation — confirmed
 

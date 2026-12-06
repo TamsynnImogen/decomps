@@ -84,3 +84,39 @@ def test_ground_friction_matches_rom(runner):
         runner.write_u32(obj + 0x18, vx)
         runner.call(0x00B53A, a={0: obj})
         assert runner.read_u32(obj + 0x18) == ground_friction(vx) & 0xFFFFFFFF, hex(vx)
+
+
+def test_player_input_matches_rom(runner):
+    """$00CE3C over every single held/pressed byte pattern that matters,
+    plus random words, for each swap mode, the F40A bypass and configs 0-2."""
+    from reference.player_input import player_input
+    rnd = random.Random(9)
+    words = [b << 8 | p for b in (0, 0x01, 0x02, 0x03, 0x0C, 0x10, 0x20, 0x40, 0x70, 0xFF)
+             for p in (0, 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0xFF)]
+    words += [rnd.randrange(0x10000) for _ in range(150)]
+    for swap in range(4):
+        for f40a in (0, 1):
+            for config in range(3):
+                runner.ram_write(0xFFF441, bytes([swap]))
+                runner.ram_write(0xFFF40A, bytes([f40a]))
+                runner.ram_write(0xFFFF0E, bytes([config]))
+                for w in words:
+                    runner.write_u16(0xFFF308, w)
+                    runner.call(0x00CE3C)
+                    got = runner.read_u16(0xFFF310)
+                    assert got == player_input(w, swap, f40a, config), \
+                        (hex(w), swap, f40a, config, hex(got))
+
+
+def test_player_input_vector_file(runner):
+    """tests/fixtures/player_input_vectors.txt (shared with Rust) matches
+    the ROM routine."""
+    lines = (ROOT / "tests/fixtures/player_input_vectors.txt").read_text().splitlines()
+    for line in lines[1::7]:            # every 7th line: all fields vary
+        w, swap, f40a, config, want = line.split()
+        runner.ram_write(0xFFF441, bytes([int(swap)]))
+        runner.ram_write(0xFFF40A, bytes([int(f40a)]))
+        runner.ram_write(0xFFFF0E, bytes([int(config)]))
+        runner.write_u16(0xFFF308, int(w, 16))
+        runner.call(0x00CE3C)
+        assert runner.read_u16(0xFFF310) == int(want, 16), line

@@ -35,14 +35,28 @@ V-scroll raster effect, RNG.
   automatically), PNG capture, save states. `frame_trace.py` CLI on top.
 * Confirmed in the emulator: cold-boot path values; RNG advances exactly
   once per serviced VBlank and never on lag frames; game-state sequence and
-  screens (`$02` SEGA, `$06` intro, `$0A` options, `$2A` opening scene,
-  `$0E` in level); `$FFDC00` is the player (type 1).
+  screens (`$02` SEGA, `$06` intro story + title, `$0A` options, `$12`
+  copyright, `$1C/$1E` demo setup, `$2A` opening scene, `$0E` in level),
+  attract-mode cycle; `$FFDC00` is the player (type 1).
 * Player physics: gravity (`$00BB2A`) and ground friction (`$00B53A`)
   modelled, verified by ROM execution (~900 inputs each) and against
   per-frame recordings; walk cap, jump take-off and variable jump measured.
   docs/player.md.
 * Rust `coi-gameplay` crate: player physics, tested against the recorded
   frames.
+
+### Input (M2) — 2026-12-06
+* `ReadController` `$00AE4E` (VBlank, 3-button pad, port 1 only):
+  `JoyHeld`/`JoyPressed` at `$FFF308/9`, layout confirmed in the emulator.
+* `ReadPlayerInput` `$00CE3C`: direction swap (`InputSwapFlags`, toggled by
+  object type 8) and A/B/C → shot / jump-attack per `ControlConfig`;
+  Python model verified by ROM execution (~6,000 inputs), including an
+  original bug (pressed Up/Left not cleared when swapped). docs/input.md.
+* Options screen variables: `Difficulty` (Normal/Hard/Practice),
+  `SoundTestIndex`, `ControlConfig`, cursor; confirmed in the emulator.
+* Rust `coi-gameplay::player_input`, tested on a vector file that is itself
+  checked against the ROM.
+* Tools: `frame_trace.py --shot-delay`, `montage.py` (tile screenshots).
 
 ### Milestone 2/6 starts
 * Object system structure (slots, type dispatch, state dispatch, fields):
@@ -83,13 +97,17 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 | RNG steps once per serviced VBlank, never on lag frames | emulator, 3,600 frames; integration test |
 | `$FFDC00` is the player; +$10/+$14/+$18/+$1C are x/y/vx/vy | emulator with scripted input |
 | Gravity `$2A80`/`$2800`/`$1540`, cap `$60000`; friction `$1000`, cap `$16000` | ROM execution + recorded frames |
+| Pad layout `$FFF308/9`; player input mapping `$00CE3C` | emulator per button; ROM execution vs model |
+| Options: difficulty/sound test/control variables and values | emulator, options screen |
+| Game states `$06 $08 $0A $12 $1C $1E $0C $0E` and attract cycle | emulator screenshots; integration test |
 
 ## Unverified / inferred (needs dynamic evidence)
 
 * Game state `$10` relies on a3–a5 staying unchanged while H-int is on.
 * `$FFFF04` is a top score.
-* Meaning of the GameStateTable entries not yet reached (`$10`, `$12`–`$1E`,
-  `$24`, `$26`, `$2C`, `$2E`).
+* GameStateTable entries not yet reached: `$10`, `$14`–`$1A`, `$24`,
+  `$26`, `$2C`, `$2E`. What exactly `$1C`/`$1E` set up.
+* `$FFF40A` (disables button mapping) and where object type 8 is placed.
 * Where the jump take-off speed −`$2F580` and walk acceleration come from;
   the vx quirk (`$7000`→`$9000`).
 * What sets `$FFF406` bit 3 (lower falling gravity).
@@ -110,26 +128,24 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 
 ## Test results (2026-12-06)
 
-* `make test`: **44 passed** (Python: unit, ROM identity, matching build,
+* `make test`: **49 passed** (Python: unit, ROM identity, matching build,
   capstone cross-check, routine execution, emulator integration).
-* `make native-test`: **33 passed** (engine 15, gameplay 3, modding 14,
+* `make native-test`: **35 passed** (engine 15, gameplay 5, modding 14,
   example-mod integration 1).
 * `make disasm`: IDENTICAL, 0 raw instructions, 0 analysis problems.
 
 ## Remaining tasks (next, in order)
 
-1. Use the emulator to name more game states and object types; find the
-   input routine and the controller RAM format.
-2. Resolve the remaining indirect jumps; identify further dispatch helpers.
-3. Input routine and controller RAM format; game-state names.
-4. Graphics: locate tile data, identify the compression routine(s) (start
+1. Graphics: locate tile data, identify the compression routine(s) (start
    with the bit-stream code near `$07FC00`), write the decompressor model and
    verify it by executing the ROM routine.
-5. Z80: write a Z80 decoder, disassemble `$0784B0` (Z80 `$0000`), document
+2. Resolve the remaining indirect jumps; identify further dispatch helpers.
+3. Name object types with frame_trace (slot type ids per screen).
+4. Z80: write a Z80 decoder, disassemble `$0784B0` (Z80 `$0000`), document
    the mailbox protocol at Z80 `$1C00`.
-6. Rest of the player: walk acceleration routine, jump start, collision,
+5. Rest of the player: walk acceleration routine, jump start, collision,
    damage/health (POWER stars), lives (TRIES).
-7. Instruction-level traces when needed: MAME's debugger (RPM unpacked
+6. Instruction-level traces when needed: MAME's debugger (RPM unpacked
    locally) or BlastEm.
 
 ## Relevant commits

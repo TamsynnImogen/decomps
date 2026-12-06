@@ -128,3 +128,73 @@ def test_player_slot_and_physics(emu):
             break
         assert vy == apply_gravity(prev, flag)
         prev = vy
+
+
+def test_controller_bits(emu):
+    """ReadController: JoyHeld layout SACBRLDU, JoyPressed only on the
+    first frame of a press."""
+    emu.load_state(emu.boot_state)
+    emu.run(100)
+    for bit, name in enumerate(["UP", "DOWN", "LEFT", "RIGHT", "B", "C", "A", "START"]):
+        emu.run(1, {name})
+        assert (emu.u8(0xF308), emu.u8(0xF309)) == (1 << bit, 1 << bit), name
+        emu.run(1, {name})
+        assert (emu.u8(0xF308), emu.u8(0xF309)) == (1 << bit, 0), name
+        emu.run(2)
+        assert emu.u8(0xF308) == 0
+
+
+def _wait_state(h, gs, limit=6000):
+    for _ in range(limit):
+        if h.u16(0xF300) == gs:
+            return
+        h.run(1)
+    pytest.fail(f"GameState {gs:#x} not reached")
+
+
+def _options_screen(h):
+    h.load_state(h.boot_state)
+    h.run(3900)                         # intro story finished: title screen
+    assert h.u16(0xF300) == 0x06
+    h.run(6, {"START"})
+    _wait_state(h, 0x0A)
+    h.run(60)
+
+
+def test_options_settings(emu):
+    """Options screen: cursor $FFF41E; C cycles Difficulty 0->1->2->0
+    and ControlConfig 0->1->2; the settings drive ReadPlayerInput."""
+    from reference.player_input import player_input
+    _options_screen(emu)
+
+    def press(b):
+        emu.run(4, {b})
+        emu.run(90)
+
+    assert (emu.u8(0xF41E), emu.u8(0xFF0D), emu.u8(0xFF0E)) == (0, 0, 0)
+    seen = []
+    for _ in range(3):
+        press("C")
+        seen.append(emu.u8(0xFF0D))
+    assert seen == [1, 2, 0]
+    press("DOWN")
+    press("DOWN")
+    assert emu.u8(0xF41E) == 2
+    press("C")
+    assert emu.u8(0xFF0E) == 1
+    # Setting 1: A is jump/attack (bit 5), B and C shoot (bit 4).
+    assert player_input(0x4040, 0, 0, 1) == 0x2020
+    assert player_input(0x2020, 0, 0, 1) == player_input(0x1010, 0, 0, 1) == 0x1010
+
+
+def test_attract_mode_sequence(emu):
+    """No input: intro/title ($06) for ~3,850 frames, then a demo
+    ($1C, $1E, $0C, $0E), then back to $00."""
+    emu.load_state(emu.boot_state)
+    states = [emu.u16(0xF300)]
+    for _ in range(6400):
+        emu.run(1)
+        gs = emu.u16(0xF300)
+        if gs != states[-1]:
+            states.append(gs)
+    assert states[:9] == [0x00, 0x02, 0x04, 0x06, 0x1C, 0x1E, 0x0C, 0x0E, 0x00]
