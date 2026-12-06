@@ -1414,3 +1414,17 @@ name = "ThrownItemBreakBlock"
 kind = "code"
 confidence = "strong"
 note = "Thrown item (type 2) on collision type 8: sets $FFF413, cell position (32 px aligned) -> $FFF34C/$FFF34E, creates type 5 there (slot from $FFDD80), despawns."
+
+[[symbol]]
+addr = 0x013DB2
+name = "Boss43_HitState"
+kind = "code"
+confidence = "strong"
+note = "4-3 boss body (type $C8) state 7: hit count +$2A += 1 (+2 when +$27 bit 2); at 16: $FFF451 = 1, score +10000 (Hard +20000), four type $62 sparkles, sound $99. Hit bits set by the head part at $014280/$014288. Emulator: setting +$2A = 15 and the hit bits ends the fight."
+
+[[symbol]]
+addr = 0x07C002
+name = "SpawnObjectRun"
+kind = "code"
+confidence = "strong"
+note = "Writes type d0 ($85 from this entry, else via $07C006) into d7+1 consecutive slots from a1, params d1, d1+1, ...; used by the between-level screen ($82) for the rainbow segments and digits ($87)."

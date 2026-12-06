@@ -138,8 +138,8 @@ all listed below.
   into a free slot next to the player in 7 different stages, and the slot
   was followed for 240 frames.
 
-Coverage: 194 of 213 types were seen in normal play or scenes. The other
-19 are listed under [Not seen in play](#not-seen-in-play).
+Coverage: 197 of 213 types were seen in play or scenes. The other 16
+have no creator; they are listed under [Not seen in play](#not-seen-in-play).
 
 ### Confidence used in the table
 
@@ -254,7 +254,7 @@ Coverage: 194 of 213 types were seen in normal play or scenes. The other
 | `$5F` | `$002ADC` | no creator; forced spawn does nothing visible | only when forced | — | unknown |
 | `$60` | `$002DB8` | no creator; when forced, GameState becomes 0 | only when forced | — | unknown |
 | `$61` | `$002F06` | no creator; when forced, GameState becomes 0 | only when forced | — | unknown |
-| `$62` | `$001F9C` | sparkles (same art as `$03`) | only when forced | `$C8` | strong |
+| `$62` | `$001F9C` | sparkles: four created when the 4-3 boss is beaten | play: 4-3 (census, boss hit counter `+$2A` set to 15) | `$C8` at `$013E18` | strong |
 | `$64` | `$0020C6` | no creator; when forced, GameState becomes 0 | only when forced | — | unknown |
 | `$65` | `$002138` | green block | placed 4-0; seen: boss runs; play: 4-0 | — | strong |
 | `$6A` | `$00202A` | piston / screw | placed 4-2; play: 4-2 | — | strong |
@@ -284,8 +284,8 @@ Coverage: 194 of 213 types were seen in normal play or scenes. The other
 | `$82` | `$001F70` | scripted Mickey, between-level screen (player slot) | seen: between levels, boss runs | state `$20` (`$07ACFE`) | confirmed |
 | `$83` | `$001F7E` | doors, between-level screen | seen: attract, between levels, boss runs | state `$20` (`$07AD0C`) | strong |
 | `$84` | `$001F84` | between-level screen object, created by `$82` | seen: attract, between levels, boss runs | `$82`, state `$20` (`$07AD22`) | unknown |
-| `$85` | `$001F8A` | only created by itself (`$07BFDA`); no outside creator found | only when forced | — | unknown |
-| `$86` | `$001F90` | created by `$82` at `$07B376` / `$07B3D6`; that scene was not reached | only when forced | `$82` | unknown |
+| `$85` | `$001F8A` | rainbow segment (parameter 8–21), between-level screen | seen: between levels after level 4, and at the end of Practice | helper `$07C002` (from `$82` at `$07B40A`/`$07B7D2`, and `$07BEEA`) | strong |
+| `$86` | `$001F90` | witch on a broom: end of Practice (after 2-3) | seen: between-level screen after 2-3 on Practice | `$82` at `$07B376` / `$07B3D6` | strong |
 | `$87` | `$001F96` | digits / text, between-level screen | seen: between levels, boss runs | `$82` | strong |
 | `$8C` | `$00122E` | clock gear | placed 4-2; play: 4-2 | — | strong |
 | `$8D` | `$001284` | pendulum bob (swings: vx ±4) | placed 4-2; seen: ending run; play: 4-1 4-2 | — | strong |
@@ -337,7 +337,7 @@ Coverage: 194 of 213 types were seen in normal play or scenes. The other
 | `$C5` | `$0041E2` | small "8" sprites, created by `$C4` | seen: attract | `$C4` | unknown |
 | `$C6` | `$00420E` | orange bar, created by `$C4` | seen: attract | `$C4` | unknown |
 | `$C7` | `$004258` | orange bars, created by `$C4` | seen: attract | `$C4` | unknown |
-| `$C8` | `$0138F2` | 4-3 boss, lower body; counts its attack cycles at `+$26` | seen: between levels, boss runs; play: 4-2 4-3 | `$CA` | strong |
+| `$C8` | `$0138F2` | 4-3 boss, lower body; hits in `+$2A` (beaten at 16, `$013DD6`), attack cycles in `+$26` | seen: between levels, boss runs; play: 4-2 4-3 | `$CA` | strong |
 | `$C9` | `$01415E` | 4-3 boss, head | seen: between levels, boss runs; play: 4-2 4-3 | `$CA` | strong |
 | `$CA` | `$0142D2` | 4-3 boss, upper part (placed record) | placed 4-3; seen: between levels, boss runs; play: 4-2 4-3 | — | strong |
 | `$CB` | `$013088` | 3-9 boss | placed 3-9; seen: between levels, boss runs; play: 3-9 | — | strong |
@@ -383,9 +383,17 @@ Coverage: 194 of 213 types were seen in normal play or scenes. The other
 | `$19`, `$27` | Handlers among the intro objects (`$6E56`, `$716A`). They are not in any scene script and nothing else creates them. | unused (strong) |
 | `$5D`, `$60`, `$61`, `$64` | Handlers (`$260E`, `$2DB8`, `$2F06`, `$20C6`) have no references. When forced, GameState becomes 0 within 25–43 frames in every stage tried. | unused (strong); the reset is observed, not explained |
 | `$5F`, `$B4`, `$DF`, `$E0` | No references. When forced: `$5F` stays in state 0; `$B4` ends after ~75 frames with nothing drawn; `$DF`/`$E0` draw with art that is not loaded. | unused (strong) |
-| `$62` | Created by the 4-3 boss (`$C8`) at `$013E18` (`sub_013DB2`). The census never reached that state. When forced, it shows sparkles for ~80 frames. | used, not reached |
-| `$85` | Created only by its own handler (`$07BFDA`). | probably unused (tentative) |
-| `$86` | Created by the scripted Mickey `$82` at `$07B376` and `$07B3D6` (two of its states). Those states were not reached. The between-level screens after levels 0–3 were recorded (bosses 0-5, 1-3, 2-3 and 3-9 beaten in census fights). The 4-3 boss was not beaten: `+$26` on `$C8` turned out to be an attack-cycle counter, not hit points. Entering state `$20` directly is not faithful: Mickey stays in state 7 waiting for a camera position. | used, not reached |
+
+Three types first listed here were later reached:
+* `$62`: the 4-3 boss counts hits in `+$2A` (`$013DC0`) and is beaten at
+  16 (`$013DD6`). Beating it adds 10,000 points (Hard: 20,000) and creates
+  four `$62`.
+* `$85`: created by a helper (`$07C002`). The first static graph
+  attributed that helper to `$85`'s own handler.
+* `$86`: the between-level screen picks its state sequence from
+  `dat_07AD6E`, or from `dat_07AD7A` when Difficulty = 2 (`$07ACEE`). On
+  Practice, beating 2-3 plays a closing scene with `$86`, then the game
+  returns to the copyright and title screens.
 
 "Unused (strong)" means there is no creator in the static graph, which
 covers immediate stores, placements and scripts. A creator that computes
@@ -411,7 +419,5 @@ any census run.
 
 ## Next steps
 
-* Beat the 4-3 boss in the census (find its real hit counter) to reach
-  `$62` and `$86`.
 * The 86 "unknown" types are mostly invisible scene-script objects.
   Reading their handlers (palette fades, text, music cues) would name them.
