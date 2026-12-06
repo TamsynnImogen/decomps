@@ -150,7 +150,7 @@ the `jmp` at `$00BEDE` (floor `$00BEE2`, ceiling `$00BFA6`, left wall
 | Type | Floor | Ceiling | Walls | Meaning | Evidence |
 |---|---|---|---|---|---|
 | 0 | — | — | — | empty | |
-| 1, 8 | land: y snapped to the block top, vy = 0 | head bump (sound `$A7`) | solid | solid | emulator (1) |
+| 1, 8 | land: y snapped to the block top, vy = 0 | head bump (sound `$A7`) | solid | solid; 8 is breakable: a thrown item (`$02`) hitting it creates `$05` (table `$00CCF6`, `$00CD1A`) | emulator (1); code (8) |
 | 2 | land only when falling and the feet were above the block last frame | — | — | jump-through platform | emulator: lands from above, the forest demo jumps up through it |
 | 3 | land at mid-block when the feet are in the lower half | head bump | solid in the upper half | half-height block | code only; no round uses it |
 | 4 / 5 | slide: x kept on the 45° diagonal, vy held at `$38000`, state `$1E`/`$1D`, `SlopeContact` 1/2 | — | right (4) / left (5) wall solid unless sliding or airborne | slide slope, down-left / down-right | emulator (5) |

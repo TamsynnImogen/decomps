@@ -1093,6 +1093,14 @@ count = 18
 confidence = "strong"
 note = "Right-wall probe (sub_00C0BA). Bounded by its lowest target $00C0EA, directly after the table."
 
+[[jump_table]]
+addr = 0x00CCF6
+site = [0x00BEDE]
+format = "word_rel"
+count = 17
+confidence = "strong"
+note = "Collision-type table of the thrown item (type 2, loc_00CCD4: GetCollisionType then jmp via $00BED8). Bounded by its lowest target $00CD18, directly after the table. Was rendered as data before 2026-12-06; one target creates type 5 (store at $00CD4E)."
+
 # ---------------------------------------------------------------- collision / health
 [[symbol]]
 addr = 0xFFFFF322
@@ -1377,3 +1385,32 @@ name = "JumpHoldCounter"
 kind = "ram"
 confidence = "confirmed"
 note = "byte; frames the jump button has been held in this jump ($00C8A8)."
+
+# ---------------------------------------------------------------- scene scripts / object types (2026-12-06)
+[[symbol]]
+addr = 0x068620
+name = "SceneScripts"
+kind = "data"
+confidence = "confirmed"
+note = "4 entries of 6 bytes: record count, byte (to $FFF418), pointer to records of 3 words (type, delay, param). 0 title intro (31), 1 ending (39), 2 opening castle scene (7), 3 witch-defeated scene (8). docs/objects.md."
+
+[[symbol]]
+addr = 0x00A254
+name = "SelectSceneScript"
+kind = "code"
+confidence = "confirmed"
+note = "d0 = script index: count -> $FFFF4A, byte -> $FFF418, pointer -> $FFF348."
+
+[[symbol]]
+addr = 0x00A276
+name = "SceneScriptStep"
+kind = "code"
+confidence = "confirmed"
+note = "When VBlankTimer is 0: create the next record's object (types $1F/$20/$28 to fixed slots $FFD1C0/$FFD200/$FFD240, $76 to $FFD000, others allocated), delay -> VBlankTimer, param -> +$22. Record index $FFF40C."
+
+[[symbol]]
+addr = 0x00CD1A
+name = "ThrownItemBreakBlock"
+kind = "code"
+confidence = "strong"
+note = "Thrown item (type 2) on collision type 8: sets $FFF413, cell position (32 px aligned) -> $FFF34C/$FFF34E, creates type 5 there (slot from $FFDD80), despawns."

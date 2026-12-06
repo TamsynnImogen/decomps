@@ -148,6 +148,20 @@ V-scroll raster effect, RNG.
 * `tools/assets/sprites.py`: draws a round's enemies from the ROM alone;
   ~20 more object types identified that way. docs/sprites.md.
 
+### Object types (M3/M6) — 2026-12-06
+* All 213 real object types listed in docs/objects.md with handler, name,
+  where they appear, creator and confidence (3 confirmed, 110 strong, 14
+  tentative, 86 unknown; the unknowns are mostly invisible scene objects).
+* Scene scripts decoded (`SceneScripts` $068620, interpreter $00A276):
+  they create the intro, opening, witch-defeated and ending objects.
+* Emulator census of every stage, the attract sequence, the ending, game
+  over and between-level screens (`object_census.py`), with contact sheets
+  (`object_sheet.py`). 194 types were seen. Of the other 19, 17 have no
+  creator (unused, strong); `$62` and `$86` have creators in scenes the
+  census did not reach (the 4-3 boss fight was not won).
+* New jump table `$00CCF6` (thrown item vs collision type; was data):
+  collision type 8 is a block the thrown item breaks (creates `$05`).
+
 ### Disassembly coverage — 2026-12-06
 * Resolved the last 6 unresolved indirect sites (new `byte_rel` table
   format; `DispatchByState` helper); the report now classifies every
@@ -231,6 +245,8 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
   at `$016B80`), sprite mappings, animation scripts, level layouts,
   object placement, the sound bank's songs and voices.
 * Object type ids `$5C`, `$5E`, `$63` point at non-code (presumed unused).
+* Object census: the 4-3 boss was not beaten, so `$62` and the `$86`
+  between-level scene are unobserved.
 * Header region field is "US" ("S" is non-standard); serial prefix "Gk".
 * Emulator traces are per-frame only (libretro has no CPU trace API).
 * SDL3 dev packages not installed, so no window/renderer yet.
@@ -250,8 +266,8 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 1. Assets, next layer: replay setup-code patches and animated tiles in
    the round renderer; sprite mappings and animations; uncompressed player
    art (`$016B80`); object placement per round; collision type meanings.
-2. Name object types: placements are known (spawns.py); identify each
-   type on screen.
+2. Object types: name the invisible scene objects by reading their
+   handlers; beat the 4-3 boss in the census (`$62`, `$86`).
 3. Sound: name track commands, decode note/instrument formats, map game
    events to sound ids.
 4. Rest of the player: walk acceleration routine, jump start, swimming,
