@@ -346,10 +346,16 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
     Normal and from every stage Practice can reach (0-12);
   * final boss and the whole ending (`--ending`: boss fought by the
     census method, witch-defeated scene `$2C/$2E`, ending `$14/$16` of
-    ~12,100 frames, back to boot), 27,000 frames at 2 addresses.
+    ~12,100 frames, back to boot), 27,000 frames at 2 addresses;
+  * one whole game (`--chain`: attract new game, the level-complete flag
+    set after 600 frames in each stage so the game loads stages 1-27
+    itself, then the boss and the ending, back to boot), 98,000 frames
+    at 2 addresses. On the way stage 2 restarts a few times (pits) and
+    stage 15 leads straight to stage 22 without the level-complete
+    scene (observed, cause not read).
 
-  Not exercised: reaching stage 27 by playing through levels 0-4 (stages
-  are forced), and Practice chosen on the options screen (set in RAM).
+  Not exercised: rounds ended by their own exits rather than the forced
+  flag, and Practice chosen on the options screen (set in RAM).
   Observed on the way: Practice goes from level 0 to stage 7, from
   level 1 to stage 9, and ends after level 2. Forcing Practice into
   stages 13-27, which it never reaches, crashes the emulator core

@@ -127,6 +127,10 @@ ENDING = False      # --ending: stage 27, fight the final boss (the census
                     # method: teleport above a live object every 100
                     # frames, bounce), then hands off through the
                     # witch-defeated scene ($2C/$2E) and the ending ($14/$16)
+CHAIN = False       # --chain: new game from the attract scenario, then in
+                    # each stage, after 600 frames of play, the
+                    # level-complete flag is set, so the game itself
+                    # loads stages 1..27; at 27 the --ending fight
 GAMEOVER = False    # --gameover: POWER and TRIES set to 1 at frame 10600 of
                     # the attract scenario, so the next hit ends the game
                     # (game over $18, $1A, then boot and title again)
@@ -136,6 +140,8 @@ def drive(h, frame):
     """Input for frame `frame`, plus (with --stage) RAM writes that force the
     stage and keep the player alive. Writes depend only on RAM, never on ROM
     addresses, so both builds get identical treatment."""
+    if CHAIN and frame >= 10528:
+        return chain(h, frame)
     if STAGE is None:
         if DIFFICULTY is not None and frame == 9500:
             h.ram_swapped = True
@@ -213,6 +219,30 @@ def fight(h, frame):
     return {"C"} if j < 2 else {"DOWN"} if j < 60 else {"A", "B"} if 80 <= j < 83 else set()
 
 
+def chain(h, frame):
+    """--chain input once the attract new game is in its first round."""
+    h.ram_swapped = True
+    gs, stage = h.u16(0xFFF300), h.u16(0xFFFF42)
+    if getattr(h, "_fight", None) is not None or (gs == 0x0E and stage == 27):
+        return fight(h, frame)
+    if gs != 0x0E:
+        h._since = None
+        return {"START"} if (frame // 30) % 8 == 0 and gs not in (0x0C, 0x20, 0x22) else set()
+    if getattr(h, "_since", None) is None:
+        h._since = frame
+    h.write(0xFFF322, (3).to_bytes(2, "big"))          # POWER
+    h.write(0xFFF324, (3).to_bytes(2, "big"))          # tries
+    if h.u16(0xFFFF44) != 5:
+        h.write(0xFFF446, bytes([0x5B]))               # invincibility
+    if frame - h._since == 600:
+        h.write(0xFFF44F, bytes([1]))                  # LevelCompleteFlag
+    i = frame
+    keys = {"RIGHT"} if (i // 600) % 5 != 4 else {"LEFT"}
+    if i % 90 < 20:
+        keys.add("C")
+    return keys
+
+
 def scenario(frame):
     """Buttons for frame i: attract (title + demos), then a new game played
     holding right with regular jumps and throws."""
@@ -255,7 +285,7 @@ def first_png(rom_path, frame, path):
 
 
 def stage_args():
-    return ([] if STAGE is None else ["--stage", str(STAGE)]) + (["--gameover"] if GAMEOVER else []) + (["--clear"] if CLEAR else []) + (["--ending"] if ENDING else []) \
+    return ([] if STAGE is None else ["--stage", str(STAGE)]) + (["--gameover"] if GAMEOVER else []) + (["--clear"] if CLEAR else []) + (["--ending"] if ENDING else []) + (["--chain"] if CHAIN else []) \
         + ([] if DIFFICULTY is None else ["--difficulty", str(DIFFICULTY)])
 
 
@@ -281,11 +311,13 @@ def main(argv=None):
     ap.add_argument("--difficulty", type=int, choices=(0, 1, 2), help="Difficulty for the attract new game (1 Hard, 2 Practice)")
     ap.add_argument("--clear", action="store_true", help="with --stage: force the level-complete scene")
     ap.add_argument("--ending", action="store_true", help="stage 27: beat the final boss and run the ending")
+    ap.add_argument("--chain", action="store_true", help="new game, every stage cleared in turn, then the ending")
     args = ap.parse_args(argv)
-    global STAGE, GAMEOVER, DIFFICULTY, CLEAR, ENDING
+    global STAGE, GAMEOVER, DIFFICULTY, CLEAR, ENDING, CHAIN
     DIFFICULTY = args.difficulty
     CLEAR = args.clear
     ENDING = args.ending
+    CHAIN = args.chain
     STAGE = 27 if ENDING else args.stage
     GAMEOVER = args.gameover
     if args.record:
