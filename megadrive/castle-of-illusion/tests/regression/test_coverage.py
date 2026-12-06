@@ -47,3 +47,19 @@ def test_no_unnamed_rom_addresses_in_code(rom):
         (0x00A228, 0x068692),   # cmpa.l #dat_068692,a1: emitted as a label
         (0x058FA6, 0x002000),   # adda.l: offset into the $FF1020 RAM buffer, not a ROM address
     ]
+
+
+def test_ram_naming_does_not_regress(rom):
+    """Share of absolute RAM references that go to named symbols
+    (tools/disassembler/ram_usage.py; 1361 of 2346 when this was written).
+    A symbol address typo (e.g. 0x00FFFFxx instead of the sign-extended
+    0xFFFFFFxx a `.w` operand needs) silently unnames its uses."""
+    import tomllib
+    import analyse
+    import ram_usage
+    a = analyse.Analyser(rom.data, *analyse.load_symbols(ROOT / "analysis" / "symbols.toml")).run()
+    u = ram_usage.usage(a)
+    syms = tomllib.load(open(ROOT / "analysis" / "symbols.toml", "rb"))["symbol"]
+    named = {s["addr"] & 0xFFFFFF for s in syms if s.get("kind") == "ram"}
+    to_named = sum(len(v) for k, v in u.items() if k in named)
+    assert to_named >= 1361, to_named

@@ -4060,3 +4060,360 @@ name = "RoundExitFlag"
 kind = "ram"
 confidence = "strong"
 note = "byte: set (bset #0) by the doorway object $07 at $0006F0; at $009878 GameState = $0C and Stage = NextStage[Stage], or $11 + $FFF453 when that is set (doorway parameter +$22, $00071C). Observed: stage 15 -> 22."
+
+[[symbol]]
+addr = 0xFFFFFF60
+name = "RamJmp_00187C"
+kind = "ram"
+confidence = "confirmed"
+note = "RAM jump stub 0: copy of the jmp at $00044C (InstallRamVectors copies $00044C.. to $FFFF60..); jumps to $00187C."
+
+[[symbol]]
+addr = 0xFFFFFF66
+name = "RamJmp_WaitVBlank"
+kind = "ram"
+confidence = "confirmed"
+note = "RAM jump stub 1: copy of the jmp at $000452 (InstallRamVectors copies $00044C.. to $FFFF60..); jumps to $0095B8."
+
+[[symbol]]
+addr = 0xFFFFFF6C
+name = "RamJmp_00AD0A"
+kind = "ram"
+confidence = "confirmed"
+note = "RAM jump stub 2: copy of the jmp at $000458 (InstallRamVectors copies $00044C.. to $FFFF60..); jumps to $00AD0A."
+
+[[symbol]]
+addr = 0xFFFFFF72
+name = "RamJmp_00ADB4"
+kind = "ram"
+confidence = "confirmed"
+note = "RAM jump stub 3: copy of the jmp at $00045E (InstallRamVectors copies $00044C.. to $FFFF60..); jumps to $00ADB4."
+
+[[symbol]]
+addr = 0xFFFFFF78
+name = "RamJmp_FillLongs32"
+kind = "ram"
+confidence = "confirmed"
+note = "RAM jump stub 4: copy of the jmp at $000464 (InstallRamVectors copies $00044C.. to $FFFF60..); jumps to $009486."
+
+[[symbol]]
+addr = 0xFFFFFF7E
+name = "RamJmp_00A762"
+kind = "ram"
+confidence = "confirmed"
+note = "RAM jump stub 5: copy of the jmp at $00046A (InstallRamVectors copies $00044C.. to $FFFF60..); jumps to $00A762."
+
+[[symbol]]
+addr = 0xFFFFFF84
+name = "RamJmp_0095CA"
+kind = "ram"
+confidence = "confirmed"
+note = "RAM jump stub 6: copy of the jmp at $000470 (InstallRamVectors copies $00044C.. to $FFFF60..); jumps to $0095CA."
+
+[[symbol]]
+addr = 0xFFFFFF8A
+name = "RamJmp_PlaySound"
+kind = "ram"
+confidence = "confirmed"
+note = "RAM jump stub 7: copy of the jmp at $000476 (InstallRamVectors copies $00044C.. to $FFFF60..); jumps to $079F86."
+
+[[symbol]]
+addr = 0xFFFFFF90
+name = "RamJmp_LoadIndexedArt"
+kind = "ram"
+confidence = "confirmed"
+note = "RAM jump stub 8: copy of the jmp at $00047C (InstallRamVectors copies $00044C.. to $FFFF60..); jumps to $00A78E."
+
+[[symbol]]
+addr = 0xFFFFFF96
+name = "RamJmp_LoadPalette"
+kind = "ram"
+confidence = "confirmed"
+note = "RAM jump stub 9: copy of the jmp at $000482 (InstallRamVectors copies $00044C.. to $FFFF60..); jumps to $00CF3E."
+
+[[symbol]]
+addr = 0xFFFFFF9C
+name = "RamJmp_CopyLongs32"
+kind = "ram"
+confidence = "confirmed"
+note = "RAM jump stub 10: copy of the jmp at $000488 (InstallRamVectors copies $00044C.. to $FFFF60..); jumps to $00950A."
+
+[[symbol]]
+addr = 0xFFFFFFA2
+name = "RamJmp_0094B6"
+kind = "ram"
+confidence = "confirmed"
+note = "RAM jump stub 11: copy of the jmp at $00048E (InstallRamVectors copies $00044C.. to $FFFF60..); jumps to $0094B6."
+
+[[symbol]]
+addr = 0xFFFFFFA8
+name = "RamJmp_00ADFA"
+kind = "ram"
+confidence = "confirmed"
+note = "RAM jump stub 12: copy of the jmp at $000494 (InstallRamVectors copies $00044C.. to $FFFF60..); jumps to $00ADFA."
+
+[[symbol]]
+addr = 0xFFFFFFAE
+name = "RamJmp_00C5DC"
+kind = "ram"
+confidence = "confirmed"
+note = "RAM jump stub 13: copy of the jmp at $00049A (InstallRamVectors copies $00044C.. to $FFFF60..); jumps to $00C5DC."
+
+[[symbol]]
+addr = 0xFFFFFFB4
+name = "RamJmp_CopyLongsToPort32"
+kind = "ram"
+confidence = "confirmed"
+note = "RAM jump stub 14: copy of the jmp at $0004A0 (InstallRamVectors copies $00044C.. to $FFFF60..); jumps to $00954C."
+
+[[symbol]]
+addr = 0xFFFFFFBA
+name = "RamJmp_0094C8"
+kind = "ram"
+confidence = "confirmed"
+note = "RAM jump stub 15: copy of the jmp at $0004A6 (InstallRamVectors copies $00044C.. to $FFFF60..); jumps to $0094C8."
+
+[[symbol]]
+addr = 0xFFFFFFC0
+name = "RamJmp_00AE1E"
+kind = "ram"
+confidence = "confirmed"
+note = "RAM jump stub 16: copy of the jmp at $0004AC (InstallRamVectors copies $00044C.. to $FFFF60..); jumps to $00AE1E."
+
+[[symbol]]
+addr = 0xFFFFFFC6
+name = "RamJmp_EnigmaDec"
+kind = "ram"
+confidence = "confirmed"
+note = "RAM jump stub 17: copy of the jmp at $0004B2 (InstallRamVectors copies $00044C.. to $FFFF60..); jumps to $07FCEE."
+
+[[symbol]]
+addr = 0xFFFFFFCC
+name = "RamJmp_NemesisDecToRAM"
+kind = "ram"
+confidence = "confirmed"
+note = "RAM jump stub 18: copy of the jmp at $0004B8 (InstallRamVectors copies $00044C.. to $FFFF60..); jumps to $07FBC0."
+
+[[symbol]]
+addr = 0xFFFFFFD2
+name = "RamJmp_000FEC"
+kind = "ram"
+confidence = "confirmed"
+note = "RAM jump stub 19: copy of the jmp at $0004BE (InstallRamVectors copies $00044C.. to $FFFF60..); jumps to $000FEC."
+
+[[symbol]]
+addr = 0xFFFFF224
+name = "VdpCommandScratch"
+kind = "ram"
+confidence = "confirmed"
+note = "Long: VDP command word pair built before each DMA/VRAM write (VBlankHandler and the DMA helpers write it, then send it as two words; $FFF226 is the low word). docs/memory-map.md."
+
+[[symbol]]
+addr = 0xFFFFF22C
+name = "Score"
+kind = "ram"
+confidence = "confirmed"
+note = "Long, binary (not BCD): the HUD SCORE. Emulator: $FFF22C = 1400 while the HUD shows 00001400 (stage 7). Added to by enemies/bosses/bonus tally ($07A8BA +100 per step); saved to TopScoreMaybe and cleared on game over (CheckGameOver)."
+
+[[symbol]]
+addr = 0xFFFFF320
+name = "ThrowItems"
+kind = "ram"
+confidence = "confirmed"
+note = "Word: the HUD ITEMS count (apples/marbles to throw). Emulator: 9 while the HUD shows x09 (stage 7)."
+
+[[symbol]]
+addr = 0xFFFFDC10
+name = "PlayerX"
+kind = "ram"
+confidence = "confirmed"
+note = "PlayerObject+$10: X position, 16.16 (docs/player.md, emulator)."
+
+[[symbol]]
+addr = 0xFFFFDC14
+name = "PlayerY"
+kind = "ram"
+confidence = "confirmed"
+note = "PlayerObject+$14: Y position, 16.16 (docs/player.md, emulator)."
+
+[[symbol]]
+addr = 0xFFFFDC18
+name = "PlayerVelX"
+kind = "ram"
+confidence = "confirmed"
+note = "PlayerObject+$18: X velocity, 16.16 (docs/player.md, emulator)."
+
+[[symbol]]
+addr = 0xFFFFDC1C
+name = "PlayerVelY"
+kind = "ram"
+confidence = "confirmed"
+note = "PlayerObject+$1C: Y velocity, 16.16 (docs/player.md, emulator)."
+
+[[symbol]]
+addr = 0xFFFFF340
+name = "FadeRequest"
+kind = "ram"
+confidence = "strong"
+note = "Word: palette fade to run: -1 fades PaletteBuffer out over 64 steps, +1 fades in from PaletteTarget, 0 none; cleared by the fade ($07C2F6, sub_07C2A2/sub_07C310). Set -1 by round exits, level complete, game over, set 1 by LevelStart; CheckLevelComplete, CheckGameOver and the round-exit code wait for it to be 0."
+
+[[symbol]]
+addr = 0xFFFFF800
+name = "PaletteTarget"
+kind = "ram"
+confidence = "strong"
+note = "64 colours: target palette of fades (LoadPaletteTarget writes it; sub_07C2A2/sub_07C310 scale it into PaletteBuffer)."
+
+[[symbol]]
+addr = 0xFFFFF451
+name = "RoundClearFlag"
+kind = "ram"
+confidence = "strong"
+note = "Byte: set to 1 with sound $99 (round/boss cleared) when the player touches the exit sign ($001492) or a boss is defeated ($01161C, $0120B2 +10000 score, $012A8C, $0134B4, $013DE0). Tested by many object handlers and UpdateSpawns, which stop once the round is cleared."
+
+[[symbol]]
+addr = 0xFFFFF443
+name = "KeyCollected"
+kind = "ram"
+confidence = "strong"
+note = "Byte: set to 1 with sound $C3 when the player touches the key (object $09, $000832; placed in 1-0). Tested by doorways ($000724) and other handlers."
+
+[[symbol]]
+addr = 0xFFFFF346
+name = "TryLostTimer"
+kind = "ram"
+confidence = "strong"
+note = "Word: $50 frames when a try is lost ($00AEFE, with InvincibilityTimer $52 and sound $8A), counted down at $00B192, cleared at round start ($0096D6). Pickups, the exit sign and object $08 ignore contact while it is non-zero."
+
+[[symbol]]
+addr = 0xFFFFF40D
+name = "VBlankDmaJob"
+kind = "ram"
+confidence = "strong"
+note = "Byte: one-shot DMA job for the next serviced VBlank: VBlankHandler reads and clears it at $00D1C4 and dispatches through tbl_00D1D8 (0 none, 1-8 fixed RAM->VRAM DMA transfers). Set by scene and object code (values 1-8)."
+
+[[symbol]]
+addr = 0xFFFFF401
+name = "SpriteCount"
+kind = "ram"
+confidence = "strong"
+note = "Byte: sprites written so far this frame by BuildObjectSprites; cleared at $0019E0, incremented per sprite and stored as the link field of the previous entry ($001A56, $001B7E, $001BDE)."
+
+[[symbol]]
+addr = 0xFFFFF419
+name = "ShakeRequestV"
+kind = "ram"
+confidence = "strong"
+note = "Byte: request a vertical screen shake of this many frames; copied to ShakeTimerV and cleared each frame at $00196E. Set by bosses and falling objects ($1E, $14, $28)."
+
+[[symbol]]
+addr = 0xFFFFF41A
+name = "ShakeRequestH"
+kind = "ram"
+confidence = "strong"
+note = "Byte: request a horizontal shake; copied to ShakeTimerH at $0019AA."
+
+[[symbol]]
+addr = 0xFFFFF362
+name = "ShakeTimerV"
+kind = "ram"
+confidence = "strong"
+note = "Word: vertical shake frames left. While non-zero both V-scrolls get +/-(t/16+1), sign alternating with bit 0 ($001978); the unshaken values are kept at $FFF366/$FFF368 and restored at $00188C."
+
+[[symbol]]
+addr = 0xFFFFF364
+name = "ShakeTimerH"
+kind = "ram"
+confidence = "strong"
+note = "Word: horizontal shake frames left. While non-zero CameraX and PlaneB_CameraX get +/-(t/16+1) ($0019B4); the unshaken values are kept at $FFF36A/$FFF36C and restored at $0018A2."
+
+[[symbol]]
+addr = 0xFFFFD400
+name = "BossType"
+kind = "ram"
+confidence = "strong"
+note = "slot 16 ($FFD400)+$00, word: object type. In the boss stages 4, 8, 12, 22, 26 and 27 slot 16 holds the boss and slot 17 its second object (emulator: types $D9/$DA, $D2/$D3, $DB/$DE, $CB/$CC, $CA/$C9, $E1/$E4); the code that addresses it absolutely is boss code. In other stages the slot holds ordinary objects."
+
+[[symbol]]
+addr = 0xFFFFD402
+name = "BossFlags"
+kind = "ram"
+confidence = "strong"
+note = "slot 16 ($FFD400)+$02, byte: slot flags (docs/objects.md +$02). In the boss stages 4, 8, 12, 22, 26 and 27 slot 16 holds the boss and slot 17 its second object (emulator: types $D9/$DA, $D2/$D3, $DB/$DE, $CB/$CC, $CA/$C9, $E1/$E4); the code that addresses it absolutely is boss code. In other stages the slot holds ordinary objects."
+
+[[symbol]]
+addr = 0xFFFFD403
+name = "BossState"
+kind = "ram"
+confidence = "strong"
+note = "slot 16 ($FFD400)+$03, byte: state index. In the boss stages 4, 8, 12, 22, 26 and 27 slot 16 holds the boss and slot 17 its second object (emulator: types $D9/$DA, $D2/$D3, $DB/$DE, $CB/$CC, $CA/$C9, $E1/$E4); the code that addresses it absolutely is boss code. In other stages the slot holds ordinary objects."
+
+[[symbol]]
+addr = 0xFFFFD410
+name = "BossX"
+kind = "ram"
+confidence = "strong"
+note = "slot 16 ($FFD400)+$10, long: X position 16.16. In the boss stages 4, 8, 12, 22, 26 and 27 slot 16 holds the boss and slot 17 its second object (emulator: types $D9/$DA, $D2/$D3, $DB/$DE, $CB/$CC, $CA/$C9, $E1/$E4); the code that addresses it absolutely is boss code. In other stages the slot holds ordinary objects."
+
+[[symbol]]
+addr = 0xFFFFD414
+name = "BossY"
+kind = "ram"
+confidence = "strong"
+note = "slot 16 ($FFD400)+$14, long: Y position 16.16. In the boss stages 4, 8, 12, 22, 26 and 27 slot 16 holds the boss and slot 17 its second object (emulator: types $D9/$DA, $D2/$D3, $DB/$DE, $CB/$CC, $CA/$C9, $E1/$E4); the code that addresses it absolutely is boss code. In other stages the slot holds ordinary objects."
+
+[[symbol]]
+addr = 0xFFFFD426
+name = "BossField26"
+kind = "ram"
+confidence = "strong"
+note = "slot 16 ($FFD400)+$26, byte/word at +$26: per-boss use (timers/counters), meaning differs between bosses. In the boss stages 4, 8, 12, 22, 26 and 27 slot 16 holds the boss and slot 17 its second object (emulator: types $D9/$DA, $D2/$D3, $DB/$DE, $CB/$CC, $CA/$C9, $E1/$E4); the code that addresses it absolutely is boss code. In other stages the slot holds ordinary objects."
+
+[[symbol]]
+addr = 0xFFFFD440
+name = "Boss2Type"
+kind = "ram"
+confidence = "strong"
+note = "slot 17 ($FFD440)+$00, word: object type. In the boss stages 4, 8, 12, 22, 26 and 27 slot 16 holds the boss and slot 17 its second object (emulator: types $D9/$DA, $D2/$D3, $DB/$DE, $CB/$CC, $CA/$C9, $E1/$E4); the code that addresses it absolutely is boss code. In other stages the slot holds ordinary objects."
+
+[[symbol]]
+addr = 0xFFFFD442
+name = "Boss2Flags"
+kind = "ram"
+confidence = "strong"
+note = "slot 17 ($FFD440)+$02, byte: slot flags (docs/objects.md +$02). In the boss stages 4, 8, 12, 22, 26 and 27 slot 16 holds the boss and slot 17 its second object (emulator: types $D9/$DA, $D2/$D3, $DB/$DE, $CB/$CC, $CA/$C9, $E1/$E4); the code that addresses it absolutely is boss code. In other stages the slot holds ordinary objects."
+
+[[symbol]]
+addr = 0xFFFFD443
+name = "Boss2State"
+kind = "ram"
+confidence = "strong"
+note = "slot 17 ($FFD440)+$03, byte: state index. In the boss stages 4, 8, 12, 22, 26 and 27 slot 16 holds the boss and slot 17 its second object (emulator: types $D9/$DA, $D2/$D3, $DB/$DE, $CB/$CC, $CA/$C9, $E1/$E4); the code that addresses it absolutely is boss code. In other stages the slot holds ordinary objects."
+
+[[symbol]]
+addr = 0xFFFFD450
+name = "Boss2X"
+kind = "ram"
+confidence = "strong"
+note = "slot 17 ($FFD440)+$10, long: X position 16.16. In the boss stages 4, 8, 12, 22, 26 and 27 slot 16 holds the boss and slot 17 its second object (emulator: types $D9/$DA, $D2/$D3, $DB/$DE, $CB/$CC, $CA/$C9, $E1/$E4); the code that addresses it absolutely is boss code. In other stages the slot holds ordinary objects."
+
+[[symbol]]
+addr = 0xFFFFD454
+name = "Boss2Y"
+kind = "ram"
+confidence = "strong"
+note = "slot 17 ($FFD440)+$14, long: Y position 16.16. In the boss stages 4, 8, 12, 22, 26 and 27 slot 16 holds the boss and slot 17 its second object (emulator: types $D9/$DA, $D2/$D3, $DB/$DE, $CB/$CC, $CA/$C9, $E1/$E4); the code that addresses it absolutely is boss code. In other stages the slot holds ordinary objects."
+
+[[symbol]]
+addr = 0xFFFFD45C
+name = "Boss2VelY"
+kind = "ram"
+confidence = "strong"
+note = "slot 17 ($FFD440)+$1C, long: Y velocity 16.16. In the boss stages 4, 8, 12, 22, 26 and 27 slot 16 holds the boss and slot 17 its second object (emulator: types $D9/$DA, $D2/$D3, $DB/$DE, $CB/$CC, $CA/$C9, $E1/$E4); the code that addresses it absolutely is boss code. In other stages the slot holds ordinary objects."
+
+[[symbol]]
+addr = 0xFFFFD466
+name = "Boss2Field26"
+kind = "ram"
+confidence = "strong"
+note = "slot 17 ($FFD440)+$26, byte/word at +$26: per-boss use (timers/counters), meaning differs between bosses. In the boss stages 4, 8, 12, 22, 26 and 27 slot 16 holds the boss and slot 17 its second object (emulator: types $D9/$DA, $D2/$D3, $DB/$DE, $CB/$CC, $CA/$C9, $E1/$E4); the code that addresses it absolutely is boss code. In other stages the slot holds ordinary objects."

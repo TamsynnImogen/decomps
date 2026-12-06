@@ -36,6 +36,7 @@ addressing (`($xxxx).w`, sign-extended to `$FFFFxxxx`).
 |---|---|---|---|
 | `$FF9000` | — | per-line plane A V-scroll table (raster scene) | confirmed |
 | `$FF9180` | — | per-line plane B V-scroll table | confirmed |
+| `$FF9800–$FF98FF` | — | per-level scroll/raster/palette-effect work area; the same addresses mean different things in different levels (e.g. `$FF9876` is a byte timer at `$00D568` and a word routine index at `$00D808`) | strong (reuse); per-address meanings open |
 | `$FF9810` | `HBlankLine` | line counter, stops after `$C0` | confirmed |
 | `$FF9812` | `HBlankStagedVScroll` | pair written on the next H-int | confirmed |
 | `$FF9816` | `HBlankCursor` | pointer into `$FF9000` | confirmed |
@@ -46,7 +47,21 @@ addressing (`($xxxx).w`, sign-extended to `$FFFFxxxx`).
 | `$FFE800` | — | display queue (flagged slots), word pointers | strong |
 | `$FFE880` | — | display queue (others), word pointers | strong |
 | `$FFEC00` | `HScrollBuffer` | per-line H-scroll, DMA to VRAM `$BC00`/`$AC00` | strong |
-| `$FFF224` | — | VDP command scratch long used by every DMA | confirmed |
+| `$FFD400` (+`$02 $03 $10 $14 $18 $1C $26`) | `Boss…` | slot 16: the boss in stages 4, 8, 12, 22, 26, 27 (emulator); boss code addresses it absolutely | strong |
+| `$FFD440` (+…) | `Boss2…` | slot 17: the boss's second object in those stages | strong |
+| `$FFDC10/14/18/1C` | `PlayerX/Y/VelX/VelY` | player slot fields, 16.16 | confirmed |
+| `$FFF224` | `VdpCommandScratch` | VDP command long built before each DMA | confirmed |
+| `$FFF22C` | `Score` | long, binary; matches HUD (emulator) | confirmed |
+| `$FFF320` | `ThrowItems` | word; matches HUD ITEMS (emulator) | confirmed |
+| `$FFF340` | `FadeRequest` | -1 fade out, +1 fade in, 0 idle | strong |
+| `$FFF346` | `TryLostTimer` | `$50` frames after losing a try | strong |
+| `$FFF362/4` | `ShakeTimerV/H` | screen shake frames; requests at `$FFF419/A` | strong |
+| `$FFF401` | `SpriteCount` | sprites built this frame | strong |
+| `$FFF40D` | `VBlankDmaJob` | one-shot DMA job 1–8 for the next VBlank | strong |
+| `$FFF443` | `KeyCollected` | key (object `$09`) taken | strong |
+| `$FFF451` | `RoundClearFlag` | exit sign touched / boss defeated (sound `$99`) | strong |
+| `$FFF800` | `PaletteTarget` | fade target palette | strong |
+| `$FFFF60–$FFFFD9` | `RamJmp_*` | 20 jmp stubs, one per target | confirmed |
 | `$FFF28A/E` | `DisplayQueue…Ptr` | queue write pointers | strong |
 | `$FFF300` | `GameState` | byte offset into `GameStateTable` | strong |
 | `$FFF302` | `VBlankMode` | 0–6 | confirmed |
@@ -75,6 +90,10 @@ addressing (`($xxxx).w`, sign-extended to `$FFFFxxxx`).
 | `$FFFF0E` | `ControlConfig` | jump on C / A / B | confirmed |
 | `$FFFF60` | `RamVectors` | 21 × 6-byte jmp stubs | confirmed |
 | `$FFFF00` (top) | stack | SSP starts at `$FFFF00`, grows down | confirmed |
+
+Coverage: `tools/disassembler/ram_usage.py` lists every absolutely addressed RAM
+location, its routines and access forms, and the share of references to named
+addresses (428 addresses; 1361 of 2346 references, 58%, named).
 
 Survives a warm reset: `$FFFB00–$FFFF3F` (not cleared on that path).
 

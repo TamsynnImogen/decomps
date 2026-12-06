@@ -13,10 +13,10 @@ frame-sync cadence confirmed in the emulator; the H-int raster scene
 ## M2 — Core systems 🔶
 | Item | State | Depends on |
 |---|---|---|
-| Object management | 🔶 structure known; type 1 = player, others unnamed | — |
+| Object management | 🔶 slot layout known; 217 types catalogued in docs/objects.md (3 confirmed, 180 strong, 24 tentative, 6 unknown, 4 unused) | — |
 | Game states | ✅ all 24 identified on screen (docs/hardware/boot-and-interrupts.md) | — |
 | Timing | ✅ frame sync, lag frames | — |
-| Memory structures | 🔶 RAM map started | — |
+| Memory structures | 🔶 RAM map: 105 of 428 absolutely addressed locations named, 58% of references (tools/disassembler/ram_usage.py) | — |
 | Input | ✅ pad read, player mapping, options (docs/input.md) | — |
 | Graphics interface (DMA queue, VRAM layout) | 🔶 | — |
 | Audio interface (68k → Z80 mailbox) | ✅ commands, tables, timing (docs/sound.md) | — |

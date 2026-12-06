@@ -21,8 +21,8 @@ Follow AGENTS.md (shared rules). This file adds Claude Code specifics.
   of frames/s). Single routines: `routine_runner.py` (Unicorn). Neither
   gives instruction-level traces.
 * To look at a screen, save a PNG under build/ and Read it; never commit.
-* SDL3 development headers are not installed, so the platform/renderer
-  crates are not started; see docs/native-engine-architecture.md.
+* SDL3 is built locally into build/sdl3 by `tools/build/setup_sdl3.sh`
+  (no root); `make native-test-all` needs it.
 
 ## Habits that matter here
 
