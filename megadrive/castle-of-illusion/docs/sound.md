@@ -54,7 +54,7 @@ delay at `$1FFF` (3 frames) and otherwise runs the music update when
 `$1C07` is 0. The native engine must therefore schedule music from the two
 timer rates, not per video frame.
 
-## Data in the 68000 ROM — strong
+## Data in the 68000 ROM — confirmed (sequences), strong (command effects)
 
 Bank select (`$06FF`) writes a 9-bit bank number to the bank register
 `$6000`. Two banks are used, both from the mailbox defaults
@@ -173,6 +173,15 @@ rates through the tables at `$0BC0`–`$0C3F`.
   `$074036`–`$074056`; `$074438`–`$074462`, with an internal call).
   Each of the three parses as a sequence that ends exactly at the end of
   its gap.
+* **Run-time check** (`tools/trace_analyser/sound_runtime_check.py`):
+  each of the 27 songs (3,000 frames) and 40 effects (900 frames) was
+  started from the quiet options screen through the Z80 mailbox. Every
+  frame, every active track's read pointer was read from Z80 RAM. Over
+  507,852 checks, every pointer was at an element start found by the
+  parser. The only exception is song `$90`'s control track after its
+  stray jump (below). This confirms the sequence format and the command
+  parameter counts. What each command does is still read from the
+  handlers.
 * Z80 `$0F00` block: all but 7 bytes parsed: a 6-byte track entry after
   effect `$C1`'s header (count 1), and the block's last byte.
 * Z80 `$1900` block: entirely song `$92`.

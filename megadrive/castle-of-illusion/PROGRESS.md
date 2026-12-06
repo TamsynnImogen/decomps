@@ -97,6 +97,10 @@ V-scroll raster effect, RNG.
   The second time through, the song keeps one speed instead of its speed
   changes (docs/sound.md).
   `tests/regression/test_sound_data.py`.
+* Sequence format **confirmed at run time**: every song and effect played
+  in the emulator, and each frame the tracks' read pointers in Z80 RAM
+  were all element starts of the parser, except the song `$90` stray jump
+  (`tools/trace_analyser/sound_runtime_check.py`).
 * Game events → sound ids (docs/sound.md): `StageMusic` `$0096B0`,
   `SoundTestIds` `$009F1E`, music-zone object `$94`, the pause mailbox
   writes (`sub_009770`) and all 115 constant `SoundId` sites. Every song
@@ -344,9 +348,9 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
   long in undecoded bytes whose value is a known code/label address. The
   four found are numbers (a word list, signed offsets, velocities, record
   words) and are pinned by `tests/regression/test_coverage.py`.
-  Sound data is parsed with the driver's formats (`sound.py`); what each
-  command does at run time is read from the handlers, not yet compared
-  with emulator audio. `fill?` (3,859 bytes of $00/$FF runs) is a
+  Sound data is parsed with the driver's formats (`sound.py`), and the
+  sequence structure is confirmed against the running driver. What each
+  command does is read from the handlers; no audio comparison yet. `fill?` (3,859 bytes of $00/$FF runs) is a
   heuristic.
 * Object type ids `$5C`, `$5E`, `$63` point at non-code (presumed unused).
 * Header region field is "US" ("S" is non-standard); serial prefix "Gk".
