@@ -26,7 +26,11 @@ Player slot, gravity, friction, jump and walk speeds done (docs/player.md).
 Player movement/physics, collision, camera, enemies, bosses, levels.
 Depends on M2 objects + input; strongly helped by M5 traces.
 
-## M4 — Asset pipeline ⬜
+## M4 — Asset pipeline 🔶
+Done: compression formats (Nemesis, Enigma) and palettes verified against
+the ROM; inventory with evidence; deterministic extraction of tiles,
+tilemaps, palettes (docs/assets.md). Next: palette↔tileset association,
+sprite mappings/animations, level layouts, collision, audio.
 Tiles → sprites/mappings → animations → tilemaps/levels → collision →
 palettes → audio → text. Depends on compression analysis (verify each
 decompressor by executing the ROM routine, as for the RNG). Output formats

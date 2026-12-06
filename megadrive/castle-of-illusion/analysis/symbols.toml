@@ -715,3 +715,130 @@ name = "SoundTestIndex"
 kind = "ram"
 confidence = "confirmed"
 note = "byte 0-$18; displayed as SOUND nn = index+1. B decrements, C increments (options code $00436x-$00439C)."
+
+# ---------------------------------------------------------------- compression
+[[symbol]]
+addr = 0x07FBAE
+name = "NemesisDecToVDP"
+kind = "code"
+confidence = "strong"
+note = "Nemesis tile decompressor (the format's community name): a0 = compressed data; output longs go to VDP_DATA (caller sets the VRAM address). Header bit 15 selects XOR mode. Verified by executing the routine (tests/regression/test_compression.py)."
+
+[[symbol]]
+addr = 0x07FBC0
+name = "NemesisDecToRAM"
+kind = "code"
+confidence = "strong"
+note = "As NemesisDecToVDP but writes longs to (a4)+."
+
+[[symbol]]
+addr = 0x07FC3A
+name = "NemesisNextRow"
+kind = "code"
+confidence = "confirmed"
+note = "Return point of the row writers: reset the row accumulator (d4) and nibble count (d3)."
+
+[[symbol]]
+addr = 0x07FC70
+name = "NemWriteRowVDP"
+kind = "code"
+confidence = "confirmed"
+note = "Row writer reached by jmp (a3) at $07FC38: move.l d4,(a4); count down a5."
+
+[[symbol]]
+addr = 0x07FC7A
+name = "NemWriteRowVDP_XOR"
+kind = "code"
+confidence = "confirmed"
+note = "XOR mode: d2 ^= d4; write d2."
+
+[[symbol]]
+addr = 0x07FC86
+name = "NemWriteRowRAM"
+kind = "code"
+confidence = "confirmed"
+note = "move.l d4,(a4)+."
+
+[[symbol]]
+addr = 0x07FC90
+name = "NemWriteRowRAM_XOR"
+kind = "code"
+confidence = "confirmed"
+note = "XOR mode to RAM."
+
+[[symbol]]
+addr = 0x07FC9C
+name = "NemesisBuildCodeTable"
+kind = "code"
+confidence = "strong"
+note = "Reads the code table from the stream into $FFF880 (256 word entries: length, run, nibble)."
+
+[[symbol]]
+addr = 0x07FCEE
+name = "EnigmaDec"
+kind = "code"
+confidence = "strong"
+note = "Enigma tilemap decompressor (community name): a0 = data, a1 = output words, d0 = base tile/attribute added to every entry."
+
+[[symbol]]
+addr = 0x00CF3E
+name = "LoadPalette"
+kind = "code"
+confidence = "confirmed"
+note = "a1 = sparse palette list (tools/assets/palette.py) -> PaletteBuffer; sets PaletteDirty. Verified by ROM execution on every referenced list."
+
+[[symbol]]
+addr = 0x00CF44
+name = "LoadPaletteTarget"
+kind = "code"
+confidence = "strong"
+note = "Same format into $FFF800 (probably the fade target palette; not yet checked)."
+
+[[symbol]]
+addr = 0x003CE6
+name = "LoadArtList"
+kind = "code"
+confidence = "strong"
+note = "Nemesis-decompresses a list of tile sets to VRAM: group by $FFFF44, entry by $FFFF46, lists of (VDP command, pointer) at ArtLists."
+
+[[symbol]]
+addr = 0x003D1C
+name = "ArtLists"
+kind = "data"
+confidence = "strong"
+note = "6 group offsets, then (count-1, offset) entries, then (VDP write command, Nemesis pointer) lists. Parsed by tools/assets/inventory.py."
+
+[[symbol]]
+addr = 0x00E51E
+name = "LoadMapsByIndex"
+kind = "code"
+confidence = "strong"
+note = "d1 = up to four 1-based indices (one per byte) into the 10-byte table ending at $00E55A: pointer (bit 0 set = Nemesis, else Enigma), destination, Enigma base."
+
+[[symbol]]
+addr = 0x009942
+name = "DemoMapPointers"
+kind = "data"
+confidence = "tentative"
+note = "3 Enigma blocks decompressed to $FFE000 when a demo starts; DemoIndex ($FFFF48) advances 0->2->4->0 before each demo, so demos play in the order toy level, clock tower, forest. Content (map or recorded input) not yet identified."
+
+[[symbol]]
+addr = 0xFFFFFF44
+name = "CurrentLevel"
+kind = "ram"
+confidence = "strong"
+note = "word. Selects the ArtLists group (6 groups). Observed: 0 forest (new game and demo 3), 1 toy level (demo 1), 4 clock-tower level (demo 2)."
+
+[[symbol]]
+addr = 0xFFFFFF46
+name = "CurrentRound"
+kind = "ram"
+confidence = "strong"
+note = "word. Entry within the level's ArtLists group. 0 at the start of a new game; the demos use 1, 2 and 2."
+
+[[symbol]]
+addr = 0xFFFFFF48
+name = "DemoIndex"
+kind = "ram"
+confidence = "confirmed"
+note = "word 0/2/4; advanced before each attract-mode demo (observed sequence 2, 4, 0)."

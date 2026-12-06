@@ -58,6 +58,21 @@ V-scroll raster effect, RNG.
   checked against the ROM.
 * Tools: `frame_trace.py --shot-delay`, `montage.py` (tile screenshots).
 
+### Assets (M4) — 2026-12-06
+* Compression: Nemesis (`$07FBAE`/`$07FBC0`) and Enigma (`$07FCEE`)
+  decoders reimplemented and verified against the ROM routines on all
+  229 inventoried blocks; sparse palette format (`LoadPalette` `$00CF3E`)
+  verified on 32 lists. docs/assets.md.
+* `tools/assets/inventory.py`: every block with evidence (call site,
+  table, or validated pointer scan). 155 Nemesis + 74 Enigma + 32
+  palettes, no overlaps; ~72% of the ROM now classified.
+* `tools/assets/extract.py` (`make extract`): deterministic tile sheets,
+  tilemaps, palettes and manifest into git-ignored `extracted/`.
+* `CurrentLevel`/`CurrentRound` (`$FFFF44/46`) and the three attract demos
+  (toy level, clock tower, forest) identified in the emulator.
+* The jump-table blind spot at `$07FC38` (`jmp (a3)`) resolved: the four
+  Nemesis row writers are now traced code.
+
 ### Milestone 2/6 starts
 * Object system structure (slots, type dispatch, state dispatch, fields):
   docs/objects.md.
@@ -70,7 +85,7 @@ V-scroll raster effect, RNG.
 | Measure | Value |
 |---|---|
 | Rebuild | **byte-identical** (SHA-256 matches) |
-| Instructions traced | 18,169, all emitted symbolically (0 raw) |
+| Instructions traced | 18,193, all emitted symbolically (0 raw) |
 | Code bytes | 73,930 (14.1% of ROM) |
 | Jump tables | 11 manual + 167 automatic |
 | Indirect jump/call sites | 17; 10 covered by known tables, 7 unresolved |
@@ -100,6 +115,8 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 | Pad layout `$FFF308/9`; player input mapping `$00CE3C` | emulator per button; ROM execution vs model |
 | Options: difficulty/sound test/control variables and values | emulator, options screen |
 | Game states `$06 $08 $0A $12 $1C $1E $0C $0E` and attract cycle | emulator screenshots; integration test |
+| Nemesis/Enigma/palette decoders | ROM routine vs model on every inventoried block |
+| `$FFFF44` level, `$FFFF46` round | emulator, three demos + new game |
 
 ## Unverified / inferred (needs dynamic evidence)
 
@@ -117,8 +134,7 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 
 * 86% of the ROM is unclassified data; most is presumably assets, but some
   code is still unreached. Indirect sites without a known table:
-  `$00BEDE`, `$00C906`, `$00CC10`, `$00F6FC`, `$00FB1E`, `$07C152`,
-  `$07FC38`. (`build/disasm_report.json` lists all 17 sites, including the
+  `$00BEDE`, `$00C906`, `$00CC10`, `$00F6FC`, `$00FB1E`, `$07C152`. (`build/disasm_report.json` lists all 17 sites, including the
   10 already covered by tables.)
 * Object type ids `$5C`, `$5E`, `$63` point at non-code (presumed unused).
 * Header region field is "US" ("S" is non-standard); serial prefix "Gk".
@@ -128,7 +144,7 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 
 ## Test results (2026-12-06)
 
-* `make test`: **49 passed** (Python: unit, ROM identity, matching build,
+* `make test`: **53 passed** (Python: unit, ROM identity, matching build,
   capstone cross-check, routine execution, emulator integration).
 * `make native-test`: **35 passed** (engine 15, gameplay 5, modding 14,
   example-mod integration 1).
@@ -136,9 +152,10 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 
 ## Remaining tasks (next, in order)
 
-1. Graphics: locate tile data, identify the compression routine(s) (start
-   with the bit-stream code near `$07FC00`), write the decompressor model and
-   verify it by executing the ROM routine.
+1. Assets, next layer: which palette goes with which tile set (from the
+   level loaders), sprite mappings and animations, uncompressed player art
+   (`$016B80`), level layout/collision, then a tilemap renderer to check
+   screens against emulator screenshots.
 2. Resolve the remaining indirect jumps; identify further dispatch helpers.
 3. Name object types with frame_trace (slot type ids per screen).
 4. Z80: write a Z80 decoder, disassemble `$0784B0` (Z80 `$0000`), document

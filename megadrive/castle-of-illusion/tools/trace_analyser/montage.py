@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tile PNGs (RGB, 8-bit, as written by libretro_host) into one image.
 
-    montage.py OUT.png IN1.png IN2.png ... [--cols 3]
+    montage.py OUT.png IN1.png IN2.png ... [--cols 3] [--scale N]
 Stdlib only. For looking at many emulator frames at once; outputs are game
 content and belong under build/.
 """
@@ -52,7 +52,11 @@ def write_png(path, w, h, rows):
 
 
 def main(argv):
-    cols = 3
+    cols, scale = 3, 1
+    if "--scale" in argv:
+        k = argv.index("--scale")
+        scale = int(argv[k + 1])
+        del argv[k:k + 2]
     if "--cols" in argv:
         k = argv.index("--cols")
         cols = int(argv[k + 1])
@@ -73,7 +77,10 @@ def main(argv):
                 else:
                     line += bytes(W * 3)
             rows.append(line)
-    write_png(out, W * cols, H * nrows, rows)
+    if scale > 1:
+        rows = [bytes(b for i in range(0, len(r), 3) for _ in range(scale) for b in r[i:i + 3])
+                for r in rows for _ in range(scale)]
+    write_png(out, W * cols * scale, H * nrows * scale, rows)
 
 
 if __name__ == "__main__":

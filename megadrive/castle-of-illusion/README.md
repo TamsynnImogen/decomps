@@ -14,13 +14,13 @@ user's own copy and generates everything else locally.
 |---|---|
 | ROM identification, header, checksum, vectors | Done, tested |
 | 68000 disassembly that rebuilds the ROM byte-for-byte | Done, tested |
-| Code discovered by tracing | 18,169 instructions, 14.1% of the ROM |
+| Code discovered by tracing | 18,193 instructions, 14.1% of the ROM (plus ~58% identified as compressed assets) |
 | Boot, VBlank, HBlank, main loop, frame sync | Analysed; see docs/hardware |
 | Object system, RNG | Partly analysed; RNG verified by execution and in emulator |
 | Dynamic analysis | Headless libretro host (Genesis Plus GX): per-frame RAM, input, screenshots |
 | Player physics | Gravity/friction verified; walk/jump measured |
 | Z80 sound driver | Located and load procedure documented; not disassembled |
-| Asset formats | Not started |
+| Asset formats | Compression (Nemesis/Enigma) and palettes decoded and verified; 261 blocks inventoried; extraction to PNG/JSON |
 | Native engine (Rust) | engine core, gameplay (player physics), modding crates |
 
 ## Quick start (Linux)

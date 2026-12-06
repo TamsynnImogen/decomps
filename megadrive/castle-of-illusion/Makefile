@@ -4,12 +4,13 @@ ifeq ($(wildcard $(PY)),)
 PY      := python3
 endif
 
-.PHONY: help setup inspect disasm verify test native-test
+.PHONY: extract help setup inspect disasm verify test native-test
 
 help:
 	@echo "make setup        - local toolchain + Python venv (no root needed)"
 	@echo "make inspect      - hashes, header, checksum, vectors of the ROM"
 	@echo "make disasm       - regenerate the disassembly, verify a matching rebuild"
+	@echo "make extract      - decompress tiles/tilemaps/palettes into extracted/ (local only)"
 	@echo "make verify       - compare build/coi.bin with the ROM, per region"
 	@echo "make test         - run the Python test suite"
 	@echo "make native-test  - run the Rust engine tests"
@@ -24,6 +25,9 @@ inspect:
 
 disasm:
 	$(PY) tools/build/build.py
+
+extract: disasm
+	$(PY) tools/assets/extract.py
 
 verify:
 	$(PY) tools/binary_compare/compare.py "$$($(PY) tools/common/rom.py)" build/coi.bin --map build/coi.map.json
