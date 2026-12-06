@@ -17,6 +17,8 @@ inventory (tools/assets/inventory.py), each with its evidence:
   block_defs   16x16 block definitions for sub_058F84 ($04A2F0)
   copy_src     source of a counted copy loop (lea, constant count, dbf)
   byte_map     cmd + w/h/base header, one byte per cell (sub_00AE1E)
+  anim_frames  animation-slot frame lists (SetupAnimSlots records)
+  map_block    animated level-map blocks (w*h bytes per frame)
   sound        sound banks $070000-$0784AF (Z80 window data)
   z80_driver   Z80 driver images copied by the loader (symbol sizes)
   sprite_anim  animation tables and frame mappings (anim_extent.py)
@@ -163,7 +165,7 @@ def classify(rom: bytes):
     loads = {0x00CF3E, 0x00CF44, 0x00A592, 0xFFFF96, 0xFFFFFF96,
              0x07BE58}                      # sub_07BE58: jmp ($FFFF96)
     for k, ins in enumerate(insns):
-        if ins.mnemonic in ("jsr", "bsr.w", "bsr.s", "jmp", "bra.w") and ins.operands and \
+        if ins.mnemonic in ("jsr", "bsr.w", "bsr.s", "jmp", "bra.w", "bra.s") and ins.operands and \
                 (ins.operands[0].value & 0xFFFFFFFF) in loads | {s.addr for s in a.symbols.values()
                                                                   if s.name in ("LoadPalette", "LoadPaletteTarget")}:
             for prev in reversed(insns[max(0, k - 3):k]):
@@ -245,6 +247,34 @@ def classify(rom: bytes):
             w, h = u16(b + 4) + 1, u16(b + 6) + 1
             if w * h <= 0x2000:
                 mark(b, b + 10 + w * h, "byte_map")
+    # Animation-slot records (SetupAnimSlots $00F472, declared as data
+    # tables starting addr32, u16, u8...): frame list at the record's last
+    # long, frames 0..count (+$13, compared with bls at $00F154). With flag
+    # bit 0 the source table entry (+$0C[+$10]) is a map block of w*h bytes
+    # per frame (loc_00F224), frame values from the list.
+    for t in a.data_tables.values():
+        f = tuple(t.fields)
+        if not (f[:2] == ("addr32", "u16") and f[-1] == "ptr32" and len(f) in (9, 12)):
+            continue
+        for k in range(t.count):
+            r = t.addr + k * sum(analyse.FIELD_SIZE[x] for x in f)
+            src, idx, flags, cnt = int.from_bytes(rom[r:r + 4], "big"), u16(r + 4), rom[r + 6], rom[r + 9]
+            w, h = u16(r + 10), u16(r + 12)
+            size = sum(analyse.FIELD_SIZE[x] for x in f)
+            lst = int.from_bytes(rom[r + size - 4:r + size], "big")
+            if not 0x200 <= lst < len(rom):
+                continue
+            mark(lst, lst + cnt + 1, "anim_frames")
+            if lst in (0x010300, 0x010304):
+                mark(0x010300, 0x010308, "anim_frames")
+            if flags & 1 and 0x200 <= src < len(rom):
+                blk = int.from_bytes(rom[src + 4 * idx:src + 4 * idx + 4], "big")
+                if 0x200 <= blk < len(rom):
+                    # $00F426-$00F462 swap the list between $010300 and
+                    # $010304 at run time: count frames from both.
+                    lists = [lst] + ([0x010300, 0x010304] if lst in (0x010300, 0x010304) else [])
+                    nfr = max(max(rom[q:q + cnt + 1]) for q in lists) + 1
+                    mark(blk, blk + nfr * w * h, "map_block")
     # Block definitions for sub_058F84 ($04A2F0 records: pointer, count,
     # plane flag): 8 bytes per 16x16 block, indexed by a decompressed map,
     # so each table runs to the next table (the last to the next known
