@@ -190,29 +190,35 @@ V-scroll raster effect, RNG.
 
 ### Byte coverage — 2026-12-06
 * `tools/assets/coverage.py` assigns every ROM byte a class from the
-  analysis and the asset parsers (`make`-independent, metadata only):
+  analysis and the asset parsers (metadata only):
 
   | Class | Bytes | Evidence |
   |---|---|---|
-  | Nemesis / Enigma / palettes | 294,491 + 2,252 | decoded from referenced pointers |
-  | code + jump tables | 81,202 + 2,864 | tracer |
+  | Nemesis / Enigma / palettes | 294,491 + 2,702 | decoded from referenced pointers |
+  | code + jump tables | 81,260 + 2,864 | tracer |
   | player art | 40,192 | `PlayerArtTable` entries, 1 KiB copies |
-  | sound banks, Z80 images | 33,884 + 6,719 | bank window; loader lengths |
-  | sprite animations + mappings | 17,490 | `anim_extent.py` from `+$06` pointers |
+  | sound banks, Z80 images | 33,884 + 6,719 | bank window; loader lengths (formats inside not decoded) |
+  | sprite animations + mappings | 17,545 | `anim_extent.py` from `+$06` pointers |
+  | declared data tables | 14,755 | `symbols.toml`, sizes from the readers' index ranges |
   | object placement | 10,046 | `spawns.py` (all rounds) |
-  | declared data tables | 6,640 | `symbols.toml` (round headers, scene scripts, …) |
-  | plane maps, byte maps, block defs, copy sources | 8,315 | sizes from the code that copies them |
-  | probable (`?`): filler, unreached player art, unreferenced Nemesis | 10,640 | see below |
-  | **referenced, format not decoded** (`ref_data?`) | 6,859 | extent bounded by next object |
-  | **unreferenced, unknown** | 2,932 | — |
-* New findings: animation frame count is the byte compared at
-  `$001ADA-$001AE4` (frames 0..n-1); round headers are `$2E` bytes
-  (`$00E8B6-$00E8D8` + `sub_00EEAC`); scene scripts are 6-byte records
-  (`$00A290`); `sub_00AE1E` / `loc_07C272` draw byte maps (cmd, w-1, h-1,
-  base, bytes); a valid Nemesis block at `$049900` (150 tiles) and the art
-  between player frames 64 and 65 are reached by nothing (probably
-  unused); two unreferenced routines now traced: `UnusedStageSelectStep`
-  (`$009F6E`, A/B step Stage 0-27 and print it) and `$005BDE`.
+  | plane/byte maps, block defs, map blocks, frame lists, copy sources | 7,684 | sizes from the code that reads them |
+  | unreferenced but decoded (Nemesis, Enigma, mappings, art, maps) | 6,290 | decode fills the gap exactly; `?` = probable |
+  | filler (`fill`, `fill?`, `pad?`) | 4,412 | `.balign`; `?` = runs of $00/$FF (heuristic) |
+  | **referenced, layout not read** (`ref_data?`) | 898 | 154 inline tables, extents fixed by the code around them |
+  | **unreferenced, unknown** | 310 | — |
+* Findings with addresses: animation frame count (`$001ADA`, 0 = one
+  static frame); round headers (`$2E` bytes); scene scripts; byte maps
+  (`sub_00AE1E`); EnemyGfxTable structure (type, art, hit points, doubled
+  on Hard); collision probe sets; hitboxes (256 x 4 bytes); text blocks
+  (37 bytes per row); stage tables; boot init table; palette-cycle
+  records; player starts; sine table; animation-slot frame lists and map
+  blocks (tile `$0103B6-$01047C` exactly).
+* Unused content (nothing references it): Nemesis block at `$049900`
+  (150 tiles) with a probable plane map after it, Enigma map at `$02968A`,
+  ~296 bytes of frame mappings, art between player frames 64 and 65, path
+  lists at `$00B5DE`, and three routines: `UnusedStageSelectStep`
+  (`$009F6E`, A/B step Stage 0-27 and print it), `$005BDE`,
+  `UnusedPaletteFadeEntry` (`$07C358`).
 
 ### Milestone 2/6 starts
 * Object system structure (slots, type dispatch, state dispatch, fields):
@@ -226,10 +232,10 @@ V-scroll raster effect, RNG.
 | Measure | Value |
 |---|---|
 | Rebuild | **byte-identical** (SHA-256 matches) |
-| Instructions traced | 20,101, all emitted symbolically (0 raw) |
-| Code bytes | 81,202 (15.5% of ROM) |
+| Instructions traced | 20,121, all emitted symbolically (0 raw) |
+| Code bytes | 81,260 (15.5% of ROM) |
 | Jump-table bytes | 7,798 |
-| Data not yet decoded | 6,859 referenced + 2,932 unreferenced (`coverage.py`) |
+| Data not yet decoded | 898 referenced + 310 unreferenced (`coverage.py`) |
 | Relocatable | shift test passes (video + sound), see above |
 | Indirect jump/call sites | all resolved by a table or explained |
 | Analysis problems | 0 |
@@ -299,11 +305,11 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
   (`indirect_flow` in `build/disasm_report.json`; `make disasm` prints any
   unresolved one). Code only reachable through pointers stored in data
   (not via a jump table) may still be untraced.
-* 1.9% of the ROM is not decoded (`tools/assets/coverage.py`): 6,859
-  bytes referenced by code whose layout is not yet read (small per-object
-  constant tables, mostly), 2,932 bytes with no reference found. "Sound"
-  (33,884) and "Z80 images" are classified by extent only: the song and
-  voice formats inside them are not decoded. The `fill?` class (5,450
+* 0.23% of the ROM is not decoded (`tools/assets/coverage.py`): 898
+  bytes in 154 small inline tables whose layout is not read (their extent
+  is fixed by the code around them) and 310 bytes with no reference.
+  "Sound" (33,884) and the Z80 images are classified by extent only: the
+  song and voice formats inside them are not decoded. `fill?` (3,859
   bytes of $00/$FF runs) is a heuristic.
 * Object type ids `$5C`, `$5E`, `$63` point at non-code (presumed unused).
 * Header region field is "US" ("S" is non-standard); serial prefix "Gk".
