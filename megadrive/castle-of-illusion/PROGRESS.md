@@ -334,8 +334,13 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
   through raw window addresses: padding *inside* them breaks the music.
   The second bank (`$078000`, music voices) is selected by the mailbox
   defaults `$1C0D`/`$1C0E` (docs/sound.md).
-* Data reached only on paths no scenario exercises (Practice end, level
-  5 reached in normal play) may still hold raw pointers. The game-over
+* Paths exercised by the shift test now include the final boss and the
+  whole ending (`--ending`: stage 27, the boss fought by the census
+  method, then the witch-defeated scene `$2C/$2E` and the ending
+  `$14/$16`, ~12,100 frames, back to boot): 27,000 frames identical with
+  padding at `$0004FA` and `$079EE0`. Not exercised: reaching stage 27 by
+  playing through levels 0-4 (only forced), and Practice entered from
+  the options screen rather than set in RAM. The game-over
   path (`shift_test.py --gameover`: game states `$18`, `$1A`, then boot
   and title) is identical with padding at `$0004FA` and `$079EE0`
   (13,000 frames), and so is the new game in Hard and Practice
@@ -351,7 +356,7 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
   stages 13-27, which it never reaches, runs the game into a state that
   crashes the emulator core (segfault, both builds); not a ROM finding.
   Normal stage 27 with the flag forced goes to Stage 28 and resets, which
-  is not the real ending (that goes through object `$EB`). Every referenced table is declared, and no undecoded
+  is not the real ending (see `--ending` below). Every referenced table is declared, and no undecoded
   byte holds a pointer-like value (`coverage.py`). Constants inside code were checked too
   (`test_no_unnamed_rom_addresses_in_code`): every absolute operand into
   the ROM is labelled, and of the ~380 long immediates in the ROM range

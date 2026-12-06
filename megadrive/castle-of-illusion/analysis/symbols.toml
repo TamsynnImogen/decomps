@@ -64,7 +64,7 @@ addr = 0xFFFFF300
 name = "GameState"
 kind = "ram"
 confidence = "strong"
-note = "Word byte-offset into GameStateTable. Observed (Genesis Plus GX), see docs/hardware/boot-and-interrupts.md: $00 boot, $02 SEGA logo, $04 fade, $06 intro story then title, $08 fade, $0A options, $12 copyright screen, $1C/$1E demo or game setup, $28/$2A opening scene, $20/$22 level load, $0C/$0E in level, $18/$1A game over (screenshot: GAME OVER), $24/$26 level complete (screenshot: LEVEL n COMPLETED with bonuses)."
+note = "Word byte-offset into GameStateTable. Observed (Genesis Plus GX), see docs/hardware/boot-and-interrupts.md: $00 boot, $02 SEGA logo, $04 fade, $06 intro story then title, $08 fade, $0A options, $12 copyright screen, $1C/$1E demo or game setup, $28/$2A opening scene, $20/$22 level load, $0C/$0E in level, $18/$1A game over (screenshot: GAME OVER), $24/$26 level complete (screenshot: LEVEL n COMPLETED with bonuses), $2C/$2E witch defeated (set at $010ECA by the final-room code), $14/$16 ending (about 12,100 frames, then boot)."
 
 # ---------------------------------------------------------------- RAM vectors
 # At boot ($000438) the ROM block at $00044C is copied to RAM $FFFF60 with the

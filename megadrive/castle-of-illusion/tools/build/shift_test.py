@@ -123,6 +123,10 @@ CLEAR = False       # --clear (with --stage): at frame 2500, once the stage
                     # is playing, set the level-complete flag ($FFF44F,
                     # read at $00981C -> GameState $24) and from then on
                     # only press START now and then, without RAM writes
+ENDING = False      # --ending: stage 27, fight the final boss (the census
+                    # method: teleport above a live object every 100
+                    # frames, bounce), then hands off through the
+                    # witch-defeated scene ($2C/$2E) and the ending ($14/$16)
 GAMEOVER = False    # --gameover: POWER and TRIES set to 1 at frame 10600 of
                     # the attract scenario, so the next hit ends the game
                     # (game over $18, $1A, then boot and title again)
@@ -142,6 +146,9 @@ def drive(h, frame):
             h.write(0xFFF324, (1).to_bytes(2, "big"))   # TRIES
         return scenario(frame)
     h.ram_swapped = True
+    if ENDING and frame >= 1200 and (getattr(h, "_fight", None) is not None or
+                                     (h.u16(0xFFF300) == 0x0E and h.u16(0xFFFF42) == 27)):
+        return fight(h, frame)
     if CLEAR and getattr(h, "_cleared", False):
         return {"START"} if (frame // 30) % 4 == 0 else set()
     if frame < 400 or 406 <= frame < 706:
@@ -175,6 +182,35 @@ def drive(h, frame):
     if i % 200 < 3:
         keys.add("A")
     return keys
+
+
+def fight(h, frame):
+    """--ending input from the first frame of play in stage 27."""
+    if getattr(h, "_fight", None) is None:
+        h._fight, h._k, h._hands = frame, 0, False
+    i = frame - h._fight
+    gs = h.u16(0xFFF300)
+    if gs in (0x0C, 0x0E) and not h._hands:
+        h.write(0xFFF322, (3).to_bytes(2, "big"))      # POWER
+        h.write(0xFFF324, (3).to_bytes(2, "big"))      # tries
+        h.write(0xFFF320, (9).to_bytes(2, "big"))      # throwable items
+        if h.u16(0xFFDC02) & 0xFF >= 0x2C:             # player walks off by himself
+            h._hands = True
+    if gs not in (0x0C, 0x0E) or h._hands:
+        return {"START"} if gs not in (0x0C, 0x0E) and i % 400 == 399 else set()
+    if i % 100 == 0:
+        slots = [0xFFD000 + 0x40 * n for n in range(48)] + [0xFFDC40 + 0x40 * n for n in range(15)]
+        live = [s for s in slots if h.u16(s) and not (h.u16(s + 2) >> 8) & 4]
+        if live:
+            s = live[h._k % len(live)]
+            h._k += 1
+            x, y = h.u16(s + 0x10), h.u16(s + 0x14)
+            x, y = x - 0x10000 if x & 0x8000 else x, y - 0x10000 if y & 0x8000 else y
+            h.write(0xFFDC10, ((max(16, x) & 0xFFFF) << 16).to_bytes(4, "big"))
+            h.write(0xFFDC14, ((max(16, y - 72) & 0xFFFF) << 16).to_bytes(4, "big"))
+            h.write(0xFFDC18, bytes(8))
+    j = i % 100
+    return {"C"} if j < 2 else {"DOWN"} if j < 60 else {"A", "B"} if 80 <= j < 83 else set()
 
 
 def scenario(frame):
@@ -219,7 +255,7 @@ def first_png(rom_path, frame, path):
 
 
 def stage_args():
-    return ([] if STAGE is None else ["--stage", str(STAGE)]) + (["--gameover"] if GAMEOVER else []) + (["--clear"] if CLEAR else []) \
+    return ([] if STAGE is None else ["--stage", str(STAGE)]) + (["--gameover"] if GAMEOVER else []) + (["--clear"] if CLEAR else []) + (["--ending"] if ENDING else []) \
         + ([] if DIFFICULTY is None else ["--difficulty", str(DIFFICULTY)])
 
 
@@ -244,11 +280,13 @@ def main(argv=None):
     ap.add_argument("--gameover", action="store_true", help="attract scenario ending in a game over")
     ap.add_argument("--difficulty", type=int, choices=(0, 1, 2), help="Difficulty for the attract new game (1 Hard, 2 Practice)")
     ap.add_argument("--clear", action="store_true", help="with --stage: force the level-complete scene")
+    ap.add_argument("--ending", action="store_true", help="stage 27: beat the final boss and run the ending")
     args = ap.parse_args(argv)
-    global STAGE, GAMEOVER, DIFFICULTY, CLEAR
+    global STAGE, GAMEOVER, DIFFICULTY, CLEAR, ENDING
     DIFFICULTY = args.difficulty
     CLEAR = args.clear
-    STAGE = args.stage
+    ENDING = args.ending
+    STAGE = 27 if ENDING else args.stage
     GAMEOVER = args.gameover
     if args.record:
         if args.png:
