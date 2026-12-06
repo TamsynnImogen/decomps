@@ -22,9 +22,8 @@
 *.srm
 *.state
 
-# Generated / local
-build/
-target/
+# Generated / local. Anchored per project in each project's .gitignore
+# (e.g. /build/): an unanchored "build/" here would also hide tools/build/.
 __pycache__/
 .pytest_cache/
 *.pyc
