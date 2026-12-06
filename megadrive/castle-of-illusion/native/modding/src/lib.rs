@@ -14,6 +14,7 @@ pub mod manifest;
 pub mod overlay;
 pub mod resolve;
 pub mod version;
+pub mod zip;
 
 pub use manifest::Manifest;
 pub use version::{Version, VersionReq};

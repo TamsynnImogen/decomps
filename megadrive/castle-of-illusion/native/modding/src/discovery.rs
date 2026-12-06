@@ -1,7 +1,8 @@
 //! Finding installed mods and the user's enable/disable profile.
 //!
-//! A mod is a directory containing `mod.json`. Archive support (zip) is
-//! planned behind the same interface; see docs/modding.md.
+//! A mod is a directory containing `mod.json`, or a `.zip` archive with
+//! `mod.json` at its root (stored or deflate entries; see [`crate::zip`]).
+//! Both are read through [`InstalledMod::read`].
 //!
 //! The profile is `profile.json` in the mods directory:
 //! `{ "enabled": ["id.one", "id.two"] }`, order = user preference.
@@ -11,10 +12,27 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
 
+/// Where a mod's files come from.
+pub enum ModSource {
+    Directory,
+    Zip(crate::zip::Zip),
+}
+
+impl std::fmt::Debug for ModSource {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            ModSource::Directory => "Directory",
+            ModSource::Zip(_) => "Zip",
+        })
+    }
+}
+
 #[derive(Debug)]
 pub struct InstalledMod {
     pub manifest: Manifest,
+    /// The mod directory, or the archive file.
     pub root: PathBuf,
+    pub source: ModSource,
     /// Asset paths relative to `root`, forward slashes, sorted; `mod.json`
     /// itself is excluded.
     pub files: Vec<String>,
@@ -25,6 +43,8 @@ pub enum DiscoveryError {
     Io(PathBuf, std::io::Error),
     Manifest(PathBuf, ManifestError),
     Profile(PathBuf, serde_json::Error),
+    Zip(PathBuf, crate::zip::ZipError),
+    BadPath(PathBuf, String),
 }
 
 impl std::fmt::Display for DiscoveryError {
@@ -33,6 +53,8 @@ impl std::fmt::Display for DiscoveryError {
             DiscoveryError::Io(p, e) => write!(f, "{}: {e}", p.display()),
             DiscoveryError::Manifest(p, e) => write!(f, "{}: {e}", p.display()),
             DiscoveryError::Profile(p, e) => write!(f, "{}: {e}", p.display()),
+            DiscoveryError::Zip(p, e) => write!(f, "{}: {e}", p.display()),
+            DiscoveryError::BadPath(p, e) => write!(f, "{}: unsafe path {e:?}", p.display()),
         }
     }
 }
@@ -74,9 +96,61 @@ pub fn scan(dir: &Path) -> (Vec<InstalledMod>, Vec<DiscoveryError>) {
         }
         files.retain(|f| f != "mod.json");
         files.sort();
-        mods.push(InstalledMod { manifest, root, files });
+        mods.push(InstalledMod { manifest, root, source: ModSource::Directory, files });
     }
+    let mut zips: Vec<PathBuf> = match fs::read_dir(dir) {
+        Ok(e) => e
+            .filter_map(|e| e.ok())
+            .map(|e| e.path())
+            .filter(|p| p.is_file() && p.extension().is_some_and(|x| x.eq_ignore_ascii_case("zip")))
+            .collect(),
+        Err(_) => Vec::new(),
+    };
+    zips.sort();
+    for path in zips {
+        match open_zip(&path) {
+            Ok(m) => mods.push(m),
+            Err(e) => errors.push(e),
+        }
+    }
+    mods.sort_by(|a, b| a.root.cmp(&b.root));
     (mods, errors)
+}
+
+fn open_zip(path: &Path) -> Result<InstalledMod, DiscoveryError> {
+    let data = fs::read(path).map_err(|e| DiscoveryError::Io(path.into(), e))?;
+    let z = crate::zip::Zip::parse(data).map_err(|e| DiscoveryError::Zip(path.into(), e))?;
+    let text = z.read("mod.json").map_err(|e| DiscoveryError::Zip(path.into(), e))?;
+    let manifest = Manifest::parse(&String::from_utf8_lossy(&text))
+        .map_err(|e| DiscoveryError::Manifest(path.join("mod.json"), e))?;
+    let mut files = Vec::new();
+    for name in z.names() {
+        if name == "mod.json" {
+            continue;
+        }
+        // Same rule as the overlay: relative, no "..", forward slashes.
+        let n = crate::overlay::normalise(name).map_err(|_| DiscoveryError::BadPath(path.into(), name.into()))?;
+        if n != name {
+            return Err(DiscoveryError::BadPath(path.into(), name.into()));
+        }
+        files.push(n);
+    }
+    files.sort();
+    Ok(InstalledMod { manifest, root: path.into(), source: ModSource::Zip(z), files })
+}
+
+impl InstalledMod {
+    /// Read one of the mod's files (a name from `files`, or `mod.json`).
+    pub fn read(&self, rel: &str) -> Result<Vec<u8>, DiscoveryError> {
+        let n = crate::overlay::normalise(rel).map_err(|_| DiscoveryError::BadPath(self.root.clone(), rel.into()))?;
+        match &self.source {
+            ModSource::Directory => {
+                let p = self.root.join(&n);
+                fs::read(&p).map_err(|e| DiscoveryError::Io(p, e))
+            }
+            ModSource::Zip(z) => z.read(&n).map_err(|e| DiscoveryError::Zip(self.root.clone(), e)),
+        }
+    }
 }
 
 fn walk(root: &Path, dir: &Path, out: &mut Vec<String>) -> Result<(), DiscoveryError> {

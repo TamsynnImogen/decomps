@@ -14,8 +14,12 @@ my.mod-id/
 ```
 
 Any file inside the directory is an asset at its relative path (forward
-slashes). Directory mods are supported now; zip archives are planned behind
-the same interface.
+slashes). A mod can also be a `.zip` file in the mods directory with
+`mod.json` at the archive root (`native/modding/src/zip.rs`: stored or
+deflate entries, CRC-32 checked; encryption, zip64 and other methods are
+rejected with an error, as are entry names that are absolute, contain
+`..` or are not in normal form). Both kinds are read through
+`InstalledMod::read`.
 
 ## mod.json
 
@@ -74,4 +78,4 @@ directory.
   animations, collision, balance, UI; schema-validated, merged by id.
 * Lua scripting for events and custom modes, sandboxed (no filesystem or
   OS access; deterministic API; fixed-step callbacks only).
-* Zip packages; a mod manager UI showing conflicts and overrides.
+* A mod manager UI showing conflicts and overrides.
