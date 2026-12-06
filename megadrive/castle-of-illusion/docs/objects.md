@@ -181,7 +181,7 @@ lifetime.
 | `$07` | `$000664` | doorway (round exit) | placed 0-0 0-1 0-2 0-3 1-0 1-1 …; seen: attract, between levels, ending run, game over; play: 0-0 0-1 0-2 0-3 1-0 1-1 1-2 2-0 … | — | tentative |
 | `$08` | `$00076A` | up/down arrow block | placed 1-2; play: 1-2 | — | tentative |
 | `$09` | `$000806` | key | placed 1-0; seen: between levels; play: 1-0 | — | strong |
-| `$0A` | `$000854` | platform that sinks when stood on and drifts with the player (vy `$8000`, follows the player's vx sign) | placed 0-3; play: 0-2 0-3 | — | tentative |
+| `$0A` | `$000854` | floating leaf platform: sinks when stood on (vy `$8000`) and drifts with the player | placed 0-3; play: 0-2 0-3 | — | strong |
 | `$0B` | `$000A70` | hanging vine / rope | placed 0-0 0-2 3-1 3-2 3-3 3-4; seen: ending run, game over; play: 0-0 0-2 3-1 3-2 3-3 3-4 3-5 3-6 … | — | strong |
 | `$0C` | `$000B56` | pickup item; its form depends on the parameter (apple, candle seen) | placed 0-0 0-1 0-2 0-3 1-0 1-1 …; seen: attract, between levels, boss runs, ending run; play: 0-0 0-1 0-2 0-3 1-0 1-1 1-2 2-0 … | — | strong |
 | `$0D` | `$000CBE` | gear wheel; can fall | placed 2-0 3-0 3-1 3-2 3-3 3-4 …; seen: between levels; play: 2-0 3-0 3-1 3-2 3-3 3-4 3-8 4-0 … | — | strong |
@@ -241,7 +241,7 @@ lifetime.
 | `$44` | `$0052F2` | fish skeleton (swimming) | placed 2-0 4-1; play: 2-0 4-1 | — | strong |
 | `$45` | `$0057F4` | armoured knight | placed 4-0; seen: boss runs; play: 4-0 | — | strong |
 | `$46` | `$00449E` | signpost | placed 0-1; play: 0-1 | — | strong |
-| `$47` | `$005A1E` | knight's thrown weapon | seen: boss runs; play: 4-0 | `$45` | tentative |
+| `$47` | `$005A1E` | knight's thrown wand (purple, star tip) | seen: boss runs; play: 4-0 | `$45` | strong |
 | `$48` | `$00570C` | bubble | placed 4-0; play: 4-0 | — | strong |
 | `$49` | `$0045C2` | shares the walking-tree handler (`$45C2`); no creator found | only when forced | — | strong |
 | `$4A` | `$0045C2` | shares the walking-tree handler (`$45C2`); no creator found | only when forced | — | strong |
@@ -257,10 +257,10 @@ lifetime.
 | `$55` | `$002906` | ghost | placed 0-1; play: 0-1 | — | strong |
 | `$56` | `$0027FA` | leaping fish skeleton | placed 2-0 2-1; play: 2-0 2-1 | — | strong |
 | `$57` | `$002644` | giant rolling apple | placed 3-1 3-2 3-3 3-4; play: 3-1 3-2 3-3 3-4 3-7 | — | strong |
-| `$58` | `$002270` | book (platform) | placed 3-1 3-2 3-3 3-4; play: 3-1 3-2 3-3 3-4 3-7 | — | tentative |
+| `$58` | `$002270` | book lying flat (platform) | placed 3-1 3-2 3-3 3-4; play: 3-1 3-2 3-3 3-4 3-7 | — | strong |
 | `$59` | `$0024A8` | no sprite; creates `$5A`/`$5B` (2-1) | placed 2-1; play: 2-1 | — | strong |
-| `$5A` | `$0023A0` | falling water column | play: 2-1 | `$59` | tentative |
-| `$5B` | `$002444` | falling water column | play: 2-1 | `$59` | tentative |
+| `$5A` | `$0023A0` | falling water column (short) | play: 2-1 | `$59` | strong |
+| `$5B` | `$002444` | falling water column (tall) | play: 2-1 | `$59` | strong |
 | `$5D` | `$00260E` | no creator; when forced, GameState becomes 0 within 25–43 frames | only when forced | — | unknown |
 | `$5F` | `$002ADC` | animated, plays sound `$B2`; no creator | only when forced | — | tentative |
 | `$60` | `$002DB8` | no creator; when forced, GameState becomes 0 | only when forced | — | unknown |
@@ -300,7 +300,7 @@ lifetime.
 | `$87` | `$001F96` | digits / text, between-level screen | seen: between levels, boss runs | `$82` | strong |
 | `$8C` | `$00122E` | clock gear | placed 4-2; play: 4-2 | — | strong |
 | `$8D` | `$001284` | pendulum bob (swings: vx ±4) | placed 4-2; seen: ending run; play: 4-1 4-2 | — | strong |
-| `$8E` | `$001394` | bobbing platform: vy swings between −`$C000` and `$C000` (step `$400`) | placed 3-8; play: 3-0 3-8 | — | tentative |
+| `$8E` | `$001394` | bobbing cake platform (red cake with a cherry): vy swings between −`$C000` and `$C000` | placed 3-8; play: 3-0 3-8 | — | strong |
 | `$8F` | `$00140C` | trigger zone: on player contact sets `$FFF452` = parameter (once; not while `$FFF346` ≠ 0) | placed 3-1 3-2 3-3 3-4; play: 3-1 3-2 3-3 3-4 3-5 3-6 3-7 | — | strong |
 | `$90` | `$001446` | "EXIT" sign | placed 0-0 0-1 0-2 1-0 1-1 1-2 …; seen: attract, between levels, boss runs, ending run, game over; play: 0-0 0-1 0-2 0-3 1-0 1-1 1-2 2-0 … | — | strong |
 | `$91` | `$0014BA` | forest boss part, no sprite captured | placed 0-5; seen: between levels; play: 0-1 0-5 | — | strong |
@@ -342,7 +342,7 @@ lifetime.
 | `$BD` | `$009152` | Minnie's head (ending) | script: ending; seen: ending run | scene script (`$00A276`) | strong |
 | `$BE` | `$00FDFC` | cake tower | placed 3-8; play: 3-0 3-8 | — | strong |
 | `$BF` | `$00FE0C` | cake base | placed 3-8; play: 3-0 3-8 | — | strong |
-| `$C2` | `$0044C6` | falling armour pieces | placed 4-0; play: 4-0 | — | tentative |
+| `$C2` | `$0044C6` | suit of armour with a sword (4-0) | placed 4-0; play: 4-0 | — | strong |
 | `$C3` | `$0045C2` | shares the walking-tree handler (`$45C2`); no creator found | only when forced | — | strong |
 | `$C4` | `$003FC2` | Mickey in a ring of vines; probably the options screen (lives 278 frames, options state 270) | seen: attract | — | tentative |
 | `$C5` | `$0041E2` | digit sprites ("8" seen), created by `$C4` | seen: attract | `$C4` | tentative |
