@@ -186,7 +186,12 @@ class Census:
                 continue
             if vram is None:
                 vram = h.vram()
+                # live palette (PaletteBuffer); a line that is all black
+                # (mid fade) is taken from the fade target at $FFF800
                 cram = [u16(r, 0xF780 + 2 * i) for i in range(64)]
+                for ln in range(4):
+                    if not any(cram[16 * ln + 1:16 * ln + 16]):
+                        cram[16 * ln:16 * ln + 16] = [u16(r, 0xF800 + 32 * ln + 2 * i) for i in range(16)]
             w, hh, rows, _ = render_frame(pcs, mir, base, vram, cram)
             if not w or w > 400 or hh > 400:
                 continue

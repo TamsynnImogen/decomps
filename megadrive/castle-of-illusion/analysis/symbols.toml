@@ -1428,3 +1428,31 @@ name = "SpawnObjectRun"
 kind = "code"
 confidence = "strong"
 note = "Writes type d0 ($85 from this entry, else via $07C006) into d7+1 consecutive slots from a1, params d1, d1+1, ...; used by the between-level screen ($82) for the rainbow segments and digits ($87)."
+
+[[symbol]]
+addr = 0x058D64
+name = "PaletteFadeTimed"
+kind = "code"
+confidence = "strong"
+note = "Object helper: every +$33 frames (counter +$34) step one palette line by d4. d0 bit 15: towards target $FFF800 (d4>0) / black (d4<0); bit 14: towards white (cap $E) / back to target; bit 13: same over 8 colours. Low bits: line. docs/objects.md."
+
+[[symbol]]
+addr = 0x058D9A
+name = "PaletteFadeAllTimed"
+kind = "code"
+confidence = "strong"
+note = "Same timer as PaletteFadeTimed; lines 2-3 (0-3 when d0 = 7) one step towards black (d4 = -2)."
+
+[[symbol]]
+addr = 0x058E48
+name = "PaletteFadeLine"
+kind = "code"
+confidence = "strong"
+note = "Step the 16 colours of PaletteBuffer line d0 by d4 per channel, clamped at 0 (d4<0) or at the target palette $FFF800 (d4>0)."
+
+[[symbol]]
+addr = 0x05906E
+name = "LineScrollAdd"
+kind = "code"
+confidence = "strong"
+note = "Add d0.hi to the HScrollBuffer entries of plane A (d0.lo = 0) or B (d0.lo != 0) for d1.hi+1 lines starting at line d1.lo."

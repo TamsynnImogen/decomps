@@ -148,9 +148,20 @@ have no creator; they are listed under [Not seen in play](#not-seen-in-play).
   handler is shared with a named type.
 * **tentative**: the name is a judgement from a small or unclear sprite or
   from behaviour.
-* **unknown**: no sprite and no behaviour that identifies it. Most of
-  these are invisible scene-script objects, which probably drive palette,
-  music or text.
+* **unknown**: nothing drawn and no behaviour that identifies it (12
+  types, 5 of them unused).
+
+Most scene-script objects are invisible controllers built on three
+helpers (static read):
+
+| Helper | Effect |
+|---|---|
+| `PaletteFadeTimed` `$058D64` | every `+$33` frames (counter `+$34`), steps one palette line by `d4`. Mode bit 15: towards the target palette `$FFF800` (`d4` > 0) or black (`d4` < 0), `PaletteFadeLine` `$058E48`. Bit 14: towards white, capped at `$E` (`d4` > 0), or back to the target (`d4` < 0). Bit 13: the same over 8 colours. Low bits: the line. |
+| `PaletteFadeAllTimed` `$058D9A` | the same timer; lines 2–3 (or 0–3 when `d0` = 7) towards black |
+| `LineScrollAdd` `$05906E` | adds `d0.hi` to the horizontal scroll of plane A (`d0.lo` = 0) or B (1), for `d1.hi`+1 lines from line `d1.lo` (`HScrollBuffer`) |
+
+The script record's parameter lands in `+$22` and is the controller's
+lifetime.
 
 "Where" columns:
 
@@ -170,43 +181,43 @@ have no creator; they are listed under [Not seen in play](#not-seen-in-play).
 | `$07` | `$000664` | doorway (round exit) | placed 0-0 0-1 0-2 0-3 1-0 1-1 …; seen: attract, between levels, ending run, game over; play: 0-0 0-1 0-2 0-3 1-0 1-1 1-2 2-0 … | — | tentative |
 | `$08` | `$00076A` | up/down arrow block | placed 1-2; play: 1-2 | — | tentative |
 | `$09` | `$000806` | key | placed 1-0; seen: between levels; play: 1-0 | — | strong |
-| `$0A` | `$000854` | no sprite captured; moves (0-3) | placed 0-3; play: 0-2 0-3 | — | unknown |
+| `$0A` | `$000854` | platform that sinks when stood on and drifts with the player (vy `$8000`, follows the player's vx sign) | placed 0-3; play: 0-2 0-3 | — | tentative |
 | `$0B` | `$000A70` | hanging vine / rope | placed 0-0 0-2 3-1 3-2 3-3 3-4; seen: ending run, game over; play: 0-0 0-2 3-1 3-2 3-3 3-4 3-5 3-6 … | — | strong |
 | `$0C` | `$000B56` | pickup item; its form depends on the parameter (apple, candle seen) | placed 0-0 0-1 0-2 0-3 1-0 1-1 …; seen: attract, between levels, boss runs, ending run; play: 0-0 0-1 0-2 0-3 1-0 1-1 1-2 2-0 … | — | strong |
 | `$0D` | `$000CBE` | gear wheel; can fall | placed 2-0 3-0 3-1 3-2 3-3 3-4 …; seen: between levels; play: 2-0 3-0 3-1 3-2 3-3 3-4 3-8 4-0 … | — | strong |
 | `$0E` | `$000DAC` | water fountain | placed 2-0; seen: between levels; play: 2-0 | — | strong |
-| `$0F` | `$000E1E` | companion of the fountain, no sprite | placed 2-0; seen: between levels; play: 2-0 | — | unknown |
+| `$0F` | `$000E1E` | trigger zone: on player contact (`sub_009264`) sets `$FFF44D` = parameter | placed 2-0; seen: between levels; play: 2-0 | — | strong |
 | `$10` | `$000E4C` | no sprite captured (3-8, 3-9) | placed 3-8 3-9; seen: between levels, boss runs; play: 3-0 3-8 3-9 | — | unknown |
-| `$11` | `$006D28` | scene object, no sprite | script: ending, opening castle scene, title intro; seen: attract, ending run, game over | scene script (`$00A276`) | unknown |
-| `$12` | `$006D72` | scene object, no sprite | script: ending, title intro; seen: attract, ending run, game over | scene script (`$00A276`) | unknown |
-| `$13` | `$007026` | scene object, no sprite | script: title intro; seen: attract, ending run, game over | scene script (`$00A276`) | unknown |
-| `$14` | `$007066` | scene object, no sprite | script: title intro; seen: attract, ending run, game over | scene script (`$00A276`) | unknown |
-| `$15` | `$0071B0` | scene object (sprites captured blank) | script: title intro; seen: attract, ending run, game over | scene script (`$00A276`) | unknown |
-| `$16` | `$006DBC` | scene object, no sprite | script: ending, opening castle scene, title intro; seen: attract, ending run, game over | scene script (`$00A276`) | unknown |
-| `$17` | `$006E06` | scene object, no sprite | script: title intro; seen: attract | scene script (`$00A276`) | unknown |
-| `$18` | `$006F3E` | scene object, no sprite | script: title intro; seen: attract | scene script (`$00A276`) | unknown |
-| `$19` | `$006E56` | intro-range handler; no creator found | only when forced | — | unknown |
-| `$1A` | `$006EB0` | scene object, no sprite | script: title intro; seen: attract | scene script (`$00A276`) | unknown |
+| `$11` | `$006D28` | palette fade: line 2 in | script: ending, opening castle scene, title intro; seen: attract, ending run, game over | scene script (`$00A276`) | strong |
+| `$12` | `$006D72` | palette fade: line 3 in | script: ending, title intro; seen: attract, ending run, game over | scene script (`$00A276`) | strong |
+| `$13` | `$007026` | line scroll: plane A −1 px/frame, lines 0–144 | script: title intro; seen: attract, ending run, game over | scene script (`$00A276`) | strong |
+| `$14` | `$007066` | line scroll: plane B −1 px/frame, lines 0–144 | script: title intro; seen: attract, ending run, game over | scene script (`$00A276`) | strong |
+| `$15` | `$0071B0` | Mickey and Minnie walking (intro) | script: title intro; seen: attract, ending run, game over | scene script (`$00A276`) | strong |
+| `$16` | `$006DBC` | palette fade: line 0 in | script: ending, opening castle scene, title intro; seen: attract, ending run, game over | scene script (`$00A276`) | strong |
+| `$17` | `$006E06` | palette fade to black (`sub_058D9A`); creates objects | script: title intro; seen: attract | scene script (`$00A276`) | strong |
+| `$18` | `$006F3E` | copies palette data between `$FFF7E0` (line 3) and `$FFF860`, then marks the palette dirty | script: title intro; seen: attract | scene script (`$00A276`) | strong |
+| `$19` | `$006E56` | loads palette `dat_06926E`, fades line 0 out; no creator | only when forced | — | strong |
+| `$1A` | `$006EB0` | palette fade: line 3 to black | script: title intro; seen: attract | scene script (`$00A276`) | strong |
 | `$1B` | `$0068E6` | Mickey (intro) | script: title intro; seen: attract | scene script (`$00A276`) | strong |
 | `$1C` | `$006AFA` | Minnie (intro) | script: title intro; seen: attract | scene script (`$00A276`) | strong |
-| `$1D` | `$006FA6` | scene object, no sprite | script: title intro; seen: attract | scene script (`$00A276`) | unknown |
+| `$1D` | `$006FA6` | copies palette data between `$FFF7E0` (line 3) and `$FFF860`, then marks the palette dirty | script: title intro; seen: attract | scene script (`$00A276`) | strong |
 | `$1E` | `$006BF0` | witch on a broom (intro) | script: title intro; seen: attract | scene script (`$00A276`) | strong |
 | `$1F` | `$0072B6` | scene object in fixed slot `$FFD1C0`, slides left | script: title intro; seen: attract, ending run, game over | scene script (`$00A276`) | unknown |
 | `$20` | `$00734C` | scene object in fixed slot `$FFD200`, slides right | script: title intro; seen: attract, ending run, game over | scene script (`$00A276`) | unknown |
-| `$21` | `$0071FA` | scene object, no sprite | script: title intro; seen: attract, ending run, game over | scene script (`$00A276`) | unknown |
-| `$22` | `$006EF6` | scene object, no sprite | script: title intro; seen: attract | scene script (`$00A276`) | unknown |
-| `$23` | `$0070C8` | scene object, no sprite | script: title intro; seen: attract | scene script (`$00A276`) | unknown |
-| `$24` | `$007108` | scene object, no sprite | script: title intro; placed 1-0; seen: attract | scene script (`$00A276`) | unknown |
-| `$25` | `$006886` | scene object, no sprite | script: title intro; seen: attract | scene script (`$00A276`) | unknown |
-| `$26` | `$00674A` | scene object, no sprite | script: title intro; seen: attract | scene script (`$00A276`) | unknown |
-| `$27` | `$00716A` | intro-range handler; no creator found | only when forced | — | unknown |
+| `$21` | `$0071FA` | caption "ONCE UPON A MOUSE..." (intro); fades line 0 in, then out | script: title intro; seen: attract, ending run, game over | scene script (`$00A276`) | strong |
+| `$22` | `$006EF6` | loads palettes `dat_06924E`, `dat_06922E` | script: title intro; seen: attract | scene script (`$00A276`) | strong |
+| `$23` | `$0070C8` | line scroll: plane A −2 px/frame, lines 0–144 | script: title intro; seen: attract | scene script (`$00A276`) | strong |
+| `$24` | `$007108` | line scroll: plane B −1 px/frame, lines 0–144 | script: title intro; placed 1-0; seen: attract | scene script (`$00A276`) | strong |
+| `$25` | `$006886` | intro step counter `$FFF40D` = 1 | script: title intro; seen: attract | scene script (`$00A276`) | strong |
+| `$26` | `$00674A` | palette fade: line 1 in, then out | script: title intro; seen: attract | scene script (`$00A276`) | strong |
+| `$27` | `$00716A` | plane B vertical scroll −1 per frame; no creator | only when forced | — | strong |
 | `$28` | `$0066C6` | scrolling ground strip (intro); fixed slot `$FFD240` | script: title intro; seen: attract, ending run, game over | scene script (`$00A276`) | strong |
 | `$29` | `$006642` | scrolling bushes (intro) | script: title intro; seen: attract, ending run, game over | scene script (`$00A276`) | strong |
-| `$2A` | `$0064FC` | scene object, no sprite | script: title intro; seen: attract | scene script (`$00A276`) | unknown |
-| `$2B` | `$006314` | scene object, no sprite | script: title intro; seen: attract | scene script (`$00A276`) | unknown |
-| `$2C` | `$006544` | scene object, no sprite | script: title intro; seen: attract | scene script (`$00A276`) | unknown |
+| `$2A` | `$0064FC` | intro step counter `$FFF40D` = 2 | script: title intro; seen: attract | scene script (`$00A276`) | strong |
+| `$2B` | `$006314` | intro step counter `$FFF40D` = 3, 4; creates objects, loads palettes `dat_0691EE`/`dat_0692AE`, fades line 1 | script: title intro; seen: attract | scene script (`$00A276`) | strong |
+| `$2C` | `$006544` | creates objects (the scrolling trunk `$2D`, vx −1) | script: title intro; seen: attract | scene script (`$00A276`) | tentative |
 | `$2D` | `$0065E0` | tree trunk (intro and ending) | seen: attract, ending run | `$2C`, `$7D` | strong |
-| `$2E` | `$00626E` | scene object, no sprite | script: title intro; seen: attract | scene script (`$00A276`) | unknown |
+| `$2E` | `$00626E` | palette copy (lines 2–3) | script: title intro; seen: attract | scene script (`$00A276`) | tentative |
 | `$2F` | `$0061DC` | Mickey's face, close-up (intro) | seen: attract | `$1B` | strong |
 | `$30` | `$006180` | castle on fire / castle silhouette (intro) | seen: attract, ending run, game over | `$2B` | tentative |
 | `$32` | `$003554` | toy soldier | placed 1-0 1-1 1-2; seen: attract, between levels; play: 1-0 1-1 1-2 | — | strong |
@@ -251,9 +262,9 @@ have no creator; they are listed under [Not seen in play](#not-seen-in-play).
 | `$5A` | `$0023A0` | falling water column | play: 2-1 | `$59` | tentative |
 | `$5B` | `$002444` | falling water column | play: 2-1 | `$59` | tentative |
 | `$5D` | `$00260E` | no creator; when forced, GameState becomes 0 within 25–43 frames | only when forced | — | unknown |
-| `$5F` | `$002ADC` | no creator; forced spawn does nothing visible | only when forced | — | unknown |
+| `$5F` | `$002ADC` | animated, plays sound `$B2`; no creator | only when forced | — | tentative |
 | `$60` | `$002DB8` | no creator; when forced, GameState becomes 0 | only when forced | — | unknown |
-| `$61` | `$002F06` | no creator; when forced, GameState becomes 0 | only when forced | — | unknown |
+| `$61` | `$002F06` | plays sound `$A8`; no creator; GameState becomes 0 when forced | only when forced | — | tentative |
 | `$62` | `$001F9C` | sparkles: four created when the 4-3 boss is beaten | play: 4-3 (census, boss hit counter `+$2A` set to 15) | `$C8` at `$013E18` | strong |
 | `$64` | `$0020C6` | no creator; when forced, GameState becomes 0 | only when forced | — | unknown |
 | `$65` | `$002138` | green block | placed 4-0; seen: boss runs; play: 4-0 | — | strong |
@@ -261,25 +272,25 @@ have no creator; they are listed under [Not seen in play](#not-seen-in-play).
 | `$6B` | `$0079B4` | toy soldier variant (created by `$A8`) | seen: attract | `$A8` | tentative |
 | `$6C` | `$00CE0A` | sparkle burst | seen: ending run | `$01`, `$6C` | strong |
 | `$6D` | `$001F6A` | no sprite; game-over / between-level controller (state `$18` creates it) | seen: between levels, boss runs, game over; play: 0-5 2-3 3-8 | state `$18` | tentative |
-| `$6E` | `$007C70` | scene object, no sprite | script: ending; seen: ending run | scene script (`$00A276`) | unknown |
+| `$6E` | `$007C70` | palette write (line 2) | script: ending; seen: ending run | scene script (`$00A276`) | tentative |
 | `$6F` | `$007D1E` | witch on a broom (ending) | script: ending; seen: ending run | scene script (`$00A276`) | strong |
-| `$70` | `$0083D4` | scene object, no sprite | script: ending; seen: ending run | scene script (`$00A276`) | unknown |
+| `$70` | `$0083D4` | line scroll: plane B +4 px/frame | script: ending; seen: ending run | scene script (`$00A276`) | strong |
 | `$71` | `$0080D4` | Mickey and Minnie (ending) | seen: ending run | `$6F` | strong |
-| `$72` | `$008574` | scene object, no sprite; creates `$B3` | script: ending; seen: ending run | scene script (`$00A276`) | unknown |
-| `$73` | `$0086E6` | scene object, no sprite | script: ending; seen: ending run | scene script (`$00A276`) | unknown |
-| `$74` | `$008426` | scene object, no sprite | script: ending; seen: ending run | scene script (`$00A276`) | unknown |
+| `$72` | `$008574` | creates objects (`$B3` bursts) | script: ending; seen: ending run | scene script (`$00A276`) | tentative |
+| `$73` | `$0086E6` | fade to black, then display off and DMA to VRAM `$FCA0` and `$E000` (scene change) | script: ending; seen: ending run | scene script (`$00A276`) | strong |
+| `$74` | `$008426` | line scroll: plane A +4 px/frame | script: ending; seen: ending run | scene script (`$00A276`) | strong |
 | `$75` | `$00882E` | scrolling bushes (ending) | script: ending; seen: ending run | scene script (`$00A276`) | strong |
 | `$76` | `$0088A2` | scrolling ground strip (ending) | script: ending; seen: ending run | scene script (`$00A276`) | strong |
 | `$77` | `$008256` | Minnie running (ending) | seen: ending run | `$6F` | strong |
-| `$78` | `$008956` | scene object, no sprite | script: ending; seen: ending run | scene script (`$00A276`) | unknown |
-| `$79` | `$008A02` | scene object, no sprite | script: ending; seen: ending run | scene script (`$00A276`) | unknown |
-| `$7A` | `$008A42` | scene object, no sprite | script: ending; seen: ending run | scene script (`$00A276`) | unknown |
-| `$7B` | `$008916` | scene object, no sprite (frequent in scripts) | script: ending, witch-defeated scene; seen: attract, ending run | `$A8`, scene script (`$00A276`) | unknown |
+| `$78` | `$008956` | DMA to VRAM `$51A0` and `$6E40`, then music `$90` (ending) | script: ending; seen: ending run | scene script (`$00A276`) | strong |
+| `$79` | `$008A02` | line scroll: plane A +1 px/frame, lines 0–144 | script: ending; seen: ending run | scene script (`$00A276`) | strong |
+| `$7A` | `$008A42` | line scroll: plane B +1 px/frame, lines 0–144 | script: ending; seen: ending run | scene script (`$00A276`) | strong |
+| `$7B` | `$008916` | palette fade to black, all lines (`sub_058D9A`, d0 = 7): the scripts' scene-end fade | script: ending, witch-defeated scene; seen: attract, ending run | `$A8`, scene script (`$00A276`) | strong |
 | `$7C` | `$008B14` | dust / debris particles (ending) | script: ending; seen: ending run | scene script (`$00A276`) | tentative |
-| `$7D` | `$008AA4` | scene object, no sprite | script: ending; seen: ending run | scene script (`$00A276`) | unknown |
-| `$7E` | `$008B5E` | scene object, no sprite | script: ending; seen: ending run | scene script (`$00A276`) | unknown |
-| `$7F` | `$008478` | scene object, no sprite | script: ending; seen: ending run | scene script (`$00A276`) | unknown |
-| `$80` | `$008C9C` | scene object, no sprite | script: ending; seen: ending run | scene script (`$00A276`) | unknown |
+| `$7D` | `$008AA4` | creates objects (`$2D`) | script: ending; seen: ending run | scene script (`$00A276`) | tentative |
+| `$7E` | `$008B5E` | palette fade: line 1 in, then out | script: ending; seen: ending run | scene script (`$00A276`) | strong |
+| `$7F` | `$008478` | line scroll: plane B +1 px, lines 0–160, every 8 frames | script: ending; seen: ending run | scene script (`$00A276`) | strong |
+| `$80` | `$008C9C` | plane B vertical scroll `$70`, line-scroll reset, VRAM write at `$C000`, `$FFF40D` = 6 | script: ending; seen: ending run | scene script (`$00A276`) | strong |
 | `$81` | `$008E42` | scene object, no sprite | script: ending; seen: ending run | scene script (`$00A276`) | unknown |
 | `$82` | `$001F70` | scripted Mickey, between-level screen (player slot) | seen: between levels, boss runs | state `$20` (`$07ACFE`) | confirmed |
 | `$83` | `$001F7E` | doors, between-level screen | seen: attract, between levels, boss runs | state `$20` (`$07AD0C`) | strong |
@@ -289,54 +300,54 @@ have no creator; they are listed under [Not seen in play](#not-seen-in-play).
 | `$87` | `$001F96` | digits / text, between-level screen | seen: between levels, boss runs | `$82` | strong |
 | `$8C` | `$00122E` | clock gear | placed 4-2; play: 4-2 | — | strong |
 | `$8D` | `$001284` | pendulum bob (swings: vx ±4) | placed 4-2; seen: ending run; play: 4-1 4-2 | — | strong |
-| `$8E` | `$001394` | no sprite captured (3-8, 3-9) | placed 3-8; play: 3-0 3-8 | — | unknown |
-| `$8F` | `$00140C` | no sprite captured; level 3 rounds | placed 3-1 3-2 3-3 3-4; play: 3-1 3-2 3-3 3-4 3-5 3-6 3-7 | — | unknown |
+| `$8E` | `$001394` | bobbing platform: vy swings between −`$C000` and `$C000` (step `$400`) | placed 3-8; play: 3-0 3-8 | — | tentative |
+| `$8F` | `$00140C` | trigger zone: on player contact sets `$FFF452` = parameter (once; not while `$FFF346` ≠ 0) | placed 3-1 3-2 3-3 3-4; play: 3-1 3-2 3-3 3-4 3-5 3-6 3-7 | — | strong |
 | `$90` | `$001446` | "EXIT" sign | placed 0-0 0-1 0-2 1-0 1-1 1-2 …; seen: attract, between levels, boss runs, ending run, game over; play: 0-0 0-1 0-2 0-3 1-0 1-1 1-2 2-0 … | — | strong |
 | `$91` | `$0014BA` | forest boss part, no sprite captured | placed 0-5; seen: between levels; play: 0-1 0-5 | — | strong |
 | `$92` | `$0014DA` | chain links | placed 4-2; play: 4-2 | — | tentative |
 | `$93` | `$001558` | white splash / dust puff | placed 1-0 1-1 1-2 3-0 3-1 3-2 …; seen: attract, between levels, boss runs, ending run; play: 1-0 1-1 1-2 2-0 3-0 3-1 3-2 3-3 … | `$01`, `$93`, `$97` | strong |
-| `$94` | `$0016EE` | no sprite captured | placed 0-2 1-0; seen: between levels, ending run, game over; play: 0-0 0-2 1-0 | — | unknown |
+| `$94` | `$0016EE` | music zone: on player contact plays music `$86`/`$94`/`$85` (by parameter) unless already playing (`$FFF425`) | placed 0-2 1-0; seen: between levels, ending run, game over; play: 0-0 0-2 1-0 | — | strong |
 | `$95` | `$00175A` | ring of stars (gem collected) | seen: between levels, boss runs; play: 0-5 1-3 2-3 3-8 | `$4D`, `$98` | strong |
-| `$96` | `$0017A0` | no sprite captured | placed 3-1 3-2 3-3 3-4; play: 3-1 3-2 3-3 3-4 3-5 3-6 3-7 | — | unknown |
-| `$97` | `$0017DA` | no sprite captured | placed 4-0 4-1; play: 4-0 4-1 | — | unknown |
-| `$98` | `$00184C` | no sprite captured; created by `$6D` | seen: between levels, boss runs; play: 0-5 2-3 3-8 | — | unknown |
+| `$96` | `$0017A0` | shown only when flag `$FFFF4B` (parameter 0) or `$FFFF4C` (parameter 1) is set | placed 3-1 3-2 3-3 3-4; play: 3-1 3-2 3-3 3-4 3-5 3-6 3-7 | — | tentative |
+| `$97` | `$0017DA` | splash emitter: creates a `$93` splash at random (1 frame in 64), size by parameter | placed 4-0 4-1; play: 4-0 4-1 | — | strong |
+| `$98` | `$00184C` | scroll/camera restore: counts down `$FFF362`/`$FFF364`, then copies saved scroll and camera values | seen: between levels, boss runs; play: 0-5 2-3 3-8 | — | tentative |
 | `$A0` | `$008EDE` | scene object (ending) | script: ending; seen: ending run | scene script (`$00A276`) | unknown |
-| `$A1` | `$007518` | scene object, no sprite | script: witch-defeated scene; seen: ending run | scene script (`$00A276`) | unknown |
-| `$A2` | `$007B84` | scene object, no sprite | script: ending; seen: ending run | scene script (`$00A276`) | unknown |
-| `$A3` | `$008FF6` | scene object, no sprite | script: ending; seen: ending run | scene script (`$00A276`) | unknown |
-| `$A5` | `$007B3A` | scene object, no sprite | script: opening castle scene; seen: attract | scene script (`$00A276`) | unknown |
-| `$A6` | `$007A4E` | scene object, no sprite | script: opening castle scene; seen: attract | scene script (`$00A276`) | unknown |
+| `$A1` | `$007518` | palette: line 1 back from white (mode 14) | script: witch-defeated scene; seen: ending run | scene script (`$00A276`) | strong |
+| `$A2` | `$007B84` | palette fade: line 1 in | script: ending; seen: ending run | scene script (`$00A276`) | strong |
+| `$A3` | `$008FF6` | palette fade: line 0 in slowly (step 1) | script: ending; seen: ending run | scene script (`$00A276`) | strong |
+| `$A5` | `$007B3A` | palette fade: line 1 in | script: opening castle scene; seen: attract | scene script (`$00A276`) | strong |
+| `$A6` | `$007A4E` | creates objects | script: opening castle scene; seen: attract | scene script (`$00A276`) | tentative |
 | `$A7` | `$007868` | hooded witch (opening scene) | script: opening castle scene; seen: attract | scene script (`$00A276`) | strong |
 | `$A8` | `$0075D0` | Mickey jumping (opening scene) | script: opening castle scene; seen: attract | scene script (`$00A276`) | strong |
 | `$A9` | `$00793C` | small fragment created by `$A7` | seen: attract | `$A7` | unknown |
-| `$AA` | `$007C18` | scene object, no sprite | seen: attract | `$A8` | unknown |
-| `$AB` | `$007BCE` | scene object, no sprite | script: opening castle scene; seen: attract | scene script (`$00A276`) | unknown |
-| `$AC` | `$007404` | scene object, no sprite | script: witch-defeated scene; seen: ending run | scene script (`$00A276`) | unknown |
-| `$AD` | `$007460` | scene object, no sprite | script: witch-defeated scene; seen: ending run | scene script (`$00A276`) | unknown |
-| `$AE` | `$0074BC` | scene object, no sprite | script: witch-defeated scene; seen: ending run | scene script (`$00A276`) | unknown |
+| `$AA` | `$007C18` | palette fade: line 1 to black | seen: attract | `$A8` | strong |
+| `$AB` | `$007BCE` | palette fade: line 3 in | script: opening castle scene; seen: attract | scene script (`$00A276`) | strong |
+| `$AC` | `$007404` | palette: line 3 back from white (mode 14) | script: witch-defeated scene; seen: ending run | scene script (`$00A276`) | strong |
+| `$AD` | `$007460` | palette: line 2 back from white (mode 14) | script: witch-defeated scene; seen: ending run | scene script (`$00A276`) | strong |
+| `$AE` | `$0074BC` | palette: line 0 back from white (mode 14) | script: witch-defeated scene; seen: ending run | scene script (`$00A276`) | strong |
 | `$AF` | `$005C2C` | witch in a white flash (witch-defeated scene) | script: witch-defeated scene; seen: ending run | scene script (`$00A276`) | strong |
 | `$B0` | `$005DF4` | Minnie (witch-defeated scene) | script: witch-defeated scene; seen: ending run | scene script (`$00A276`) | strong |
 | `$B1` | `$005F78` | Mickey and Minnie (witch-defeated scene) | script: witch-defeated scene; seen: ending run | scene script (`$00A276`) | strong |
-| `$B2` | `$00613E` | scene object, no sprite | seen: ending run | `$B1` | unknown |
+| `$B2` | `$00613E` | screen-shake timer: `$FFF419` = `$1E`, later 0 | seen: ending run | `$B1` | tentative |
 | `$B3` | `$00860C` | radial burst | seen: ending run | `$72` | strong |
-| `$B4` | `$007574` | no creator; forced spawn lives ~75 frames, no sprite | only when forced | — | unknown |
-| `$B5` | `$008DFC` | scene object, no sprite | script: ending; seen: ending run | scene script (`$00A276`) | unknown |
-| `$B6` | `$0084CC` | scene object, no sprite | script: ending; seen: ending run | scene script (`$00A276`) | unknown |
-| `$B7` | `$008520` | scene object, no sprite | script: ending; seen: ending run | scene script (`$00A276`) | unknown |
-| `$B8` | `$008D52` | scene object, no sprite | script: ending; seen: ending run | scene script (`$00A276`) | unknown |
-| `$B9` | `$008F62` | scene object, no sprite | script: ending; seen: ending run | scene script (`$00A276`) | unknown |
-| `$BA` | `$008FAC` | scene object, no sprite | script: ending; seen: ending run | scene script (`$00A276`) | unknown |
-| `$BB` | `$009040` | scene object, no sprite | script: ending; seen: ending run | scene script (`$00A276`) | unknown |
+| `$B4` | `$007574` | palette fade: line 0 to black; no creator | only when forced | — | strong |
+| `$B5` | `$008DFC` | plane B vertical scroll −1 per frame | script: ending; seen: ending run | scene script (`$00A276`) | strong |
+| `$B6` | `$0084CC` | line scroll: plane A +1 px, lines 0–224, every 4 frames | script: ending; seen: ending run | scene script (`$00A276`) | strong |
+| `$B7` | `$008520` | line scroll: plane B +1 px every 2 frames, from line 160 | script: ending; seen: ending run | scene script (`$00A276`) | strong |
+| `$B8` | `$008D52` | VRAM write at `$E000`; colours 2–3 of line 2 set to `$068A`/`$0468` | script: ending; seen: ending run | scene script (`$00A276`) | strong |
+| `$B9` | `$008F62` | palette fade: line 1 in slowly | script: ending; seen: ending run | scene script (`$00A276`) | strong |
+| `$BA` | `$008FAC` | palette fade: line 3 in slowly | script: ending; seen: ending run | scene script (`$00A276`) | strong |
+| `$BB` | `$009040` | writes to VRAM `$2A00` through the VDP data port | script: ending; seen: ending run | scene script (`$00A276`) | tentative |
 | `$BC` | `$0090FE` | Mickey's head, waving (ending) | script: ending; seen: ending run | scene script (`$00A276`) | strong |
 | `$BD` | `$009152` | Minnie's head (ending) | script: ending; seen: ending run | scene script (`$00A276`) | strong |
 | `$BE` | `$00FDFC` | cake tower | placed 3-8; play: 3-0 3-8 | — | strong |
 | `$BF` | `$00FE0C` | cake base | placed 3-8; play: 3-0 3-8 | — | strong |
 | `$C2` | `$0044C6` | falling armour pieces | placed 4-0; play: 4-0 | — | tentative |
 | `$C3` | `$0045C2` | shares the walking-tree handler (`$45C2`); no creator found | only when forced | — | strong |
-| `$C4` | `$003FC2` | Mickey in a ring of vines (attract) | seen: attract | — | strong |
-| `$C5` | `$0041E2` | small "8" sprites, created by `$C4` | seen: attract | `$C4` | unknown |
-| `$C6` | `$00420E` | orange bar, created by `$C4` | seen: attract | `$C4` | unknown |
-| `$C7` | `$004258` | orange bars, created by `$C4` | seen: attract | `$C4` | unknown |
+| `$C4` | `$003FC2` | Mickey in a ring of vines; probably the options screen (lives 278 frames, options state 270) | seen: attract | — | tentative |
+| `$C5` | `$0041E2` | digit sprites ("8" seen), created by `$C4` | seen: attract | `$C4` | tentative |
+| `$C6` | `$00420E` | orange frame bar, created by `$C4` | seen: attract | `$C4` | tentative |
+| `$C7` | `$004258` | orange frame bars, created by `$C4`; writes plane A name-table rows (`$C5AC`, `$C92C`…): text | seen: attract | `$C4` | tentative |
 | `$C8` | `$0138F2` | 4-3 boss, lower body; hits in `+$2A` (beaten at 16, `$013DD6`), attack cycles in `+$26` | seen: between levels, boss runs; play: 4-2 4-3 | `$CA` | strong |
 | `$C9` | `$01415E` | 4-3 boss, head | seen: between levels, boss runs; play: 4-2 4-3 | `$CA` | strong |
 | `$CA` | `$0142D2` | 4-3 boss, upper part (placed record) | placed 4-3; seen: between levels, boss runs; play: 4-2 4-3 | — | strong |
@@ -344,7 +355,7 @@ have no creator; they are listed under [Not seen in play](#not-seen-in-play).
 | `$CC` | `$012FEC` | 3-9 boss's blob | seen: between levels, boss runs; play: 3-9 | `$CB` | strong |
 | `$CD` | `$013042` | 3-9 boss's striped shot | seen: between levels, boss runs; play: 3-9 | `$CB` | strong |
 | `$CE` | `$011B44` | 2-3 boss minion (frog creature) | seen: between levels; play: 2-3 | `$DD` | strong |
-| `$CF` | `$01122E` | witch-defeat object, no sprite | seen: ending run | `$D0` | unknown |
+| `$CF` | `$01122E` | palette flash: line 1 to white and back (witch defeat) | seen: ending run | `$D0` | strong |
 | `$D0` | `$010DEE` | witch, defeated form | seen: ending run | `$E1` | strong |
 | `$D1` | `$010DB0` | witch's magic bolt | seen: ending run | `$E1` | strong |
 | `$D2` | `$012156` | 1-3 boss, spring legs | placed 1-3; seen: between levels; play: 1-2 1-3 | — | strong |
@@ -363,17 +374,17 @@ have no creator; they are listed under [Not seen in play](#not-seen-in-play).
 | `$DF` | `$011D14` | no creator; handler next to the 2-3 boss's; art not loaded when forced | only when forced | — | unknown |
 | `$E0` | `$011D42` | no creator; handler next to the 2-3 boss's; art not loaded when forced | only when forced | — | unknown |
 | `$E1` | `$01051A` | final boss (witch) | placed 5-0; seen: ending run; play: 5-0 | — | confirmed |
-| `$E2` | `$01109C` | witch-defeat object, no sprite | seen: ending run | `$D0` | unknown |
+| `$E2` | `$01109C` | palette flash: line 3 to white and back | seen: ending run | `$D0` | strong |
 | `$E3` | `$010BF2` | green skull ghost (witch's magic) | seen: ending run; play: 5-0 | — | strong |
 | `$E4` | `$010B60` | witch controller, no sprite | seen: ending run; play: 5-0 | `$E1` | tentative |
 | `$E6` | `$010BFC` | green skull ghost | seen: ending run; play: 5-0 | — | strong |
 | `$E7` | `$010C22` | green skull ghost | seen: ending run; play: 5-0 | — | strong |
 | `$E8` | `$005C2C` | shares the `$AF` handler (`$5C2C`); no creator found | only when forced | — | strong |
-| `$E9` | `$011122` | witch-defeat object, no sprite | seen: ending run | `$D0` | unknown |
+| `$E9` | `$011122` | palette flash: line 2 to white and back | seen: ending run | `$D0` | strong |
 | `$EA` | `$010F24` | crystal ball | seen: ending run; play: 5-0 | `$E1` | strong |
 | `$EB` | `$010F9E` | Mickey and Minnie (final room) | seen: ending run; play: 5-0 | `$E1` | strong |
-| `$EC` | `$0111A8` | witch-defeat object, no sprite | seen: ending run | `$D0` | unknown |
-| `$ED` | `$0112B4` | witch fight, no sprite; created by `$E1` | seen: ending run; play: 5-0 | `$E1` | unknown |
+| `$EC` | `$0111A8` | palette flash: line 0 to white and back | seen: ending run | `$D0` | strong |
+| `$ED` | `$0112B4` | palette flash, half of line 2, to white and back (created by the witch `$E1`) | seen: ending run; play: 5-0 | `$E1` | strong |
 
 ### Not seen in play
 
@@ -419,5 +430,6 @@ any census run.
 
 ## Next steps
 
-* The 86 "unknown" types are mostly invisible scene-script objects.
-  Reading their handlers (palette fades, text, music cues) would name them.
+* `$1F`, `$20` (intro, fixed slots), `$10`, `$81`, `$84`, `$A0`, `$A9` are
+  animated but drew nothing (or a fragment) in the census: find out what
+  they draw.
