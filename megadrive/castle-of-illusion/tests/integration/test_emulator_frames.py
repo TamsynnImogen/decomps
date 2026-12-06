@@ -248,34 +248,99 @@ def test_forest_map_and_collision(emu, rom):
     assert r[0x1400:0x1500] == words[off:off + 256]
 
 
-def test_round_render_matches_emulator(emu, rom):
-    """Forest 0/0 plane A rendered from the ROM alone (render_round.py)
-    is pixel-identical to the same renderer fed the emulator's work RAM,
-    VRAM and palette buffer ($FFF780). Tiles the game animates at run
-    time (their VRAM changes within 64 frames) are taken from the emulator
-    for both; they must stay a small set."""
-    import analyse
+def _compare_round(emu, d, analysis, level, rnd):
+    """Render both planes of (level, rnd) from the ROM alone and from the
+    emulator's RAM/VRAM/palette, 80 frames into the round (after the
+    fade-in). Run-time animation is the only thing allowed to differ:
+    * tiles inside the round's animation slots, or that change in 64 frames;
+    * palette entries that change (palette cycling, $00DAD2/$00DAFE) --
+      ours must hold the same colours in some rotation;
+    * map cells owned by map slots (drawn by us; by the game only once on
+      screen) -- both values must be frames of that slot, or the
+      emulator's the ROM map's value.
+    Those are copied from the emulator, then the renders must be identical,
+    and every other map byte and palette entry must match."""
     from assets.compression import nemesis_decompress
-    from assets.render_round import build_state, render_plane, u16, u32, ART_LISTS
-    _reach_gameplay(emu)
-    d = rom.data
-    g = ART_LISTS + u16(d, ART_LISTS)
-    cmd, ptr = u32(d, g + u16(d, g + 2)), u32(d, g + u16(d, g + 2) + 4)
-    emu.calibrate_vram(nemesis_decompress(d, ptr)[0], (cmd >> 16 & 0x3FFF) | (cmd & 3) << 14)
+    from assets.render_round import (build_state, render_plane, round_header,
+                                     u16, u32, ART_LISTS)
+    emu.run(80)
+    if emu.vram_state_offset is None:
+        g = ART_LISTS + u16(d, ART_LISTS + 2 * level)
+        e = g + u16(d, g + 4 * rnd + 2)
+        cmd, ptr = u32(d, e), u32(d, e + 4)
+        emu.calibrate_vram(nemesis_decompress(d, ptr)[0], (cmd >> 16 & 0x3FFF) | (cmd & 3) << 14)
     r, v = emu.ram(), emu.vram()
-    animated = set()
+    pal = [u16(r, 0xF780 + 2 * i) for i in range(64)]
+    tiles, colours = set(), set()
     for _ in range(16):
         emu.run(4)
-        v2 = emu.vram()
-        animated |= {t for t in range(0x800) if v2[32 * t:32 * t + 32] != v[32 * t:32 * t + 32]}
-    assert len(animated) < 64
-    cram = [u16(r, 0xF780 + 2 * i) for i in range(64)]
-    a = analyse.Analyser(d, *analyse.load_symbols(ROOT / "analysis" / "symbols.toml")).run()
-    ram, vram, cr, _ = build_state(d, a, 0, 0)
-    for t in animated:
+        v2, r2 = emu.vram(), emu.ram()
+        tiles |= {t for t in range(0x800) if v2[32 * t:32 * t + 32] != v[32 * t:32 * t + 32]}
+        colours |= {i for i in range(64) if u16(r2, 0xF780 + 2 * i) != pal[i]}
+    ram, vram, cr, _ = build_state(d, analysis, level, rnd)
+    rom_ram, _, _, _ = build_state(d, analysis, level, rnd, execute=False)
+    hdr = round_header(d, level, rnd) + 14
+    mptr, mrows, mw = u32(d, hdr + 8) & 0xFFFF, u16(d, hdr + 12), u16(d, hdr + 14)
+    def rd(addr, n):
+        addr &= 0xFFFFFF
+        return ram[addr & 0xFFFF:(addr & 0xFFFF) + n] if addr >= 0xFF0000 else d[addr:addr + n]
+    slot_cells = {}             # map offset -> values the slot can put there
+    for i in range(32):
+        s = 0x9400 + 0x20 * i
+        if not ram[s]:
+            continue
+        if ram[s] & 1:
+            x, y, w, h = (u16(ram, s + o) for o in (0x18, 0x1A, 0x1C, 0x1E))
+            src = int.from_bytes(rd(u32(ram, s + 0xC) + 4 * u16(ram, s + 0x10), 4), "big")
+            ks = set(rd(u32(ram, s + 8), ram[s + 0x13] + 1))
+            for j in range(h):
+                for k in range(w):
+                    slot_cells[mptr + (y + j) * mw + x + k] = \
+                        {rd(src + f * w * h + j * w + k, 1)[0] for f in ks}
+        else:
+            base, n = u16(ram, s + 0x14), u16(ram, s + 6)
+            tiles |= set(range(base // 32, (base + 128 * n) // 32))
+    assert len(tiles) < 160 and len(colours) <= 6
+    for c, values in slot_cells.items():
+        assert ram[c] in values and r[c] in values | {rom_ram[c]}, (level, rnd, hex(c))
+        ram[c] = r[c]
+    diff = [hex(mptr + i) for i in range(mrows * mw) if mptr + i not in slot_cells and r[mptr + i] != ram[mptr + i]]
+    assert not diff, (level, rnd, diff[:8])
+    assert sorted(cr[i] for i in colours) == sorted(pal[i] for i in colours)
+    assert [cr[i] for i in range(64) if i not in colours] == [pal[i] for i in range(64) if i not in colours]
+    for i in colours:
+        cr[i] = pal[i]
+    for t in tiles:
         vram[32 * t:32 * t + 32] = v[32 * t:32 * t + 32]
-    assert cr == cram
-    assert render_plane(d, ram, vram, cr, 0, 0, "a") == render_plane(d, r, v, cram, 0, 0, "a")
+    for plane in "ab":
+        assert render_plane(d, ram, vram, cr, level, rnd, plane) == \
+            render_plane(d, r, v, pal, level, rnd, plane), (level, rnd, plane)
+    return len(tiles), len(colours), len(slot_cells)
+
+
+def test_round_render_matches_emulator(emu, rom):
+    """Both planes of forest 0-0 and of the three attract-demo rounds (0-2,
+    1-1, 4-2), rendered from the ROM alone (render_round.py: level-start
+    loads replayed, round setup executed), are pixel-identical to the
+    game's, apart from run-time animation (see _compare_round)."""
+    import analyse
+    d = rom.data
+    a = analyse.Analyser(d, *analyse.load_symbols(ROOT / "analysis" / "symbols.toml")).run()
+    _reach_gameplay(emu)
+    _compare_round(emu, d, a, 0, 0)
+    emu.load_state(emu.boot_state)
+    seen = set()
+    for _ in range(30000):
+        emu.run(1)
+        if not (emu.u16(0xF300) == 0x0E and emu.u16(PLAYER) == 1):
+            continue
+        lr = (emu.u16(0xFF44), emu.u16(0xFF46))
+        if lr not in seen:
+            seen.add(lr)
+            _compare_round(emu, d, a, *lr)
+            if len(seen) == 3:
+                break
+    assert seen == {(0, 2), (1, 1), (4, 2)}
 
 
 def _start_stage(h, stage):

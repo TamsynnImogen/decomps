@@ -51,24 +51,55 @@ definitions, block maps), `LoadIndexedArt` (background tiles),
 data afterwards (priority bits over definitions at `$00DEF6`, map bytes at
 `$00DEB2`, `$FF5000` bytes at `$00DD20`).
 
-## Rendering from the ROM — confirmed (forest), strong (others)
+## Rendering from the ROM — confirmed (forest 0-0 and demo rounds 0-2, 1-1, 4-2)
 
 `tools/assets/render_round.py LEVEL ROUND [--plane a|b]` (or `--all`)
-replays the loads above statically (without the patches) and renders a
-whole plane: block map → 16×16 block definitions (`$FF0000` plane A,
-`$FF0800` plane B; four VDP name-table words each) → 8×8 tiles → palette.
-Plane fields come from the round header: map pointer at +22/+38, rows at
-+26/+42, width at +28/+44.
+renders a whole plane: block map → 16×16 block definitions (`$FF0000`
+plane A, `$FF0800` plane B; four VDP name-table words each) → 8×8 tiles →
+palette. Plane fields come from the round header: map pointer at +22/+38,
+rows at +26/+42, width at +28/+44.
 
-* Forest 0/0 plane A: **pixel-identical** to the same renderer fed the
-  emulator's RAM, VRAM and palette buffer, apart from animated tiles
-  (the flower sprouts at VRAM `$2DA0`); the whole 64-colour palette
-  matches (integration test).
-* Attract demos compared the same way: 0/2 plane A identical; 1/1 plane B
-  identical; the remaining differences (1–2% of pixels in 1/1 A and 4/2)
-  are animated tiles (VRAM `$4DA0`–`$5680` changes every few frames) and
-  block definitions patched by setup code. The clock tower (4/2) palette
-  still differs from ours in lines 1–2: not yet explained.
+How the state is built (`build_state`):
+
+1. The level-start loads (common and stage art, ArtList, base and stage
+   palettes) are replayed statically.
+2. The round's setup routine, `LoadRoundHeader`, one tick of the animation
+   slots (`$00F0C0`) and the DMA queue flush (`$00F1F0`) are **executed**
+   on the Unicorn 68000 (`routine_runner.py`) with a minimal VDP model
+   (ports, auto-increment, 68k→VRAM DMA, fill, copy; registers seeded from
+   the boot table `$00ACC6`). This picks up every patch the setup code
+   makes, which the older static replay (`execute=False`) missed.
+3. Map slots are drawn regardless of the camera (see below).
+
+`test_round_render_matches_emulator` compares both planes of forest 0-0
+and the three attract-demo rounds with the game's own RAM, VRAM and
+palette 80 frames in: **pixel-identical**. Only run-time animation is
+taken from the emulator: tiles in the animation slots or that change
+within 64 frames, the palette-cycled entries (ours must be a rotation of
+the game's) and map-slot cells (both values must be frames of that slot).
+Every other map byte and palette entry must match exactly.
+
+The clock-tower palette difference reported earlier came from comparing
+during the ~70-frame fade-in, not from the data; it is gone.
+
+## Run-time animation — confirmed
+
+* **Animation slots** (`AnimSlots`, `$FFFF9400`, 32 × 32 bytes), set up
+  by `SetupAnimSlots` (`$00F472`) from per-round records and run every
+  frame by `AnimSlotTick` (`$00F0C0`). Each slot has a frame list, a
+  delay and a frame table. Tile slots (flag bit 0 clear) queue a DMA of
+  the current frame's tiles to consecutive VRAM from `$FFFF9806`. Map
+  slots (bit 0 set) write w×h block ids into the level map and the plane
+  (`$00F224`), but only while their area is on screen (`$00F32E`: within
+  20 blocks of `CameraX`/16 and 14 blocks of the V-scroll). Until then the
+  map in RAM holds the ROM's value (often 0). Examples: the forest flower
+  sprouts (tile slot, VRAM `$2DA0`); the dark red blocks in toy level
+  1-1 (map slots, blocks `$9F`–`$A6`).
+* **Palette cycling:** `$00DAD2` rotates entries 54–56 every 16 frames;
+  `$00DAFE` rotates entries 42–44 every `$FFFF9873`+1 frames (the clock
+  tower).
+* The DMA queue (`$FFFF982E`, terminated by `$FFFFFFFF`) is sent by
+  `$00F1F0` in VBlank.
 
 ## Round header — strong (layout), tentative (some fields)
 
@@ -146,7 +177,5 @@ real games at stages 2 and 21, drops the player onto blocks of types 6, 2,
 
 * Types 15–17 and 7: find who uses them (objects may write map blocks).
 * Wading out of water, splash and type 10–12 differences.
-* Replay the setup routines' data patches (or run them in Unicorn) so
-  every round renders exactly; the animated-tile scripts (`$00F472`,
-  `$FFFF9806`).
-* Explain the clock-tower palette difference (palette cycling?).
+* Only four rounds are compared with the game; others are rendered by the
+  same path but not checked (strong).

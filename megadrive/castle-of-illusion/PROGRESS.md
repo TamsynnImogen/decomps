@@ -99,7 +99,9 @@ V-scroll raster effect, RNG.
   alone. Forest 0/0 plane A is pixel-identical to the emulator (animated
   tiles aside) with an exactly matching palette (integration test); the
   three demo rounds differ only by animated tiles and setup-code patches,
-  plus an unexplained clock-tower palette difference.
+  plus an unexplained clock-tower palette difference. (Superseded below:
+  setup now executed, all four rounds exact; the palette "difference"
+  was the fade-in.)
 * Host: `calibrate_vram()`/`vram()` read VRAM out of the save state.
 
 ### Collision types and health (M3) — 2026-12-06
@@ -117,6 +119,16 @@ V-scroll raster effect, RNG.
   `tools/assets/spawns.py` for all 29 rounds. Confirmed in the emulator,
   including an original data bug (an extra off-map object on Hard in the
   first round). docs/objects.md.
+
+### Exact round rendering (M4) — 2026-12-06
+* render_round.py now executes each round's setup routine (plus the round
+  header load, one animation tick and the DMA flush) on Unicorn with a
+  minimal VDP added to routine_runner.py. Forest 0-0 and the demo rounds
+  0-2, 1-1 and 4-2 are pixel-identical to the game, both planes, except
+  run-time animation (integration test).
+* Decoded: animation slots ($00F472/$00F0C0: tile slots and map slots,
+  on-screen gating), palette cycling ($00DAD2, $00DAFE), DMA queue.
+* The clock-tower palette mismatch was a fade-in artefact; withdrawn.
 
 ### Sprites (M4) — 2026-12-06
 * Mapping/animation format decoded from `BuildObjectSprites` ($001AB6);
@@ -184,6 +196,7 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 | Collision types 1, 2, 5, 6, 9, 13, 14; POWER/TRIES/invincibility | teleport experiments in real games; integration test |
 | Object placement format; forest 0/0 start-list off-by-one on Hard | emulator RAM and spawned objects vs parser; integration test |
 | Sprite mapping/animation format | predicted pieces vs SpriteTableBuffer, 300 frames; integration test |
+| Round rendering, animation slots, palette cycling | both planes of 4 rounds vs the game's RAM/VRAM/palette; integration test |
 
 ## Unverified / inferred (needs dynamic evidence)
 

@@ -1284,3 +1284,53 @@ name = "EnemyGfxTable"
 kind = "data"
 confidence = "confirmed"
 note = "Per level a word offset to (count, offset) per round -> 6-byte entries type, tile base, points. Forest values match the objects' RAM."
+
+# ---------------------------------------------------------------- run-time animation
+[[symbol]]
+addr = 0x00F472
+name = "SetupAnimSlots"
+kind = "code"
+confidence = "confirmed"
+note = "a1 = records, d7 = count-1: fill AnimSlots; tile slots get consecutive VRAM from $FFFF9806. Timer starts at 1 so the first tick shows a frame."
+
+[[symbol]]
+addr = 0x00F0C0
+name = "AnimSlotTick"
+kind = "code"
+confidence = "confirmed"
+note = "Per frame: count down each slot; tile slots queue a DMA of the frame's tiles, map slots write blocks (only on screen, $00F32E). Executed by render_round.py; matches the game (integration test)."
+
+[[symbol]]
+addr = 0x00F1F0
+name = "FlushDmaQueue"
+kind = "code"
+confidence = "confirmed"
+note = "Send the queued VDP DMA commands at $FFFF982E (7 words each, $FFFFFFFF ends)."
+
+[[symbol]]
+addr = 0x00F32E
+name = "AnimSlotOnScreen"
+kind = "code"
+confidence = "confirmed"
+note = "Carry set when a map slot is within 20 blocks of CameraX/16 and 14 of the plane A V-scroll; otherwise clears its VRAM address."
+
+[[symbol]]
+addr = 0x00DAD2
+name = "CyclePalette54"
+kind = "code"
+confidence = "confirmed"
+note = "Rotate palette entries 54-56 ($FFF7EC) every 16 frames."
+
+[[symbol]]
+addr = 0x00DAFE
+name = "CyclePalette42"
+kind = "code"
+confidence = "confirmed"
+note = "Rotate palette entries 42-44 ($FFF7D4) every $FFFF9873+1 frames; seen cycling in the clock tower (4-2)."
+
+[[symbol]]
+addr = 0xFFFF9400
+name = "AnimSlots"
+kind = "ram"
+confidence = "confirmed"
+note = "32 slots x 32 bytes: +0 flags (bit 0 map slot, bit 1 timed), +4 timer, +5 delay, +8 frame list, +$C frame table, +$10 index, +$12 frame, +$13 last, +$14 VRAM (tile slots), +$18/+$1A x/y blocks (map slots), +$1C/+$1E w/h."

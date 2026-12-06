@@ -25,6 +25,7 @@ import unicorn as uc
 from unicorn import m68k_const as m
 
 RAM_SIZE = 0x10000
+BOOT_VDP_REGS = 0x00ACC6
 RETURN_SENTINEL = 0x000100   # inside the ROM header: never executed
 STACK_TOP = 0xFFFFFE00
 
@@ -50,8 +51,89 @@ class RunResult:
     io: list = field(default_factory=list)
 
 
+class MiniVdp:
+    """Just enough of the VDP to capture what a routine writes to VRAM,
+    CRAM and VSRAM through the ports: register writes, address commands,
+    auto-increment, 68k->VDP DMA, VRAM fill and VRAM copy. No timing, no
+    display, no interrupts; the status register reads $3600 (FIFO
+    empty, no DMA busy, not in VBlank). Writes outside these cases are counted in `unhandled`."""
+
+    def __init__(self, runner):
+        self.r = runner
+        # registers as LoadVDPRegisterTable leaves them at boot ($00ACC6,
+        # 19 bytes): auto-increment 2, DMA enabled. Routines rely on them.
+        self.reg = list(runner.rom[BOOT_VDP_REGS:BOOT_VDP_REGS + 19]) + [0] * 5
+        self.vram = bytearray(0x10000)
+        self.cram = [0] * 64
+        self.vsram = [0] * 40
+        self.code = 0
+        self.addr = 0
+        self.pending = None
+        self.fill_pending = False
+        self.unhandled = 0
+
+    def _read_src(self, a):
+        a &= 0xFFFFFF
+        if a >= 0xE00000:
+            return self.r.read_u16(0xFF0000 | a & 0xFFFF)
+        return int.from_bytes(self.r.rom[a:a + 2], "big") if a + 2 <= len(self.r.rom) else 0
+
+    def _store(self, value):
+        t = self.code & 0xF
+        if t == 1:
+            a = self.addr & 0xFFFE
+            hi, lo = value >> 8 & 0xFF, value & 0xFF
+            if self.addr & 1:          # odd address: bytes swapped
+                hi, lo = lo, hi
+            self.vram[a], self.vram[a + 1] = hi, lo
+        elif t == 3:
+            self.cram[(self.addr >> 1) & 63] = value & 0xEEE
+        elif t == 5:
+            if (self.addr >> 1) < 40:
+                self.vsram[self.addr >> 1] = value & 0x7FF
+        else:
+            self.unhandled += 1
+        self.addr = (self.addr + self.reg[15]) & 0xFFFF
+
+    def ctrl(self, value):
+        if self.pending is None and value & 0xE000 == 0x8000:
+            self.reg[value >> 8 & 0x1F] = value & 0xFF
+            return
+        if self.pending is None:
+            self.pending = value
+            return
+        hi, self.pending = self.pending, None
+        self.code = (hi >> 14 & 3) | (value >> 2 & 0x3C)
+        self.addr = (hi & 0x3FFF) | (value & 3) << 14
+        if self.code & 0x20 and self.reg[1] & 0x10:
+            mode = self.reg[23] >> 6
+            length = (self.reg[19] | self.reg[20] << 8) or 0x10000
+            if mode < 2:
+                src = (self.reg[21] | self.reg[22] << 8 | (self.reg[23] & 0x7F) << 16) << 1
+                for i in range(length):
+                    self._store(self._read_src(src + 2 * i))
+            elif mode == 2:
+                self.fill_pending = length
+            else:
+                src = self.reg[21] | self.reg[22] << 8
+                for i in range(length):
+                    self.vram[self.addr] = self.vram[(src + i) & 0xFFFF]
+                    self.addr = (self.addr + self.reg[15]) & 0xFFFF
+
+    def data(self, value):
+        self.pending = None
+        if self.fill_pending:
+            n, self.fill_pending = self.fill_pending, False
+            self._store(value)
+            for _ in range(n - 1):        # approximate: fill byte = high byte
+                self.vram[self.addr] = value >> 8 & 0xFF
+                self.addr = (self.addr + self.reg[15]) & 0xFFFF
+            return
+        self._store(value)
+
+
 class RoutineRunner:
-    def __init__(self, rom: bytes):
+    def __init__(self, rom: bytes, vdp: bool = False):
         self.rom = rom
         self.mu = uc.Uc(uc.UC_ARCH_M68K, uc.UC_MODE_BIG_ENDIAN)
         self.mu.ctl_set_cpu_model(m.UC_CPU_M68K_M68000)
@@ -69,11 +151,20 @@ class RoutineRunner:
             self.mu.hook_add(uc.UC_HOOK_MEM_WRITE | uc.UC_HOOK_MEM_READ,
                              self._on_io, begin=start, end=end)
         self.mu.hook_add(uc.UC_HOOK_CODE, self._on_code)
+        self.vdp = MiniVdp(self) if vdp else None
 
     def _on_io(self, mu, access, addr, size, value, _):
         pc = mu.reg_read(m.UC_M68K_REG_PC)
         kind = "w" if access == uc.UC_MEM_WRITE else "r"
         self.io.append(IoAccess(kind, addr, size, value, pc))
+        if self.vdp is not None and 0xC00000 <= addr < 0xC00008:
+            if kind == "w":
+                words = [value & 0xFFFF] if size == 2 else [value >> 16 & 0xFFFF, value & 0xFFFF]
+                for w in words:
+                    (self.vdp.ctrl if addr & 4 else self.vdp.data)(w)
+            else:
+                # status register (both port addresses mirror it here)
+                mu.mem_write(0xC00004, b"\x36\x00")
 
     def _on_code(self, mu, addr, size, _):
         self.count += 1
