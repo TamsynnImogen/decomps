@@ -3892,3 +3892,94 @@ count = 8
 fields = ["u8", "u8"]
 confidence = "tentative"
 note = "Pairs indexed by d1 ($000F08): flags (+2), state (+3). Count 8 from the extent."
+
+[[data_table]]
+addr = 0x013E5C
+count = 8
+fields = ["u16", "u16"]
+confidence = "tentative"
+note = "Colour pairs indexed by (+$2A >> 1) * 4 ($013E8A), copied to $FFF7B0 and $FFF830 (moveq #1: two colours). Count 8 from the extent."
+
+[[data_table]]
+addr = 0x00A5E4
+count = 4
+fields = ["u16", "u16"]
+confidence = "strong"
+note = "sub_00A5C0 (find a free object slot): per class d0, the first slot (RAM low word, movea.w -> $FFxxxx) and the slot count - 1 ($D000/15, $D400/31, $DD80/9, $D540/26)."
+
+[[data_table]]
+addr = 0x00D6E4
+count = 4
+fields = ["u16"]
+confidence = "strong"
+note = "2x2 plane-map words (all 0) drawn by sub_00F2B4 with d1 = d2 = 1 ($00D6C8): clears a 2x2 cell area."
+
+[[data_table]]
+addr = 0x00D5CC
+count = 3
+fields = ["u16"]
+confidence = "strong"
+note = "Colours cycled into $FFF7F8, index $FFFF9878 = 2, 1, 0 ($00D5A8)."
+
+[[data_table]]
+addr = 0x00172C
+count = 3
+fields = ["u8", "u8"]
+confidence = "strong"
+note = "Music-zone object $94 by parameter +$29: music id (+$22) and state (+3) ($00171C/$001722)."
+
+[[data_table]]
+addr = 0x0008C2
+count = 6
+fields = ["u8", "u8"]
+confidence = "tentative"
+note = "(state, animation) pairs indexed by d0 ($0008B4/$0008BA). Count 6 from the extent."
+
+[[data_table]]
+addr = 0x001480
+count = 5
+fields = ["u8", "u8"]
+confidence = "tentative"
+note = "(state, animation) pairs by parameter +$29 ($001472/$001478). Count 5 from the extent."
+
+[[data_table]]
+addr = 0x000BC6
+count = 10
+fields = ["u8"]
+confidence = "tentative"
+note = "Animation ids indexed by d0 ($000BBA). Count 10 from the extent."
+
+[[data_table]]
+addr = 0x0010D6
+count = 5
+fields = ["u16"]
+confidence = "tentative"
+note = "By parameter +$29 ($0010AC): value stored in +$36 and, * 16, in +$32. Count 5 from the extent."
+
+[[data_table]]
+addr = 0x0138B4
+count = 6
+fields = ["u16"]
+confidence = "tentative"
+note = "Offsets indexed by the animation frame +$0B ($01388C). Count 6 from the extent."
+
+[[data_table]]
+addr = 0x07BD52
+count = 7
+fields = ["u16"]
+confidence = "tentative"
+note = "Speeds $1800 ... $E800 indexed by +$0B ($07BD44; ext, asl 2 -> +$18). Count 7 from the extent."
+
+[[data_table]]
+addr = 0x07C1B0
+count = 8
+fields = ["u16"]
+confidence = "tentative"
+note = "Plane-map words written by sub_07C162/sub_07C19E. Count 8 from the extent."
+
+[[data_table]]
+addr = 0x00994E
+count = 3
+fields = ["u16"]
+confidence = "strong"
+note = "DemoStages: Stage for each of the 3 attract demos (DemoIndex * 2, $009918)."

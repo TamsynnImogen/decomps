@@ -33,6 +33,7 @@ inventory (tools/assets/inventory.py), each with its evidence:
   player_art_unref?  tile art in that span no table entry reaches
   sprite_map_unref  frame mappings no animation reaches (exact chain)
   pad?         1-4 byte alignment gaps beside sprite data
+  pad          single bytes at odd addresses before classified data
   enigma_unref   Enigma blocks no pointer reaches (decode fits the gap)
   plane_map_unref?, ptr_table_unref   see the notes in classify()
   code_unref   gaps that decode as 68000 code ending exactly at the gap
@@ -392,6 +393,11 @@ def classify(rom: bytes):
             last, p = ins, ins.end
         if ok and p == hi and last.flow in ("return", "jump"):
             mark(lo, hi, "code_unref")
+    # A single byte at an odd address before something already classified
+    # is alignment padding (the next object starts at an even address).
+    for lo, hi in gaps(cls):
+        if hi - lo == 1 and lo & 1 and hi < len(rom) and cls[hi] is not None:
+            mark(lo, hi, "pad")
     # Last: what is left but starts at a label that code or a table
     # references is "referenced data, format not decoded" (extent runs to
     # the next classified byte, so it is a bound, not a measured size).

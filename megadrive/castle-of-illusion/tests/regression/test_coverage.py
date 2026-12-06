@@ -13,9 +13,7 @@ def test_no_hidden_pointers(rom):
     import coverage
     a, cls, _ = coverage.classify(rom.data)
     assert coverage.pointer_like(rom.data, a, cls) == [
-        (0x0010D6, 0x000A00),   # word list 0, $0A00, $1200, ...
         (0x06DC1E, 0x070000),   # words 7, 0 of the records at $06DC18
-        (0x07BD58, 0x00F800),   # velocities $1800 ... $E800 at $07BD52
     ]
     undecoded = sum(1 for c in cls if c in (None, "ref_data?"))
-    assert undecoded <= 400
+    assert undecoded <= 150
