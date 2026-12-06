@@ -411,7 +411,7 @@ addr = 0x00FC50
 name = "GameState10_RasterScene"
 kind = "code"
 confidence = "tentative"
-note = "GameStateTable[8] (GameState=$10). First call loads a3=$FF9812, a4=VDP ctrl, a5=VDP data for HBlankHandler and builds per-line VSRAM tables at $FF9000/$FF9180. The visible scene is not yet identified."
+note = "GameStateTable[8] (GameState=$10). First call loads a3=$FF9812, a4=VDP ctrl, a5=VDP data for HBlankHandler and builds per-line VSRAM tables at $FF9000/$FF9180. Observed: the 56-frame room flip of level 1 round 2 (stage 7), entered when the player touches object type 8 (ObjInputSwapToggle sets $FFF442; $00D6FA); afterwards the room is drawn upside down and InputSwapFlags bit 0 is set."
 
 [[symbol]]
 addr = 0xFFFF9810
@@ -701,7 +701,7 @@ addr = 0x00076A
 name = "ObjInputSwapToggle"
 kind = "code"
 confidence = "strong"
-note = "Object type 8 handler: on player contact (sub_009264) plays sound $C2 and toggles InputSwapFlags bit 0 (state 1) or bit 1 (state >= 2). Which level uses it not yet observed."
+note = "Object type 8 handler: on player contact (sub_009264) plays sound $C2, toggles InputSwapFlags bit 0 (state 1) or bit 1 (state >= 2) and sets $FFF442, which starts the room flip (GameState $10). Placed only in stage 7 (level 1 round 2); observed at (688,176) and (2864,176)."
 
 [[symbol]]
 addr = 0xFFFFFF0D

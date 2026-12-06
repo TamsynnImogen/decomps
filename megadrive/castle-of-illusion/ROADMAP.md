@@ -8,13 +8,13 @@ Repository, toolchain, ROM validation, documentation, verification tooling.
 ## M1 — Hardware and boot analysis ✅
 Vectors, reset, hardware init, VBlank, HBlank, main loop. Cold boot and
 frame-sync cadence confirmed in the emulator; the H-int raster scene
-(state `$10`) not yet reached in a run.
+(state `$10`) is the room flip of level 1 round 2, reached in a run.
 
 ## M2 — Core systems 🔶
 | Item | State | Depends on |
 |---|---|---|
 | Object management | 🔶 structure known; type 1 = player, others unnamed | — |
-| Game states | 🔶 12 of 24 identified on screen | traces |
+| Game states | ✅ all 24 identified on screen (docs/hardware/boot-and-interrupts.md) | — |
 | Timing | ✅ frame sync, lag frames | — |
 | Memory structures | 🔶 RAM map started | — |
 | Input | ✅ pad read, player mapping, options (docs/input.md) | — |

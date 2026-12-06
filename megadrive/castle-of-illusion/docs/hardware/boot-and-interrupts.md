@@ -86,6 +86,11 @@ from that core):
 | `$0C` → `$0E` | 4387–6166 | demo gameplay (a castle stage); also real play |
 | `$28` → `$2A` | | opening castle scene with story text, after Start on the options screen |
 | `$20` → `$22` | | level loading |
+| `$10` | 56 frames | room flip in level 1 round 2 (stage 7): touching object type 8 (`ObjInputSwapToggle`, `$00076A`) sets `$FFF442` and `InputSwapFlags` bit 0; `$00D6FA` then sets `$10`, the H-interrupt raster scene; afterwards the room is upside down and Up/Down are swapped (screenshots) |
+| `$14` → `$16` | ~12,100 frames | ending (scene script 1), after `$2E`; then boot |
+| `$18` → `$1A` | | game over: "GAME OVER / You must be brave and smart to save Minnie. Try again." (`CheckGameOver` `$009834`); then boot |
+| `$24` → `$26` | | level complete: "LEVEL n COMPLETED", hi-score, score, clear/technical/secret bonus tally (`CheckLevelComplete` `$00981C`); then `$20` |
+| `$2C` → `$2E` | | witch defeated: set at `$010ECA` by the final-room code after the stage-27 boss; then `$14` |
 
 Transitions observed (`tests/integration/test_emulator_frames.py` covers
 the no-input cycle):
@@ -98,8 +103,10 @@ the no-input cycle):
 * Start on the title: `$08` → `$0A` options;
 * Start on the options: `$28` → `$2A` opening scene → `$20 $22` → `$0C $0E`.
 
-`$10` (the raster scene), `$14`–`$1A`, `$24`, `$26`, `$2C`, `$2E` were not
-reached yet.
+All 24 states have now been reached and identified (`$10`, `$14`-`$1A`,
+`$24`-`$2E` with tools/build/shift_test.py's `--chain`, `--ending`,
+`--gameover`, `--clear` scenarios and a stage-7 teleport onto object 8,
+2026-12-06).
 
 ## Frame synchronisation — confirmed
 
