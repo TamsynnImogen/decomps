@@ -401,3 +401,39 @@ def test_object_placement(emu, rom):
     _start_game(emu, 1)
     extra = [o for o in _live_objects(emu.ram()) if o["type"] == 4]
     assert [(o["x"], o["y"]) for o in extra] == [(0xB009 - 0x10000, 2)]
+
+
+def test_sprite_mappings_match_sprite_table(emu, rom):
+    """For 300 frames of forest play, every sprite piece predicted from an
+    object's RAM fields (+$04 tile base, +$06 animation table, +$0A/+$0B
+    animation and frame, position minus camera) with assets/sprites.py is
+    present in the game's SpriteTableBuffer ($FFF500)."""
+    from assets.sprites import frame_mapping, sprite_entries, round_enemies
+    d = rom.data
+    _start_game(emu, 0)
+    u16 = lambda b, a: int.from_bytes(b[a:a + 2], "big")
+    total = found = 0
+    for f in range(300):
+        emu.write(0xF322, (3).to_bytes(2, "big"))
+        emu.run(1, {"RIGHT"} | ({"C"} if f % 40 < 12 else set()))
+        r = emu.ram()
+        sat = {(u16(r, e), r[e + 2], u16(r, e + 4), u16(r, e + 6))
+               for e in range(0xF500, 0xF780, 8)}
+        camx, camy = _s32(r[0xFA84:0xFA86]), _s32(r[0xFA80:0xFA82])
+        for p in [0xD000 + 0x40 * i for i in range(48)] + [PLAYER]:
+            if not u16(r, p) or r[p + 2] & 0x05:
+                continue
+            tab = int.from_bytes(r[p + 6:p + 10], "big") & 0xFFFFFF
+            mir, _, pcs = frame_mapping(d, tab, r[p + 0xA], r[p + 0xB])
+            x, y = _s32(r[p + 0x10:p + 0x12]), _s32(r[p + 0x14:p + 0x16])
+            if not r[p + 2] & 8:
+                x, y = x + 0x80 - camx, y + 0x80 - camy
+            if not (0 <= x < 0x280 and 0 <= y < 0x280):
+                continue
+            for e in sprite_entries(pcs, mir, u16(r, p + 4), x, y):
+                total += 1
+                found += e in sat
+    assert total > 100 and found == total
+    # the per-round enemy table gives the tile bases the objects carry
+    assert {t: v[0] for t, v in round_enemies(d, 0, 0).items() if t in (0x3C, 0x3D, 0x50)} == \
+        {0x3C: 0x23DB, 0x3D: 0x240B, 0x50: 0x03C0}

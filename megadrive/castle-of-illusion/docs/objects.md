@@ -141,6 +141,30 @@ approached as in play:
 | `$CA` | level 4 boss | 4-3 (26) |
 | `$E1` | final boss (hooded witch) | 5-0 (27) |
 
+Drawn from the ROM alone (`sprites.py`, docs/sprites.md; strong — the
+drawing method is verified, the choice of frame is heuristic):
+
+| Type | Object | Rounds |
+|---|---|---|
+| `$34` | clown on a unicycle | 1-2 |
+| `$37` | jack-in-the-box | 1-0 |
+| `$3B` | flying creature | 1-0 |
+| `$3F` | bat | 0-1, 2-0, 2-1, 4-0, 4-2 |
+| `$41` | letter "A" | 3-0 |
+| `$42` | walking block | 3-5 |
+| `$43` | fish | 3-5, 3-8 |
+| `$44` | fish skeleton | 2-0 |
+| `$46` | signpost | 0-1 |
+| `$48` | orb | 4-0 |
+| `$4C` | large ball | 4-0 |
+| `$51` | spider | 0-3 |
+| `$53` | leaf | 0-3 |
+| `$54` | big apple (tentative: frame choice) | 0-0 |
+| `$55` | ghost | 0-1 |
+| `$58` | flying book | 3-0 |
+| `$65` | block | 4-0 |
+| `$6A` | screw / piston | 4-2 |
+
 Captured but not identifiable from a 64×64 crop (the object was off the
 crop, hidden, or ambiguous): `$07 $0A $0D $10 $3F $41 $42 $43 $46 $4D $4E
 $4F $54 $56 $58 $8E $93 $94 $96 $97 $BF $C2 $CB $D2`; `$0C` with

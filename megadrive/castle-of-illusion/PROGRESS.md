@@ -118,6 +118,14 @@ V-scroll raster effect, RNG.
   including an original data bug (an extra off-map object on Hard in the
   first round). docs/objects.md.
 
+### Sprites (M4) — 2026-12-06
+* Mapping/animation format decoded from `BuildObjectSprites` ($001AB6);
+  verified by predicting every sprite piece of every on-screen object for
+  300 frames and finding each in the game's sprite table (integration
+  test). Per-round enemy graphics table ($0589FC: tile base, points).
+* `tools/assets/sprites.py`: draws a round's enemies from the ROM alone;
+  ~20 more object types identified that way. docs/sprites.md.
+
 ### Disassembly coverage — 2026-12-06
 * Resolved the last 6 unresolved indirect sites (new `byte_rel` table
   format; `DispatchByState` helper); the report now classifies every
@@ -175,6 +183,7 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 | Demo stages 2, 6, 25 = rounds 0/2, 1/1, 4/2 | `DemoStages` vs emulator `CurrentLevel/Round` |
 | Collision types 1, 2, 5, 6, 9, 13, 14; POWER/TRIES/invincibility | teleport experiments in real games; integration test |
 | Object placement format; forest 0/0 start-list off-by-one on Hard | emulator RAM and spawned objects vs parser; integration test |
+| Sprite mapping/animation format | predicted pieces vs SpriteTableBuffer, 300 frames; integration test |
 
 ## Unverified / inferred (needs dynamic evidence)
 
@@ -206,7 +215,7 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 
 ## Test results (2026-12-06)
 
-* `make test`: **61 passed** (Python: unit, ROM identity, matching build,
+* `make test`: **62 passed** (Python: unit, ROM identity, matching build,
   capstone cross-check, routine execution, emulator integration).
 * `make native-test`: **35 passed** (engine 15, gameplay 5, modding 14,
   example-mod integration 1).
