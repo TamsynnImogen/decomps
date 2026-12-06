@@ -4417,3 +4417,10 @@ name = "Boss2Field26"
 kind = "ram"
 confidence = "strong"
 note = "slot 17 ($FFD440)+$26, byte/word at +$26: per-boss use (timers/counters), meaning differs between bosses. In the boss stages 4, 8, 12, 22, 26 and 27 slot 16 holds the boss and slot 17 its second object (emulator: types $D9/$DA, $D2/$D3, $DB/$DE, $CB/$CC, $CA/$C9, $E1/$E4); the code that addresses it absolutely is boss code. In other stages the slot holds ordinary objects."
+
+[[symbol]]
+addr = 0x00A2FC
+name = "SetVdpSceneLayout"
+kind = "code"
+confidence = "strong"
+note = "VDP registers for the story scenes: reg 11 = $03 (per-line H-scroll), reg 5 = $5C (sprite table $B800), reg 13 = $2F (H-scroll $BC00), reg 16 = $03 (128x32 planes). Called from game states $04 (sub_009CAC, intro story), $14 (sub_00A0B8, ending) and $28 (sub_00A170, opening castle scene); these use VBlankMode 2/3, whose DMA targets match. Gameplay keeps the boot table (LoadVDPRegisterTable)."

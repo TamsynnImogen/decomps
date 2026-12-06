@@ -97,15 +97,47 @@ addresses (428 addresses; 1361 of 2346 references, 58%, named).
 
 Survives a warm reset: `$FFFB00–$FFFF3F` (not cleared on that path).
 
-## VRAM layout (from DMA destinations)
+## VRAM layout
+
+Two register sets (static reading of the register writes; the DMA targets
+in VBlankHandler agree with them):
+
+| Register | Gameplay / menus (`LoadVDPRegisterTable`, table `$00ACC6`) | Story scenes (`SetVdpSceneLayout`, `$00A2FC`) |
+|---|---|---|
+| 2 plane A | `$30` → `$C000` | unchanged |
+| 3 window | `$2C` → `$B000` | unchanged |
+| 4 plane B | `$07` → `$E000` | unchanged |
+| 5 sprites | `$54` → `$A800` | `$5C` → `$B800` |
+| 11 scroll mode | `$00` full-screen | `$03` per-line H-scroll |
+| 12 | `$81` 40-cell (320 px) | unchanged |
+| 13 H-scroll | `$2B` → `$AC00` | `$2F` → `$BC00` |
+| 16 plane size | `$11` 64×64 cells | `$03` 128×32 cells |
+
+The scene set is used by game states `$04` (intro story), `$14` (ending) and
+`$28` (opening castle scene); confidence **strong** (callers traced
+statically, layout not dumped from an emulator VDP). Two round setups switch
+gameplay to per-line H-scroll (reg 11 = `$03` at `$00E2C0` and `$00E84E`,
+the latter with VBlankMode 4, which DMAs `$300` bytes of per-line scroll to
+`$AC00`).
 
 | VRAM | Use | Confidence |
 |---|---|---|
+| `$0000–` | level/scene tiles (art lists, docs/levels.md) | strong |
 | `$0800` | 32 tiles streamed for the player (`LoadPlayerArt`) | strong |
-| `$A800` | sprite attribute table (VBlank modes 0,1,4,5) | confirmed |
-| `$AC00` | H-scroll table (full-screen values every frame; per-line in mode 4) | confirmed |
-| `$B800` | sprite attribute table (modes 2,3) | confirmed |
-| `$BC00` | H-scroll table (modes 2,3) | confirmed |
+| `$A800` | sprite attribute table (gameplay; VBlank modes 0,1,4,5) | confirmed |
+| `$AC00` | H-scroll table (gameplay) | confirmed |
+| `$B000` | window name table (register value; use not observed) | tentative |
+| `$B800` | sprite attribute table (scenes; modes 2,3) | confirmed |
+| `$BC00` | H-scroll table (scenes; modes 2,3) | confirmed |
+| `$C000` | plane A name table, 64×64 cells | confirmed (emulator, 1-1: all 1120 on-screen cells equal the block-definition words for the RAM map) |
+| `$E000` | plane B name table, 64×64 cells | confirmed (same check against plane B's map and the definitions at `$FF0800`) |
 
-The plane name-table addresses come from the VDP register table at
-`$00ACC6` and per-state setup; not yet tabulated.
+## DMA paths
+
+* Fixed per-frame transfers by `VBlankMode` (docs/hardware/boot-and-interrupts.md).
+* One-shot jobs: `VBlankDmaJob` (`$FFF40D`), values 1–8, dispatched once
+  by VBlankHandler through `tbl_00D1D8` and cleared.
+* A queue of transfers at `$FF982E`, terminated by `$FFFFFFFF`
+  (docs/levels.md), for tile animation.
+* Player art: `LoadPlayerArt` when `$FFF404` bit 0 is set.
+* `VdpCommandScratch` (`$FFF224`) holds the command long for each.

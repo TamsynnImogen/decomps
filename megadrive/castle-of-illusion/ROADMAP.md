@@ -18,7 +18,7 @@ frame-sync cadence confirmed in the emulator; the H-int raster scene
 | Timing | ✅ frame sync, lag frames | — |
 | Memory structures | 🔶 RAM map: 105 of 428 absolutely addressed locations named, 58% of references (tools/disassembler/ram_usage.py) | — |
 | Input | ✅ pad read, player mapping, options (docs/input.md) | — |
-| Graphics interface (DMA queue, VRAM layout) | 🔶 | — |
+| Graphics interface (DMA queue, VRAM layout) | ✅ both register sets, VRAM map (planes checked in the emulator), DMA paths (docs/memory-map.md) | — |
 | Audio interface (68k → Z80 mailbox) | ✅ commands, tables, timing (docs/sound.md) | — |
 
 ## M3 — Gameplay analysis 🔶
