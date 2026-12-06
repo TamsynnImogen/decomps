@@ -190,9 +190,20 @@ V-scroll raster effect, RNG.
 * The source now rebuilds a working game with code and data moved:
   `tools/build/shift_test.py` inserts padding, rebuilds, and compares
   video **and sound** of every frame with the original in the emulator.
-  Passing: attract + new game for 30,000 frames and every stage 0-26
-  (6,000 frames each), with padding at `$0004FA` and at `$079EE0`
-  (57 of 58 runs; stage 27 below). Method: docs/methodology.md.
+  Passing: attract + new game for 30,000 frames and every stage 0-27
+  (6,000 frames each), with padding at `$0004FA` and at `$079EE0`, plus
+  stage 27 with padding at 15 further addresses. Method:
+  docs/methodology.md.
+* Stage 27 (final room) failure resolved (2026-12-06): the test harness
+  wrote `InvincibilityTimer` every frame. While that timer is set, the
+  Mickey-and-Minnie object `$EB` (`sub_010F9E`) jumps to state 3 and
+  skips the setup that stores its animation pointer. It was then drawn
+  through pointer 0, which read bytes from low ROM, including code at
+  `$0080AC`, so the picture depended on code layout. This was not a
+  disassembly fault and not the game's own behaviour. The harness no
+  longer sets invincibility in level 5 (`shift_test.drive`). Found by
+  comparing RAM between the original and the padded build: every
+  difference before frame 851 was a pointer moved by the padding.
 * Found and declared as symbolic data: vectors; player art, indexed art,
   map blits, intro art, round headers (word pointers per level), player
   start positions, spawn lists, scene scripts, animation-slot records and
@@ -310,11 +321,6 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 
 ## Known issues / open problems
 
-* Shift test, forced stage 27 (level 5): with padding before `$0080B2` the
-  video differs from frame 862. The forced stage is visibly corrupt in the
-  original ROM too (it is normally reached differently), and the
-  dependency is on bytes at `$0080AC-$0080B1` being read at run time;
-  not resolved. All other stages and the attract sequence pass.
 * The sound banks' contents (`$070000-$0784AF`) are addressed by the Z80
   through raw window addresses: padding *inside* them breaks the music.
   The second bank (`$078000`, music voices) is selected by the mailbox
@@ -354,7 +360,7 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
   example-mod integration 1).
 * `make disasm`: IDENTICAL, 0 raw instructions, 0 analysis problems.
 * `pytest tests/integration`: **16 passed** (includes 3 shift tests).
-* Shift sweep (`shift_test.py`, video + sound): 57 of 58 runs identical.
+* Shift sweep (`shift_test.py`, video + sound): all runs identical (58 + 15 stage 27 runs at further addresses).
 
 ## Remaining tasks (next, in order)
 

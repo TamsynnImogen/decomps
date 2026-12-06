@@ -136,7 +136,13 @@ def drive(h, frame):
         return {"START"} if (frame // 8) % 2 else set()
     h.write(0xFFF322, (3).to_bytes(2, "big"))      # POWER
     h.write(0xFFF324, (3).to_bytes(2, "big"))      # tries
-    h.write(0xFFF446, bytes([0x5B]))               # invincibility
+    # Invincibility keeps the player alive, but not in level 5: the final
+    # room's Mickey-and-Minnie object ($EB, sub_010F9E) jumps to state 3
+    # while InvincibilityTimer is set, skips its state-0 setup and is
+    # drawn with animation pointer 0 (sprite data read from address 0
+    # onwards). That was the forced stage-27 "corruption".
+    if h.u16(0xFFFF44) != 5:                       # CurrentLevel
+        h.write(0xFFF446, bytes([0x5B]))
     i = frame
     keys = {"RIGHT"} if (i // 600) % 5 != 4 else {"LEFT"}
     if i % 90 < 20:
