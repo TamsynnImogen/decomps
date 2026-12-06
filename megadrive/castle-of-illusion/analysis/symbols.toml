@@ -1062,8 +1062,8 @@ note = "d0 = up to 4 packed 1-based indices (low byte first) into 8-byte entries
 addr = 0x00E4AE
 name = "LoadIndexedRamArt"
 kind = "code"
-confidence = "tentative"
-note = "d0 = index into 8-byte entries (Nemesis pointer, RAM destination) at $00E4C6+8i; destinations around $FF7020."
+confidence = "strong"
+note = "d0 = up to 4 packed index bytes, low byte first (ror.l #8, dbf d2 from 3; 0 skips), each selecting an 8-byte entry (Nemesis pointer, RAM destination) at $00E4C6+8i decoded by NemesisDecToRAM; destinations around $FF7020. Level 1 round 0 passes $0807 (entries 7 and 8)."
 
 [[symbol]]
 addr = 0x0095D2

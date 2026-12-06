@@ -1,6 +1,7 @@
 # Native engine architecture
 
-Status: design plus a first core crate. Nothing here renders yet.
+Status: foundation in place (engine, assets, modding, platform, frontend).
+The `coi` binary shows rounds rebuilt from the user's ROM; gameplay is M7.
 
 ## Principles
 
@@ -31,7 +32,7 @@ Status: design plus a first core crate. Nothing here renders yet.
 | `coi-render` | planned | renderer abstraction + classic/enhanced/HD modes |
 | `coi-audio` | planned | music/SFX playback: original-driver-faithful synthesis or replacement streams |
 | `coi-platform` (`native/platform`) | **started** | window, framebuffer presentation, input devices, audio device (SDL3, hand-declared FFI) |
-| `coi` (binary) | planned | frontend, configuration, mod manager UI |
+| `coi` (binary, `native/frontend`) | **started** | frontend: window, fixed-step loop, round viewer; later configuration and mod manager UI |
 
 ```
 platform ──► render, audio ──► gameplay ──► engine

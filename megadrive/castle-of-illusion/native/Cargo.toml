@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["engine", "gameplay", "modding", "platform", "assets"]
+members = ["engine", "gameplay", "modding", "platform", "assets", "frontend"]
 # Crates that need SDL3 (tools/build/setup_sdl3.sh) are not default members,
 # so `cargo test` works without it; `cargo test --workspace` builds all.
 default-members = ["engine", "gameplay", "modding", "assets"]

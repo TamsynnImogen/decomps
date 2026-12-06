@@ -49,7 +49,7 @@ compression and ids recorded; deterministic, cache in `extracted/`.
 | Coverage reporting | ✅ build report; ⬜ per-function understanding levels |
 | Z80 matching build | ✅ per-block reassembly with GNU z80asm |
 
-## M6 — Native engine foundation 🔶
+## M6 — Native engine foundation ✅
 | Item | State |
 |---|---|
 | Fixed-step simulation, fixed point, RNG, replay | ✅ |
@@ -57,6 +57,7 @@ compression and ids recorded; deterministic, cache in `extracted/`.
 | Asset management / ROM cache | ✅ `coi-assets`: ROM SHA-256 identification, Nemesis/Enigma/palette decoders (all 261 inventoried blocks match the verified Python tools), hash-validated cache keyed by ROM + format version |
 | Window + renderer | ✅ `coi-platform` on SDL3 built locally (`tools/build/setup_sdl3.sh`, no root); framebuffer presentation with integer/letterbox scaling |
 | Input devices, audio output | ✅ keyboard + gamepads → `Buttons`; audio stream (S16 stereo); headless test + real Wayland/PulseAudio probe |
+| Frontend | ✅ `coi` round viewer: user's ROM → static round planes (matching the Python renderer for all 58 planes) in a window at the NTSC fixed step; headless screenshot test |
 
 ## M7 — Native gameplay ⬜
 Behavioural specs from M3, independent implementation, regression vs M5

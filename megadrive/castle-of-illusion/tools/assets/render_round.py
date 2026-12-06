@@ -233,11 +233,12 @@ def build_state(d, analysis, level, rnd, execute=True):
             for k, c in cols.items():
                 cram[k] = c
         elif kind == "ram_art":
-            e = RAM_ART_FIRST + 8 * v - 8
-            ptr, dest = u32(d, e), u32(d, e + 4)
-            data, _ = nemesis_decompress(d, ptr)
-            o = dest & 0xFFFF
-            ram[o:o + len(data)] = data[:0x10000 - o]
+            for i in packed(v):           # up to 4 indices, low byte first ($00E4AE)
+                e = RAM_ART_FIRST + 8 * i - 8
+                ptr, dest = u32(d, e), u32(d, e + 4)
+                data, _ = nemesis_decompress(d, ptr)
+                o = dest & 0xFFFF
+                ram[o:o + len(data)] = data[:0x10000 - o]
         elif kind == "poke_l":
             o = v[0] & 0xFFFF
             ram[o:o + 4] = v[1].to_bytes(4, "big")

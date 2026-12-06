@@ -1,0 +1,386 @@
+# Static round load recipes (tools/assets/round_recipes.py). Addresses
+# and indices only; no game data. Values in hex except level/round.
+R 0 0
+art 211F22
+art 132B
+palette 68D04
+art 24
+art_list
+palette 6933C
+maps A090504
+art 302
+palette 6903C
+ram_art 1
+poke_l FF7000 FF7020
+anim FEFC 0 2DA0
+R 0 1
+art 211F22
+art 132B
+palette 68D04
+art 24
+art_list
+palette 69378
+art 70302
+maps B0A05
+maps E0D0C04
+palette 6903C
+palette 69074
+R 0 2
+art 211F22
+art 132B
+palette 68D04
+art 24
+art_list
+palette 6933C
+maps F0A0504
+art 302
+palette 6903C
+ram_art 1
+poke_l FF7000 FF7020
+anim FEFC 0 2DA0
+R 0 3
+art 211F22
+art 132B
+palette 68D04
+art 24
+art_list
+palette 6933C
+art 1A08
+maps 121110
+maps 3837
+palette 6907C
+R 0 4
+art 211F22
+art 132B
+palette 68D04
+art_list
+maps F0A0504
+art 302
+palette 6903C
+ram_art 1
+poke_l FF7000 FF7020
+anim FEFC 0 2DA0
+R 0 5
+art 211F22
+art 132B
+palette 68D04
+art 24
+art_list
+palette 69396
+maps A0504
+maps 3130
+art 9
+art 302
+palette 6903C
+ram_art 1
+poke_l FF7000 FF7020
+anim FEFC 0 2DA0
+palette 690A4
+R 1 0
+art 211F22
+art 132B
+palette 68D04
+art 23
+art_list
+palette 6935A
+ram_art 807
+maps 6030201
+palette 690B6
+maps 13
+art 60504
+poke_l FF7000 FF7020
+poke_l FF7004 FF7620
+poke_l FF7008 FF7E20
+poke_l FF700C FF7FA0
+poke_l FF7010 FF81A0
+R 1 1
+art 211F22
+art 132B
+palette 68D04
+art 23
+art_list
+palette 6935A
+ram_art 7
+maps 7030201
+palette 690EC
+maps 13
+art 60504
+poke_l FF7000 FF7020
+poke_l FF7004 FF7620
+poke_l FF7008 FF7E20
+poke_l FF700C FF7FA0
+poke_l FF7010 FF81A0
+poke_l FF2596 1020102
+poke_l FF2606 3040304
+R 1 2
+art 211F22
+art 132B
+palette 68D04
+art 23
+art_list
+palette 6935A
+ram_art 7
+maps 8030201
+maps 13
+art 60504
+poke_l FF7000 FF7020
+poke_l FF7004 FF7620
+poke_l FF7008 FF7E20
+poke_l FF700C FF7FA0
+poke_l FF7010 FF81A0
+palette 69128
+R 1 3
+art 211F22
+art 132B
+palette 68D04
+art 23
+art_list
+palette 693B4
+maps 13
+art 60504
+poke_l FF7000 FF7020
+poke_l FF7004 FF7620
+poke_l FF7008 FF7E20
+poke_l FF700C FF7FA0
+poke_l FF7010 FF81A0
+ram_art 7
+maps 30201
+palette 690B6
+maps 1332
+R 2 0
+art 211F22
+art 132B
+palette 68D04
+art 285A
+art_list
+palette 693F0
+art 2E2D02
+ram_art 9
+maps 4
+maps 17161514
+palette 6915E
+anim 10238 1 3860
+poke_l FF7000 FF7020
+poke_l FF7004 FF7A20
+R 2 1
+art 211F22
+art 132B
+palette 68D04
+art 28
+art_list
+palette 693D2
+art 302F
+maps 1B1A1918
+palette 691A0
+R 2 2
+art 211F22
+art 132B
+palette 68D04
+art 28
+art_list
+palette 693D2
+art 171B2F
+maps 363534
+maps 4318
+palette 691A0
+palette 691DC
+R 2 3
+art 211F22
+art 132B
+palette 68D04
+art 0
+art_list
+palette 6942C
+art 302F
+maps 1B391918
+palette 691A0
+R 3 0
+art 211F22
+art 132B
+palette 68D04
+art 2A
+art_list
+palette 6940E
+maps 1E
+maps 1F1D1C
+art 31
+palette 6956A
+R 3 1
+art 211F22
+art 132B
+palette 68D04
+art 2A59
+art_list
+palette 6940E
+maps 1E
+maps 1F1D1C
+art 31
+palette 6956A
+R 3 2
+art 211F22
+art 132B
+palette 68D04
+art 2A59
+art_list
+palette 6940E
+maps 1E
+maps 1F1D1C
+art 31
+palette 6956A
+R 3 3
+art 211F22
+art 132B
+palette 68D04
+art 2A59
+art_list
+palette 6940E
+maps 1E
+maps 1F1D1C
+art 31
+palette 6956A
+R 3 4
+art 211F22
+art 132B
+palette 68D04
+art 2A59
+art_list
+palette 6940E
+maps 1E
+maps 1F1D1C
+art 31
+palette 6956A
+R 3 5
+art 211F22
+art 132B
+palette 68D04
+art 59
+art_list
+palette 6940E
+anim 10292 0 5000
+maps 29282720
+art 34
+ram_art A
+palette 695B6
+poke_l FF7000 FF7020
+poke_l FF7004 FF70A0
+R 3 6
+art 211F22
+art 132B
+palette 68D04
+art 59
+art_list
+palette 6940E
+anim 10292 0 5000
+maps 29282720
+art 34
+ram_art A
+palette 695B6
+poke_l FF7000 FF7020
+poke_l FF7004 FF70A0
+R 3 7
+art 211F22
+art 132B
+palette 68D04
+art 59
+art_list
+palette 6940E
+anim 10292 0 5000
+maps 29282720
+art 34
+ram_art A
+palette 695B6
+poke_l FF7000 FF7020
+poke_l FF7004 FF70A0
+R 3 8
+art 211F22
+art 132B
+palette 68D04
+art 5259
+art_list
+palette 6940E
+maps 3D3C3B3A
+palette 695C2
+art 163635
+anim 1025C 2 2B40
+ram_art 2
+poke_l FF7000 FF7020
+R 3 9
+art 211F22
+art 132B
+palette 68D04
+art 5259
+art_list
+palette 6944A
+maps 3E3C3B3A
+palette 695C2
+palette 695A6
+art 163635
+anim 1025C 2 2B40
+ram_art 2
+poke_l FF7000 FF7020
+R 4 0
+art 211F22
+art 132B
+palette 68D04
+art 29
+art_list
+palette 69468
+maps 24232221
+palette 695FE
+art 3332
+anim 102A4 0 3340
+ram_art 4
+poke_l FF7000 FF7020
+R 4 1
+art 211F22
+art 132B
+palette 68D04
+art 59
+art_list
+palette 69468
+maps 26252221
+palette 6969E
+art 3332
+anim 102A4 0 3340
+ram_art 4
+poke_l FF7000 FF7020
+R 4 2
+art 211F22
+art 132B
+palette 68D04
+art 51
+art_list
+palette 69486
+maps 2D2C2B2A
+art 1D1C
+palette 696CE
+anim 102B6 2 4E20
+ram_art 3
+poke_l FF7000 FF7020
+poke_l FF7004 FF7F20
+poke_l FF7008 FF8320
+R 4 3
+art 211F22
+art 132B
+palette 68D04
+art 51
+art_list
+palette 694A4
+maps 2F2E2B2A
+art 1D1C
+palette 696CE
+anim 102B6 2 4E20
+ram_art 3
+poke_l FF7000 FF7020
+poke_l FF7004 FF7F20
+poke_l FF7008 FF8320
+R 5 0
+art 211F22
+art 132B
+palette 68D04
+art 0
+art_list
+palette 694C2
+art 1918
+maps 4241403F
+palette 6970A

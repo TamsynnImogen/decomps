@@ -3,6 +3,15 @@
 version = 4
 
 [[package]]
+name = "coi"
+version = "0.1.0"
+dependencies = [
+ "coi-assets",
+ "coi-engine",
+ "coi-platform",
+]
+
+[[package]]
 name = "coi-assets"
 version = "0.1.0"
 

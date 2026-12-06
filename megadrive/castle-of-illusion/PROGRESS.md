@@ -3,6 +3,23 @@
 Last updated: 2026-12-06. Supported ROM: USA/Europe rev 00,
 SHA-256 `2d535ff7eda650a64a9093ba6fabf8d5ac87801b898a76b591db41a1c8e47c4f`.
 
+## Native foundation (M6), 2026-12-06
+
+* SDL3 3.2.8 built locally without root (`tools/build/setup_sdl3.sh`;
+  ALSA/PulseAudio headers from Fedora -devel packages unpacked under
+  build/). `coi-platform`: window + framebuffer presentation, keyboard
+  and gamepad input, audio stream; headless test; on this machine the
+  probe gets Wayland + PulseAudio.
+* `coi-assets`: ROM identification, Nemesis, Enigma, palettes, tiles,
+  hash-validated cache; all 261 inventoried blocks match the Python
+  tools. Round recipes (`tools/assets/round_recipes.py`, addresses only)
+  replayed against the ROM: all 58 planes match the Python static
+  renderer. That static path had a bug (LoadIndexedRamArt takes packed
+  indices; level 1 round 0 passes $0807), fixed.
+* Zip mod packages (own zip/DEFLATE reader).
+* `coi` frontend: round viewer at the NTSC fixed step; headless
+  screenshot test.
+
 ## Completed
 
 ### Milestone 0 — foundation

@@ -1,0 +1,28 @@
+//! Run the viewer headless for a few frames and check its screenshot.
+//! Needs the user's ROM (project root or $COI_ROM); skips without it.
+use std::path::Path;
+use std::process::Command;
+
+#[test]
+fn viewer_renders_a_round() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    if coi_assets::rom::Rom::locate(None, &[&root]).is_err() {
+        eprintln!("skipped: no ROM");
+        return;
+    }
+    let shot = std::env::temp_dir().join(format!("coi-viewer-{}.ppm", std::process::id()));
+    let st = Command::new(env!("CARGO_BIN_EXE_coi"))
+        .current_dir(&root)
+        .args(["--headless", "--level", "1", "--round", "0", "--frames", "120", "--hold-right", "--screenshot"])
+        .arg(&shot)
+        .status()
+        .expect("run coi");
+    assert!(st.success());
+    let d = std::fs::read(&shot).unwrap();
+    std::fs::remove_file(&shot).ok();
+    assert!(d.starts_with(b"P6\n320 224\n255\n"));
+    let px = &d[15..];
+    assert_eq!(px.len(), 320 * 224 * 3);
+    let distinct: std::collections::HashSet<&[u8]> = px.chunks(3).collect();
+    assert!(distinct.len() > 8, "only {} colours", distinct.len());
+}
