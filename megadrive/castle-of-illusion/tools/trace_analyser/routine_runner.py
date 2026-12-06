@@ -194,6 +194,16 @@ class RoutineRunner:
     def read_u16(self, addr):
         return int.from_bytes(self.ram_read(addr, 2), "big")
 
+    def stub(self, addr: int):
+        """Make the routine at `addr` return at once (rts), e.g. PlaySound,
+        which waits on the Z80 this runner does not emulate."""
+        def hook(mu, a, size, _):
+            sp = mu.reg_read(m.UC_M68K_REG_A7)
+            ret = int.from_bytes(mu.mem_read(sp, 4), "big")
+            mu.reg_write(m.UC_M68K_REG_A7, sp + 4)
+            mu.reg_write(m.UC_M68K_REG_PC, ret)
+        self.mu.hook_add(uc.UC_HOOK_CODE, hook, begin=addr, end=addr)
+
     # ---------------------------------------------------------- execution
     def call(self, addr: int, d=None, a=None, max_instructions=1_000_000,
              sr=0x2700) -> RunResult:

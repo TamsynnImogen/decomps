@@ -120,6 +120,16 @@ V-scroll raster effect, RNG.
   including an original data bug (an extra off-map object on Hard in the
   first round). docs/objects.md.
 
+### Player movement (M3) — 2026-12-06
+* Walk, turn, crouch, air steering, jump take-off and variable jump decoded
+  ($00C8E8, $00C718, $00C834, $00C8A8). Python model checked against the
+  ROM routines on Unicorn (9,000 cases) and a 97-frame emulator recording;
+  ported to Rust (`Movement`).
+* Explained: the jump speed (-$32000 before gravity, not -$2F580), the
+  `$FFF406` bit 3 slower fall (jump held 38 frames), and the vx quirks
+  (animation-change frames skip friction).
+* routine_runner: `stub()` to skip routines such as PlaySound.
+
 ### Exact round rendering (M4) — 2026-12-06
 * render_round.py now executes each round's setup routine (plus the round
   header load, one animation tick and the DMA flush) on Unicorn with a
@@ -196,6 +206,7 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 | Collision types 1, 2, 5, 6, 9, 13, 14; POWER/TRIES/invincibility | teleport experiments in real games; integration test |
 | Object placement format; forest 0/0 start-list off-by-one on Hard | emulator RAM and spawned objects vs parser; integration test |
 | Sprite mapping/animation format | predicted pieces vs SpriteTableBuffer, 300 frames; integration test |
+| Player walk/air/jump rules | ROM execution (9,000 cases) + 97-frame recording; integration test |
 | Round rendering, animation slots, palette cycling | both planes of 4 rounds vs the game's RAM/VRAM/palette; integration test |
 
 ## Unverified / inferred (needs dynamic evidence)

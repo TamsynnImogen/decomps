@@ -502,3 +502,27 @@ def test_sprite_mappings_match_sprite_table(emu, rom):
     # the per-round enemy table gives the tile bases the objects carry
     assert {t: v[0] for t, v in round_enemies(d, 0, 0).items() if t in (0x3C, 0x3D, 0x50)} == \
         {0x3C: 0x23DB, 0x3D: 0x240B, 0x50: 0x03C0}
+
+
+def test_walk_matches_model(emu):
+    """97 frames of walking right, coasting, turning left and back, replayed
+    through Player.ground_move ($00C8E8): vx, state and animation match the
+    game every frame, including the frames where an animation change skips
+    friction ($7000 -> $9000)."""
+    from reference.player_physics import Player, RIGHT, LEFT
+    _reach_gameplay(emu)
+    emu.run(30)
+
+    def read():
+        r = emu.ram()
+        return Player(vx=_s32(r[0xDC18:0xDC1C]), state=r[0xDC03], anim=r[0xDC0A], f456=r[0xF456])
+    script = [(RIGHT, {"RIGHT"})] * 40 + [(0, set())] * 25 + \
+        [(LEFT, {"LEFT"})] * 20 + [(RIGHT, {"RIGHT"})] * 12
+    p, seen = read(), []
+    for held, keys in script:
+        p.ground_move(held)
+        emu.run(1, keys)
+        e = read()
+        assert (p.vx, p.state, p.anim) == (e.vx, e.state, e.anim)
+        seen.append(e.vx)
+    assert 0x7000 in seen and 0x9000 in seen and 0x8000 not in seen[:10]

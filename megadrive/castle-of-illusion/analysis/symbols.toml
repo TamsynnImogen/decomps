@@ -646,8 +646,8 @@ note = "|vx| -= $1000 (0 if <= $1000), cap $16000, keep sign. Verified by ROM ex
 addr = 0xFFFFF406
 name = "PlayerPhysicsFlags"
 kind = "ram"
-confidence = "tentative"
-note = "byte; bit 3 selects the lower falling gravity ($1540) in ApplyGravity. Meaning of the bit not yet observed."
+confidence = "strong"
+note = "byte; bit 0 jump pressed (no re-trigger), bits 0-2 set when the jump hold ends, bit 3 = long hold (jump held 38 frames, $00C8D8) -> lower falling gravity ($1540) in ApplyGravity."
 
 # ---------------------------------------------------------------- input
 [[symbol]]
@@ -1334,3 +1334,46 @@ name = "AnimSlots"
 kind = "ram"
 confidence = "confirmed"
 note = "32 slots x 32 bytes: +0 flags (bit 0 map slot, bit 1 timed), +4 timer, +5 delay, +8 frame list, +$C frame table, +$10 index, +$12 frame, +$13 last, +$14 VRAM (tile slots), +$18/+$1A x/y blocks (map slots), +$1C/+$1E w/h."
+
+# ---------------------------------------------------------------- player movement
+[[symbol]]
+addr = 0x00C8E8
+name = "PlayerGroundMove"
+kind = "code"
+confidence = "confirmed"
+note = "Walk/stop/crouch/turn: vx +-$2000 then friction $1000, cap $16000; returns before friction on an animation change. Model Player.ground_move, verified by ROM execution and a 97-frame recording."
+
+[[symbol]]
+addr = 0x00C718
+name = "PlayerAirMove"
+kind = "code"
+confidence = "confirmed"
+note = "Air steering +-$1000, drag $800, cap $1A000 (hard cap $40000), then jump/landing state handling. Model Player.air_move (vx) verified by ROM execution."
+
+[[symbol]]
+addr = 0x00C834
+name = "PlayerJumpStart"
+kind = "code"
+confidence = "confirmed"
+note = "New jump press: vy = -$32000, sound $A2, state/animation by previous state; slide states carry |vy| into vx."
+
+[[symbol]]
+addr = 0x00C8A8
+name = "PlayerJumpHold"
+kind = "code"
+confidence = "confirmed"
+note = "While jump held: counter $FFF405 +1, vy = -$32000 while < 20; at $26 sets PlayerPhysicsFlags bit 3 (slower fall); release sets bits 0-2."
+
+[[symbol]]
+addr = 0x00CBE0
+name = "PlayerSetAnim"
+kind = "code"
+confidence = "confirmed"
+note = "d0 -> +$0A, frame 0, timer from the animation's delay byte (player table $021A56)."
+
+[[symbol]]
+addr = 0xFFFFF405
+name = "JumpHoldCounter"
+kind = "ram"
+confidence = "confirmed"
+note = "byte; frames the jump button has been held in this jump ($00C8A8)."
