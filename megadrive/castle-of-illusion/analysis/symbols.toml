@@ -4031,4 +4031,4 @@ addr = 0x07A93A
 count = 4
 fields = ["u8"]
 confidence = "strong"
-note = "When Difficulty = 2 at the end of a level ($07A91A): low byte of Stage set from this table by CurrentLevel ($07A926; 7 after level 0, 9 after level 1)."
+note = "Practice mode (Difficulty = 2) at the end of a level ($07A91A): low byte of Stage set from this table by CurrentLevel ($07A926; bytes 07 09 00 00): Stage 7 after level 0, 9 after level 1. Entries for levels 2-3 are 0 (Practice ends after 2-3). That this skips rounds is an inference, not observed."
