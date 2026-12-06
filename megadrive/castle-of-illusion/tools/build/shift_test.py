@@ -119,6 +119,10 @@ STAGE = None        # --stage: force this Stage ($FFFF42) for a new game
 DIFFICULTY = None   # --difficulty: Difficulty ($FFFF0D) written at frame
                     # 9500 (after the options screen at ~9331 resets it,
                     # before the new game starts)
+CLEAR = False       # --clear (with --stage): at frame 2500, once the stage
+                    # is playing, set the level-complete flag ($FFF44F,
+                    # read at $00981C -> GameState $24) and from then on
+                    # only press START now and then, without RAM writes
 GAMEOVER = False    # --gameover: POWER and TRIES set to 1 at frame 10600 of
                     # the attract scenario, so the next hit ends the game
                     # (game over $18, $1A, then boot and title again)
@@ -138,6 +142,8 @@ def drive(h, frame):
             h.write(0xFFF324, (1).to_bytes(2, "big"))   # TRIES
         return scenario(frame)
     h.ram_swapped = True
+    if CLEAR and getattr(h, "_cleared", False):
+        return {"START"} if (frame // 30) % 4 == 0 else set()
     if frame < 400 or 406 <= frame < 706:
         return set()
     if frame < 406 or frame < 712:
@@ -158,6 +164,10 @@ def drive(h, frame):
     # onwards). That was the forced stage-27 "corruption".
     if h.u16(0xFFFF44) != 5:                       # CurrentLevel
         h.write(0xFFF446, bytes([0x5B]))
+    if CLEAR and frame >= 2500:
+        h.write(0xFFF44F, bytes([1]))
+        h._cleared = True
+        return set()
     i = frame
     keys = {"RIGHT"} if (i // 600) % 5 != 4 else {"LEFT"}
     if i % 90 < 20:
@@ -209,7 +219,7 @@ def first_png(rom_path, frame, path):
 
 
 def stage_args():
-    return ([] if STAGE is None else ["--stage", str(STAGE)]) + (["--gameover"] if GAMEOVER else []) \
+    return ([] if STAGE is None else ["--stage", str(STAGE)]) + (["--gameover"] if GAMEOVER else []) + (["--clear"] if CLEAR else []) \
         + ([] if DIFFICULTY is None else ["--difficulty", str(DIFFICULTY)])
 
 
@@ -233,9 +243,11 @@ def main(argv=None):
     ap.add_argument("--stage", type=int, help="force a stage (0-27) instead of the attract scenario")
     ap.add_argument("--gameover", action="store_true", help="attract scenario ending in a game over")
     ap.add_argument("--difficulty", type=int, choices=(0, 1, 2), help="Difficulty for the attract new game (1 Hard, 2 Practice)")
+    ap.add_argument("--clear", action="store_true", help="with --stage: force the level-complete scene")
     args = ap.parse_args(argv)
-    global STAGE, GAMEOVER, DIFFICULTY
+    global STAGE, GAMEOVER, DIFFICULTY, CLEAR
     DIFFICULTY = args.difficulty
+    CLEAR = args.clear
     STAGE = args.stage
     GAMEOVER = args.gameover
     if args.record:

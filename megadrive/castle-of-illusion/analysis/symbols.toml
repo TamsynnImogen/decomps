@@ -64,7 +64,7 @@ addr = 0xFFFFF300
 name = "GameState"
 kind = "ram"
 confidence = "strong"
-note = "Word byte-offset into GameStateTable. Observed (Genesis Plus GX), see docs/hardware/boot-and-interrupts.md: $00 boot, $02 SEGA logo, $04 fade, $06 intro story then title, $08 fade, $0A options, $12 copyright screen, $1C/$1E demo or game setup, $28/$2A opening scene, $20/$22 level load, $0C/$0E in level."
+note = "Word byte-offset into GameStateTable. Observed (Genesis Plus GX), see docs/hardware/boot-and-interrupts.md: $00 boot, $02 SEGA logo, $04 fade, $06 intro story then title, $08 fade, $0A options, $12 copyright screen, $1C/$1E demo or game setup, $28/$2A opening scene, $20/$22 level load, $0C/$0E in level, $18/$1A game over (screenshot: GAME OVER), $24/$26 level complete (screenshot: LEVEL n COMPLETED with bonuses)."
 
 # ---------------------------------------------------------------- RAM vectors
 # At boot ($000438) the ROM block at $00044C is copied to RAM $FFFF60 with the
@@ -4031,4 +4031,25 @@ addr = 0x07A93A
 count = 4
 fields = ["u8"]
 confidence = "strong"
-note = "Practice mode (Difficulty = 2) at the end of a level ($07A91A): low byte of Stage set from this table by CurrentLevel ($07A926; bytes 07 09 00 00): Stage 7 after level 0, 9 after level 1. Entries for levels 2-3 are 0 (Practice ends after 2-3). That this skips rounds is an inference, not observed."
+note = "Practice mode (Difficulty = 2) at the end of a level ($07A91A): low byte of Stage set from this table by CurrentLevel ($07A926; bytes 07 09 00 00). Observed with the level-complete flag forced: from stage 0 Normal goes to Stage 1, Practice to Stage 7; from a level-2 stage Practice sets Stage 0, loads, then the game resets to boot (end of Practice). Levels by stage (observed): 0-4, 5-8, 9-12, 13-22, 23-26, 27; Practice never reaches level 3, so entry 3 is not used in play."
+
+[[symbol]]
+addr = 0x00981C
+name = "CheckLevelComplete"
+kind = "code"
+confidence = "confirmed"
+note = "In level: if LevelCompleteFlag and $FFF340 = 0, GameState = $24 (level-complete scene, object $6D state 4 at $07A644). Observed: forcing the flag shows LEVEL n COMPLETED, the bonus tally, then GameState $20 with Stage + 1."
+
+[[symbol]]
+addr = 0x009834
+name = "CheckGameOver"
+kind = "code"
+confidence = "strong"
+note = "If $FFF40F and $FFF340 = 0: with $FFF449 set, GameState = $18 (game over: top score saved from $FFF22C, score cleared), else GameState = $0C (restart the round). $18 observed after the last try was lost (screenshot: GAME OVER)."
+
+[[symbol]]
+addr = 0xFFFFF44F
+name = "LevelCompleteFlag"
+kind = "ram"
+confidence = "confirmed"
+note = "byte: non-zero ends the level (CheckLevelComplete, $00981C). Set by hand in the emulator: LEVEL n COMPLETED scene follows."

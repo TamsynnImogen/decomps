@@ -341,7 +341,17 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
   (13,000 frames), and so is the new game in Hard and Practice
   (`--difficulty 1/2`; observed starting POWER 3 Normal, 2 Hard, 5
   Practice); every forced stage (0-27) in Hard and in Practice with
-  padding at `$0004FA`: 56/56 identical. Every referenced table is declared, and no undecoded
+  padding at `$0004FA`: 56/56 identical.
+  Level-complete path (`--clear`: the flag `$FFF44F` forced during a
+  forced stage, then the LEVEL n COMPLETED scene, the bonus tally and the
+  next level load): every stage in Normal (28/28) and the stages Practice
+  can reach (0-12, 13/13) identical with padding at `$0004FA`. Observed:
+  Practice goes from level 0 to stage 7, from level 1 to stage 9, and
+  after level 2 ends the game (reset to boot). Forcing Practice into
+  stages 13-27, which it never reaches, runs the game into a state that
+  crashes the emulator core (segfault, both builds); not a ROM finding.
+  Normal stage 27 with the flag forced goes to Stage 28 and resets, which
+  is not the real ending (that goes through object `$EB`). Every referenced table is declared, and no undecoded
   byte holds a pointer-like value (`coverage.py`). Constants inside code were checked too
   (`test_no_unnamed_rom_addresses_in_code`): every absolute operand into
   the ROM is labelled, and of the ~380 long immediates in the ROM range
