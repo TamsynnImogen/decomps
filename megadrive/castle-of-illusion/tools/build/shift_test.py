@@ -131,6 +131,10 @@ CHAIN = False       # --chain: new game from the attract scenario, then in
                     # each stage, after 600 frames of play, the
                     # level-complete flag is set, so the game itself
                     # loads stages 1..27; at 27 the --ending fight
+DOORS = False       # --doors: like --chain, but each round is left through
+                    # its own exit doorways (object $07 placements with
+                    # +$22 = 0, the player teleported onto each in turn);
+                    # the level-complete flag only where no door works
 GAMEOVER = False    # --gameover: POWER and TRIES set to 1 at frame 10600 of
                     # the attract scenario, so the next hit ends the game
                     # (game over $18, $1A, then boot and title again)
@@ -140,7 +144,7 @@ def drive(h, frame):
     """Input for frame `frame`, plus (with --stage) RAM writes that force the
     stage and keep the player alive. Writes depend only on RAM, never on ROM
     addresses, so both builds get identical treatment."""
-    if CHAIN and frame >= 10528:
+    if (CHAIN or DOORS) and frame >= 10528:
         return chain(h, frame)
     if STAGE is None:
         if DIFFICULTY is not None and frame == 9500:
@@ -219,6 +223,26 @@ def fight(h, frame):
     return {"C"} if j < 2 else {"DOWN"} if j < 60 else {"A", "B"} if 80 <= j < 83 else set()
 
 
+_EXITS = {}
+
+
+def exit_doors(stage):
+    """Exit doorway positions of a stage, from the original ROM's placements
+    (the same data in both builds)."""
+    if stage not in _EXITS:
+        sys.path.insert(0, str(ROOT / "tools"))
+        from common.rom import load_rom
+        from assets.spawns import round_objects
+        d = load_rom().data
+        o = round_objects(d, d[0x00A008 + stage], d[0x00A024 + stage])
+        recs = [r for g in o["spawn_list"]["groups"].values() for r in g["records"]] + \
+            o["start_objects"]["records"]
+        _EXITS[stage] = [(r["x"], r["y"]) for r in recs
+                         if r["type"] == 7 and "normal" in r["difficulties"] and r["param"] < 11
+                         and d[0x0006B0 + 2 * r["param"] + 1] >> 5 == 0]
+    return _EXITS[stage]
+
+
 def chain(h, frame):
     """--chain input once the attract new game is in its first round."""
     h.ram_swapped = True
@@ -234,7 +258,14 @@ def chain(h, frame):
     h.write(0xFFF324, (3).to_bytes(2, "big"))          # tries
     if h.u16(0xFFFF44) != 5:
         h.write(0xFFF446, bytes([0x5B]))               # invincibility
-    if frame - h._since == 600:
+    t = frame - h._since
+    doors = exit_doors(stage) if DOORS else []
+    if doors and t >= 120 and (t - 120) % 300 == 0 and (t - 120) // 300 < len(doors):
+        x, y = doors[(t - 120) // 300]
+        h.write(0xFFDC10, ((max(16, x - 8) & 0xFFFF) << 16).to_bytes(4, "big"))
+        h.write(0xFFDC14, ((max(16, y - 16) & 0xFFFF) << 16).to_bytes(4, "big"))
+        h.write(0xFFDC18, bytes(8))
+    if t == (120 + 300 * len(doors) if doors else 600):
         h.write(0xFFF44F, bytes([1]))                  # LevelCompleteFlag
     i = frame
     keys = {"RIGHT"} if (i // 600) % 5 != 4 else {"LEFT"}
@@ -285,7 +316,7 @@ def first_png(rom_path, frame, path):
 
 
 def stage_args():
-    return ([] if STAGE is None else ["--stage", str(STAGE)]) + (["--gameover"] if GAMEOVER else []) + (["--clear"] if CLEAR else []) + (["--ending"] if ENDING else []) + (["--chain"] if CHAIN else []) \
+    return ([] if STAGE is None else ["--stage", str(STAGE)]) + (["--gameover"] if GAMEOVER else []) + (["--clear"] if CLEAR else []) + (["--ending"] if ENDING else []) + (["--chain"] if CHAIN else []) + (["--doors"] if DOORS else []) \
         + ([] if DIFFICULTY is None else ["--difficulty", str(DIFFICULTY)])
 
 
@@ -312,12 +343,14 @@ def main(argv=None):
     ap.add_argument("--clear", action="store_true", help="with --stage: force the level-complete scene")
     ap.add_argument("--ending", action="store_true", help="stage 27: beat the final boss and run the ending")
     ap.add_argument("--chain", action="store_true", help="new game, every stage cleared in turn, then the ending")
+    ap.add_argument("--doors", action="store_true", help="like --chain, leaving rounds through their exit doors")
     args = ap.parse_args(argv)
-    global STAGE, GAMEOVER, DIFFICULTY, CLEAR, ENDING, CHAIN
+    global STAGE, GAMEOVER, DIFFICULTY, CLEAR, ENDING, CHAIN, DOORS
     DIFFICULTY = args.difficulty
     CLEAR = args.clear
     ENDING = args.ending
     CHAIN = args.chain
+    DOORS = args.doors
     STAGE = 27 if ENDING else args.stage
     GAMEOVER = args.gameover
     if args.record:

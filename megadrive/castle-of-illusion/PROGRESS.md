@@ -355,8 +355,14 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
     scene: the player walked through a doorway (`RoundExitFlag`, object
     `$07`), and `NextStage[15]` is 22.
 
-  Not exercised: most rounds ended by their own exits (one doorway was
-  taken, 15 -> 22) rather than the forced flag, and Practice chosen on the options screen (set in RAM).
+  * one whole game leaving rounds through their own exit doorways
+    (`--doors`: the player teleported onto each exit door placement in
+    turn; the flag only in boss rounds), 70,000 frames at 2 addresses.
+    Route taken: 0, 2, 3, 1, 4 | 5-8 | 9-12 | 13, 21, 22 | 23-26 | 27,
+    every step as `NextStage` gives.
+
+  Not exercised: the other branches of level 3 by doorway (stages 14-20
+  are covered by `--chain` and forced stages), and Practice chosen on the options screen (set in RAM).
   Observed on the way: Practice goes from level 0 to stage 7, from
   level 1 to stage 9, and ends after level 2. Forcing Practice into
   stages 13-27, which it never reaches, crashes the emulator core
