@@ -95,6 +95,11 @@ V-scroll raster effect, RNG.
   `$90`'s control track jumps into song `$81`'s header: a probable
   original bug, not yet observed at run time.
   `tests/regression/test_sound_data.py`.
+* Game events → sound ids (docs/sound.md): `StageMusic` `$0096B0`,
+  `SoundTestIds` `$009F1E`, music-zone object `$94`, the pause mailbox
+  writes (`sub_009770`) and all 115 constant `SoundId` sites. Every song
+  is requested. Effects `$A4` (same data as `$A5`), `$AF`, `$BA` and
+  `$C6` never are.
 
 ### Levels and collision (M3) — 2026-12-06
 * 6 levels with 6/4/4/10/4/1 rounds (three tables agree); round header
@@ -354,7 +359,7 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
    art (`$016B80`); object placement per round; collision type meanings.
 2. Object types: name the invisible scene objects by reading their
    handlers.
-3. Sound: map game events to sound ids; a converter to an intermediate
+3. Sound: a converter to an intermediate
    format and an offline renderer checked against emulator audio.
 4. Rest of the player: walk acceleration routine, jump start, swimming,
    enemy contact (`$0092D2`).

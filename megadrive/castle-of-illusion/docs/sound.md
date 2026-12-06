@@ -185,12 +185,63 @@ rates through the tables at `$0BC0`–`$0C3F`.
   emulator: not yet.** This looks like an original bug in the data. The
   parser reports it and does not follow it.
 
+## Game events → sound ids — confirmed sites, strong/tentative meanings
+
+The 68000 requests sounds in four ways: 115 constant writes to `SoundId`
+followed by `PlaySound`; `StageMusic` (`$0096B0`, one music id per
+Stage, at round start, `sub_009686`); the music-zone object `$94`
+(`$0016EE`: `$86`, `$94` or `$85` by parameter); and the options sound test
+(`SoundTestIds` `$009F1E`, 25 ids; leaving the screen sends `$D1`).
+`sub_009770` writes the Z80 mailbox directly: on pause (`$FFF41D` set)
+effect `$C1` and `$1C13` = 1, otherwise `$1C12` = `$80` and `$1C13` = 0
+(resume, read by `sub_070F` and `$FC`). Inside the sound data, song `$90`
+queues `$92` (`$EB`) and song `$85` queues `$82` (`$F4`).
+
+`build/sound_events.txt` (generated, not committed) lists every constant
+site; the summary below gives the meaning only where the surrounding code
+shows it. An object is credited with a site if its handler is the nearest
+preceding entry point (within `$400` bytes). This is not traced, which is
+why several meanings are only tentative.
+
+| Id | Requested at | Meaning | Confidence |
+|---|---|---|---|
+| `$81` | `$009CD2` | after scene script 0 is set up (title sequence) | tentative |
+| `$82`–`$9A` | `StageMusic` | round music; `$9F` on stages 4, 8, 12, 22, 26 | strong |
+| `$85` `$86` `$94` | object `$94` | music zones inside rounds | strong |
+| `$8A` | `$00AF0A` | player handler, sets `InvincibilityTimer` `$52` | tentative |
+| `$90` | `$0089F4` | object `$78` (DMA then music); song `$90` queues `$92` | strong |
+| `$93` | `$000844` | object `$09` key | strong |
+| `$99` | bosses `$CB $D4 $D9 $DB`, `$0014AC` exit sign, `$013E3A` | round/boss cleared | strong |
+| `$9B` | `$010890` | final boss (witch) | strong |
+| `$89 $9C $9D $9E` | bank-`$07` scenes (`$07AA9C`, `$07B7A4`, `$07A5B0`, `$07AD34`), `$00A1BA` | scene music | tentative |
+| `$A0` | `$00CC48` | throw (beside the thrown-item creation) | strong |
+| `$A2` | `$00C848` | jump start (`PlayerJumpStart`) | strong |
+| `$A3` | `$009308` (`DamagePlayer`), `$00BD5E` | player hurt | strong |
+| `$A6` | `$00CA72` | fell into a pit (`PitContact`) | strong |
+| `$A8` | 11 enemy handlers | enemy defeated | tentative |
+| `$B2` | 12 object handlers | heavy impact / landing objects | tentative |
+| `$C0` | `$000C58`, `$000C72` (object `$0C`) | item picked up | strong |
+| `$C1` | `$00979C` (mailbox) | pause | strong |
+| `$C2` | object `$08` | up/down arrow block (input swap) | strong |
+| `$C4` | `$009C84` | extra try at each 50,000 points | strong |
+| `$C5` | `$0005D8` | block broken by a thrown item | strong |
+| `$D0` | `$0097C6` and 8 scene sites | fade music out | strong |
+| `$D1` | `$009C94`, `$009D22`, 2 scene sites, sound test | stop all | strong |
+
+Other effect ids (`$A1 $A5 $A7 $A9`–`$AE $B0 $B1 $B3`–`$BF $C3 $C8`) have
+their sites in `build/sound_events.txt`; most are single boss or enemy
+actions.
+
+Never requested: effects `$A4` (same data as `$A5`), `$AF`, `$BA`, `$C6`.
+None of the 68000's sound writes and none of the queue commands in the
+sound data produce them. Every song is requested.
+
 ## Not done yet
 
 * Confirm the song `$90` stray jump at run time (Z80 RAM is not exposed
   by the libretro host).
 * Write a converter (sound data → a documented intermediate format) and
   an offline renderer to compare against recordings from the emulator.
-* Map which game event sends which id (the 68000 call sites of
-  `PlaySound`).
+* Name the remaining effect ids from their sites (most are boss
+  actions); confirm the tentative meanings in the emulator.
 * `$E2` (`$1C19`) has no reader in the traced code; `$FC` is tentative.

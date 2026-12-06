@@ -3638,3 +3638,32 @@ count = 1
 fields = ["u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16"]
 confidence = "tentative"
 note = "Unreferenced list: four (n, x, y) triples, then $FFFF."
+
+# ---------------------------------------------------------------- sound ids (2026-12-06)
+[[data_table]]
+addr = 0x0096B0
+count = 28
+fields = ["u8"]
+confidence = "strong"
+note = "Music id per Stage (index Stage $FFFF42, read at $0096A2 by sub_009686 at round start; skipped on stage 2 when $FFF424 bit 0 is set)."
+
+[[data_table]]
+addr = 0x009F1E
+count = 26
+fields = ["u8"]
+confidence = "strong"
+note = "Sound id for SOUND 1-25 on the options screen (index SoundTestIndex 0-$18, read at $009F58); the 26th byte (0) is not reachable by the index and pads the code that follows to an even address."
+
+[[symbol]]
+addr = 0x0096B0
+name = "StageMusic"
+kind = "data"
+confidence = "strong"
+note = "28 music ids, one per Stage (data_table above)."
+
+[[symbol]]
+addr = 0x009F1E
+name = "SoundTestIds"
+kind = "data"
+confidence = "strong"
+note = "25 sound ids for the options sound test, plus a pad byte (data_table above)."
