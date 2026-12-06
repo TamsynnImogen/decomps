@@ -2,6 +2,7 @@
 # Set up the local, root-free development environment under build/.
 #
 #   build/toolchain/usr/bin/m68k-linux-gnu-{as,ld,objcopy}  (GNU binutils)
+#   build/toolchain/usr/bin/z80asm             (optional, Z80 round trip)
 #   build/venv/  Python venv with capstone (decoder cross-check) and pytest
 #
 # Fedora/Nobara: the binutils RPM is downloaded and unpacked locally, so no
@@ -28,6 +29,20 @@ else
     exit 1
 fi
 "$AS" --version | head -1
+
+# Z80 assembler (GNU z80asm by Bas Wijnen), used to check the Z80 decoder by
+# round trip. Optional: tests skip without it.
+Z80AS="$TC/usr/bin/z80asm"
+if [[ -x "$Z80AS" ]] || command -v z80asm >/dev/null; then
+    echo "z80asm: present"
+elif command -v dnf >/dev/null; then
+    mkdir -p "$TC/rpms-z80"
+    (cd "$TC/rpms-z80" && dnf download z80asm)
+    (cd "$TC" && for r in rpms-z80/*.rpm; do rpm2cpio "$r" | cpio -idm --quiet; done)
+    echo "z80asm: unpacked into $TC"
+else
+    echo "z80asm: not found (optional; apt install z80asm)"
+fi
 
 if [[ ! -x "$ROOT/build/venv/bin/python" ]]; then
     python3 -m venv "$ROOT/build/venv"

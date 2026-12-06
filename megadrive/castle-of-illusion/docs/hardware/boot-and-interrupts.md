@@ -196,7 +196,8 @@ per frame.
 
 then pulses Z80 reset and releases the bus. The 68000 writes sound
 commands to Z80 RAM `$1C08`–`$1C13` (e.g. `$002430`, `$009786`,
-`$079FB2`). The Z80 code itself is not yet disassembled.
+`$079FB2`). The Z80 driver is disassembled and documented in
+docs/sound.md.
 
 ## RNG — confirmed and verified
 

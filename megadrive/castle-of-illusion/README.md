@@ -19,7 +19,7 @@ user's own copy and generates everything else locally.
 | Object system, RNG | Partly analysed; RNG verified by execution and in emulator |
 | Dynamic analysis | Headless libretro host (Genesis Plus GX): per-frame RAM, input, screenshots |
 | Player physics | Gravity/friction verified; walk/jump measured |
-| Z80 sound driver | Located and load procedure documented; not disassembled |
+| Z80 sound driver | Disassembled, reassembles byte-identical; commands, timing and data layout documented |
 | Asset formats | Compression (Nemesis/Enigma) and palettes decoded and verified; 261 blocks inventoried; extraction to PNG/JSON |
 | Native engine (Rust) | engine core, gameplay (player physics), modding crates |
 

@@ -73,6 +73,17 @@ V-scroll raster effect, RNG.
 * The jump-table blind spot at `$07FC38` (`jmp (a3)`) resolved: the four
   Nemesis row writers are now traced code.
 
+### Sound / Z80 (M2, M5) — 2026-12-06
+* Z80 decoder (`tools/disassembler/z80.py`), verified by assembling every
+  opcode with GNU z80asm (unpacked locally like binutils).
+* `tools/disassembler/z80_driver.py` (run by `make disasm`): RAM image as
+  `LoadZ80Driver` leaves it, trace, listing. **Matching Z80 build**: each
+  block reassembles to the ROM bytes.
+* Driver structure: YM2612 timer-driven (timer A music with tempo divider,
+  timer B effects/commands), command ranges and tables, sound bank at ROM
+  `$070000` (music table `$07008D`), effect tables in Z80 RAM `$0F00`.
+  `PlaySound` `$079F86` (97 call sites). docs/sound.md.
+
 ### Milestone 2/6 starts
 * Object system structure (slots, type dispatch, state dispatch, fields):
   docs/objects.md.
@@ -117,6 +128,7 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 | Game states `$06 $08 $0A $12 $1C $1E $0C $0E` and attract cycle | emulator screenshots; integration test |
 | Nemesis/Enigma/palette decoders | ROM routine vs model on every inventoried block |
 | `$FFFF44` level, `$FFFF46` round | emulator, three demos + new game |
+| Z80 decoder; Z80 driver listing reassembles to ROM bytes | z80asm round trip; tests/regression/test_z80_driver.py |
 
 ## Unverified / inferred (needs dynamic evidence)
 
@@ -140,11 +152,12 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 * Header region field is "US" ("S" is non-standard); serial prefix "Gk".
 * Emulator traces are per-frame only (libretro has no CPU trace API).
 * SDL3 dev packages not installed, so no window/renderer yet.
-* Z80 code not disassembled.
+* Z80: ~52% of loaded bytes are untraced data (tables, effects, one song);
+  track command handlers and `$D0`–`$D3` commands unnamed.
 
 ## Test results (2026-12-06)
 
-* `make test`: **53 passed** (Python: unit, ROM identity, matching build,
+* `make test`: **56 passed** (Python: unit, ROM identity, matching build,
   capstone cross-check, routine execution, emulator integration).
 * `make native-test`: **35 passed** (engine 15, gameplay 5, modding 14,
   example-mod integration 1).
@@ -158,8 +171,8 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
    screens against emulator screenshots.
 2. Resolve the remaining indirect jumps; identify further dispatch helpers.
 3. Name object types with frame_trace (slot type ids per screen).
-4. Z80: write a Z80 decoder, disassemble `$0784B0` (Z80 `$0000`), document
-   the mailbox protocol at Z80 `$1C00`.
+4. Sound: name track commands, decode note/instrument formats, map game
+   events to sound ids.
 5. Rest of the player: walk acceleration routine, jump start, collision,
    damage/health (POWER stars), lives (TRIES).
 6. Instruction-level traces when needed: MAME's debugger (RPM unpacked

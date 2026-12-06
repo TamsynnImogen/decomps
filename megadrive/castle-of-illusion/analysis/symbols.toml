@@ -842,3 +842,18 @@ name = "DemoIndex"
 kind = "ram"
 confidence = "confirmed"
 note = "word 0/2/4; advanced before each attract-mode demo (observed sequence 2, 4, 0)."
+
+# ---------------------------------------------------------------- sound
+[[symbol]]
+addr = 0x079F86
+name = "PlaySound"
+kind = "code"
+confidence = "strong"
+note = "Sound id in $FFF40E -> Z80 $1C0C (id < $A0, music) or $1C0A (effects); Z80 bus held around the write. docs/sound.md."
+
+[[symbol]]
+addr = 0xFFFFF40E
+name = "SoundId"
+kind = "ram"
+confidence = "strong"
+note = "byte argument of PlaySound: $81-$9F music, $A0-$C6/$C8 effects, $D0-$D3 control."

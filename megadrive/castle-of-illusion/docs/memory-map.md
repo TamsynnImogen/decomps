@@ -22,7 +22,8 @@ bytes reached as code / bank size.
 | `$018000–$057FFF` | no code reached; presumably graphics, maps, level data | unknown |
 | `$058994–$059101` | code island (called from objects) | disassembled |
 | `$06D52A–$06D78D` | code island | disassembled |
-| `$0784B0–$079F84` | Z80 driver images and mailbox init | confirmed (load procedure) |
+| `$070000–$077FFF` | sound data bank (Z80 window `$8000`): music table at `$07008D`, songs, voices | strong |
+| `$0784B0–$079F84` | Z80 driver images and mailbox init (docs/sound.md) | confirmed (load procedure), matching Z80 build |
 | `$079EE0–$07FE6B` | code bank: Z80 loader, game-state handlers 12–19 (`$07A000+`), routines near `$07FC00` (bit-stream/decompression-like, not yet analysed) | disassembled |
 | `$07FE6C–$07FFFF` | `$FF` padding | confirmed |
 

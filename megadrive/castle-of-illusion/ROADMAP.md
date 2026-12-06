@@ -19,7 +19,7 @@ frame-sync cadence confirmed in the emulator; the H-int raster scene
 | Memory structures | 🔶 RAM map started | — |
 | Input | ✅ pad read, player mapping, options (docs/input.md) | — |
 | Graphics interface (DMA queue, VRAM layout) | 🔶 | — |
-| Audio interface (68k → Z80 mailbox) | 🔶 addresses known | Z80 decoder |
+| Audio interface (68k → Z80 mailbox) | ✅ commands, tables, timing (docs/sound.md) | — |
 
 ## M3 — Gameplay analysis 🔶
 Player slot, gravity, friction, jump and walk speeds done (docs/player.md).
@@ -45,7 +45,7 @@ compression and ids recorded; deterministic, cache in `extracted/`.
 | Emulator traces | ✅ per-frame (libretro host on Genesis Plus GX); ⬜ instruction-level (MAME/BlastEm debugger) |
 | Regression fixtures (per-frame reference states) | 🔶 first scenarios in tests/integration |
 | Coverage reporting | ✅ build report; ⬜ per-function understanding levels |
-| Z80 matching build | ⬜ needs Z80 decoder + assembler |
+| Z80 matching build | ✅ per-block reassembly with GNU z80asm |
 
 ## M6 — Native engine foundation 🔶
 | Item | State |

@@ -1,0 +1,71 @@
+# Z80 sound driver knowledge base (Z80 address space, as loaded by
+# LoadZ80Driver $079EE0). Same confidence vocabulary as symbols.toml.
+# Read by tools/disassembler/z80_driver.py.
+
+[[symbol]]
+addr = 0x0000
+name = "Z80Reset"
+kind = "code"
+confidence = "confirmed"
+note = "di; im 1; jr Z80Init."
+
+[[symbol]]
+addr = 0x0008
+name = "WaitYM"
+kind = "code"
+confidence = "strong"
+note = "RST 08: loop while YM2612 status ($4000) bit 7 (busy) is set."
+
+[[symbol]]
+addr = 0x0030
+name = "ReadPointer"
+kind = "code"
+confidence = "confirmed"
+note = "RST 30: hl = word at (hl)."
+
+[[symbol]]
+addr = 0x0028
+name = "IndexPointer"
+kind = "code"
+confidence = "confirmed"
+note = "RST 28: hl += 2*a, then falls into ReadPointer: hl = table[a]."
+
+[[symbol]]
+addr = 0x0038
+name = "Z80VBlank"
+kind = "code"
+confidence = "strong"
+note = "IM 1 interrupt (the VDP's V-int reaches the Z80 here)."
+
+[[symbol]]
+addr = 0x04DB
+name = "ProcessCommands"
+kind = "code"
+confidence = "strong"
+note = "$1C0C nonzero -> sub_0532; then the byte at $1C09: < $80 ignored; $80-$9F sub_0532; $A0-$C6 loc_05F0; $C7-$CF loc_05E7; $D0-$D3 via CommandTableD0; >= $D9 ignored."
+
+[[symbol]]
+addr = 0x0992
+name = "TrackCmdReturnA"
+kind = "code"
+confidence = "strong"
+note = "Pushed as the return address of track command handlers (inc de; jp $0982)."
+
+[[symbol]]
+addr = 0x09A2
+name = "TrackCmdReturnB"
+kind = "code"
+confidence = "strong"
+note = "Pushed as the return address of track command handlers (inc de; jp $0203)."
+
+[[jump_table]]
+addr = 0x0509
+count = 4
+name = "CommandTableD0"
+note = "Commands $D0-$D3. The range check at $04F4-$04FB admits $D0-$D8; $D4-$D8 would index past the table into code (never observed being sent)."
+
+[[jump_table]]
+addr = 0x09AD
+count = 32
+name = "TrackCommandTable"
+note = "Sequence bytes $E0-$FF inside music/effect data dispatch here (sub_097C)."

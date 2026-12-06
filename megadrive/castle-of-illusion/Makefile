@@ -25,6 +25,7 @@ inspect:
 
 disasm:
 	$(PY) tools/build/build.py
+	$(PY) tools/disassembler/z80_driver.py
 
 extract: disasm
 	$(PY) tools/assets/extract.py

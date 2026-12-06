@@ -27,6 +27,7 @@ Not legal advice. This records the project's working rules.
 | capstone | BSD-3-Clause | test-time cross-check |
 | unicorn | GPL-2.0 | test-time routine execution; not linked into the engine |
 | Genesis Plus GX (libretro core, user-installed) | non-commercial licence | loaded at test/analysis time only; never bundled or linked into the engine |
+| z80asm (GNU, Bas Wijnen) | GPL-3.0 | assembling the Z80 listing in tests; not linked |
 | pytest | MIT | tests |
 | serde, serde_json | MIT/Apache-2.0 | engine mod manifests |
 
@@ -37,7 +38,7 @@ Not legal advice. This records the project's working rules.
 | ROM validation, hashes, header | done | |
 | Human-readable 68000 disassembly | in progress | 14% of ROM traced; naming ongoing |
 | Byte-matching rebuild | done | GNU as; verified each build |
-| Z80 driver disassembly + matching build | feasible, not started | needs a Z80 decoder (to write) and a Z80 assembler (none installed; options: `sjasmplus`/`z80asm` built locally, or emit as data with commented disassembly) |
+| Z80 driver disassembly + matching build | done | own decoder; GNU z80asm unpacked locally; per-block byte-identical reassembly |
 | Dynamic analysis (traces) | per-frame: done; instruction-level: not yet | headless libretro host on Genesis Plus GX gives per-frame RAM, input scripting, screenshots, save states; no CPU trace/breakpoints through libretro |
 | Asset extraction | feasible, not started | formats must first be reverse engineered (graphics appear compressed; a decompressor-like routine sits near `$07FC00`) |
 | Native engine core | started | fixed point, RNG, timestep, replay, modding |
