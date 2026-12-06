@@ -54,7 +54,7 @@ compression and ids recorded; deterministic, cache in `extracted/`.
 |---|---|
 | Fixed-step simulation, fixed point, RNG, replay | ✅ |
 | Mod loading (manifests, order, overlay, profile) | ✅ directories; ⬜ zip |
-| Asset management / ROM cache | ⬜ depends on M4 |
+| Asset management / ROM cache | ✅ `coi-assets`: ROM SHA-256 identification, Nemesis/Enigma/palette decoders (all 261 inventoried blocks match the verified Python tools), hash-validated cache keyed by ROM + format version |
 | Window + renderer | ✅ `coi-platform` on SDL3 built locally (`tools/build/setup_sdl3.sh`, no root); framebuffer presentation with integer/letterbox scaling |
 | Input devices, audio output | ✅ keyboard + gamepads → `Buttons`; audio stream (S16 stereo); headless test + real Wayland/PulseAudio probe |
 

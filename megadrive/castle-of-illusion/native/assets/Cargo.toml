@@ -1,0 +1,9 @@
+[package]
+name = "coi-assets"
+description = "ROM validation and the game's data formats (Nemesis, Enigma, palettes, tiles)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]

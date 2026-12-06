@@ -27,7 +27,7 @@ Status: design plus a first core crate. Nothing here renders yet.
 | `coi-engine` (`native/engine`) | **started** | fixed point, RNG, timestep, input, replay/divergence. No dependencies. |
 | `coi-modding` (`native/modding`) | **started** | manifests, versions, dependency resolution, load order, asset overlay, profile |
 | `coi-gameplay` | planned | player, objects, collision, camera, levels; depends only on `coi-engine` + definitions |
-| `coi-assets` | planned | ROM validation (SHA-256), format decoders, asset cache build/validate/rebuild |
+| `coi-assets` (`native/assets`) | **started** | ROM validation (SHA-256), format decoders, asset cache build/validate/rebuild |
 | `coi-render` | planned | renderer abstraction + classic/enhanced/HD modes |
 | `coi-audio` | planned | music/SFX playback: original-driver-faithful synthesis or replacement streams |
 | `coi-platform` (`native/platform`) | **started** | window, framebuffer presentation, input devices, audio device (SDL3, hand-declared FFI) |
