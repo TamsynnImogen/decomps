@@ -16,6 +16,7 @@ inventory (tools/assets/inventory.py), each with its evidence:
   nemesis_unref  valid Nemesis blocks no pointer reaches (probably unused)
   block_defs   16x16 block definitions for sub_058F84 ($04A2F0)
   copy_src     source of a counted copy loop (lea, constant count, dbf)
+  byte_map     cmd + w/h/base header, one byte per cell (sub_00AE1E)
   sound        sound banks $070000-$0784AF (Z80 window data)
   z80_driver   Z80 driver images copied by the loader (symbol sizes)
   sprite_anim  animation tables and frame mappings (anim_extent.py)
@@ -23,7 +24,9 @@ inventory (tools/assets/inventory.py), each with its evidence:
   plane_map    uncompressed plane maps copied by the map blit ($00ADD8)
   player_art   uncompressed player frames (PlayerArtTable $016B80)
   player_art_unref?  tile art in that span no table entry reaches
-Anything else is "unclassified". For each unclassified gap the report gives
+  ref_data?    referenced from code/tables, format not decoded yet
+               (extent bounded by the next known object)
+Anything else is "unclassified" (nothing found that references it). For each unclassified gap the report gives
 the references into it (data_refs from code/tables) so the next step is
 clear. Metadata only: no ROM bytes are written.
 """
@@ -216,6 +219,29 @@ def classify(rom: bytes):
                 counts[co[1].reg] = co[0].value & 0xFFFF
             elif len(co) == 2 and co[1].kind == "an" and co[1].reg == an:
                 break
+    # Byte maps (sub_00AE1E via RAM vector $FFFFC0, and loc_07C272): long
+    # VDP command, words w-1, h-1, tile base, then w*h bytes. Starts: the
+    # bank-7 lo16 tables that feed sub_07C156 / $07ABBA, and `lea X,a1`
+    # followed by `move.l (a1)+,d0` or a call to sub_07C156.
+    bstarts = set()
+    for t in a.data_tables.values():
+        if tuple(t.fields) == ("lo16",) and t.hi == 7:
+            bstarts |= {0x070000 | u16(t.addr + 2 * i) for i in range(t.count)}
+    for k, ins in enumerate(insns[:-1]):
+        o = ins.operands
+        if ins.mnemonic == "lea" and len(o) == 2 and o[0].kind in ("absl", "pcd") \
+                and o[1].kind == "an" and o[1].reg == 1:
+            nx = insns[k + 1]
+            no = nx.operands
+            if (nx.mnemonic == "move.l" and no and no[0].kind == "post" and no[0].reg == 1
+                    and no[1].kind == "dn") or \
+                    (nx.mnemonic.startswith(("jsr", "bsr")) and no and no[0].value == 0x07C156):
+                bstarts.add(o[0].value & 0xFFFFFF)
+    for b in bstarts:
+        if 0x200 <= b < len(rom) - 10:
+            w, h = u16(b + 4) + 1, u16(b + 6) + 1
+            if w * h <= 0x2000:
+                mark(b, b + 10 + w * h, "byte_map")
     # Block definitions for sub_058F84 ($04A2F0 records: pointer, count,
     # plane flag): 8 bytes per 16x16 block, indexed by a decompressed map,
     # so each table runs to the next table (the last to the next known
@@ -254,6 +280,17 @@ def classify(rom: bytes):
                 _, used = nemesis_decompress(rom, p)
                 mark(p, p + used, "nemesis_unref")
                 changed = True
+    # Last: what is left but starts at a label that code or a table
+    # references is "referenced data, format not decoded" (extent runs to
+    # the next classified byte, so it is a bound, not a measured size).
+    for lo, hi in gaps(cls):
+        p = lo + (lo & 1)
+        if p in a.data_refs:
+            mark(lo, hi, "ref_data?")
+        else:
+            refs_in = [t for t in range(lo, hi) if t in a.data_refs]
+            if refs_in:
+                mark(refs_in[0], hi, "ref_data?")
     return a, cls, Labeller(a).names
 
 

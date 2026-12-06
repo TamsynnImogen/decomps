@@ -2419,3 +2419,19 @@ count = 31
 fields = ["u16", "u16", "u16"]
 confidence = "strong"
 note = "Scene script: records of (object type, delay, param) words, read by SceneScriptStep ($00A290-$00A2BA: index * 6). Count from SceneScripts; the four scripts are contiguous."
+
+# Unreferenced routines (no call, jump, table entry or pointer found; they
+# follow an rts and decode as complete subroutines ending in rts).
+[[symbol]]
+addr = 0x009F6E
+name = "UnusedStageSelectStep"
+kind = "code"
+confidence = "probable"
+note = "Not referenced. Reads JoyPressed: bit 6 (A) decrements and bit 4 (B) increments Stage ($FFFF42), wrapping 0..$1B (27), then writes three characters for the stage number to the VDP ($4B0C0003). Apparently a leftover stage-select step."
+
+[[symbol]]
+addr = 0x005BDE
+name = "UnusedPaletteStep_005BDE"
+kind = "code"
+confidence = "probable"
+note = "Not referenced. Uses d0*32 into $FFF780 and $FFF800 palette buffers and the object counter +$26 (wraps at $11), copying 16 words; purpose not established."

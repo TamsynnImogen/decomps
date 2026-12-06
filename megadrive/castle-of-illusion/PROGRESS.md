@@ -188,6 +188,32 @@ V-scroll raster effect, RNG.
   window and stay 32 KiB aligned (`.balign` filler); ROM size stays
   512 KiB (end filler as `.balign`), because size alone changes the sound.
 
+### Byte coverage — 2026-12-06
+* `tools/assets/coverage.py` assigns every ROM byte a class from the
+  analysis and the asset parsers (`make`-independent, metadata only):
+
+  | Class | Bytes | Evidence |
+  |---|---|---|
+  | Nemesis / Enigma / palettes | 294,491 + 2,252 | decoded from referenced pointers |
+  | code + jump tables | 81,202 + 2,864 | tracer |
+  | player art | 40,192 | `PlayerArtTable` entries, 1 KiB copies |
+  | sound banks, Z80 images | 33,884 + 6,719 | bank window; loader lengths |
+  | sprite animations + mappings | 17,490 | `anim_extent.py` from `+$06` pointers |
+  | object placement | 10,046 | `spawns.py` (all rounds) |
+  | declared data tables | 6,640 | `symbols.toml` (round headers, scene scripts, …) |
+  | plane maps, byte maps, block defs, copy sources | 8,315 | sizes from the code that copies them |
+  | probable (`?`): filler, unreached player art, unreferenced Nemesis | 10,640 | see below |
+  | **referenced, format not decoded** (`ref_data?`) | 6,859 | extent bounded by next object |
+  | **unreferenced, unknown** | 2,932 | — |
+* New findings: animation frame count is the byte compared at
+  `$001ADA-$001AE4` (frames 0..n-1); round headers are `$2E` bytes
+  (`$00E8B6-$00E8D8` + `sub_00EEAC`); scene scripts are 6-byte records
+  (`$00A290`); `sub_00AE1E` / `loc_07C272` draw byte maps (cmd, w-1, h-1,
+  base, bytes); a valid Nemesis block at `$049900` (150 tiles) and the art
+  between player frames 64 and 65 are reached by nothing (probably
+  unused); two unreferenced routines now traced: `UnusedStageSelectStep`
+  (`$009F6E`, A/B step Stage 0-27 and print it) and `$005BDE`.
+
 ### Milestone 2/6 starts
 * Object system structure (slots, type dispatch, state dispatch, fields):
   docs/objects.md.
@@ -200,10 +226,10 @@ V-scroll raster effect, RNG.
 | Measure | Value |
 |---|---|
 | Rebuild | **byte-identical** (SHA-256 matches) |
-| Instructions traced | 20,047, all emitted symbolically (0 raw) |
-| Code bytes | 81,030 (15.5% of ROM) |
+| Instructions traced | 20,101, all emitted symbolically (0 raw) |
+| Code bytes | 81,202 (15.5% of ROM) |
 | Jump-table bytes | 7,798 |
-| Unclassified data bytes | 435,460 |
+| Data not yet decoded | 6,859 referenced + 2,932 unreferenced (`coverage.py`) |
 | Relocatable | shift test passes (video + sound), see above |
 | Indirect jump/call sites | all resolved by a table or explained |
 | Analysis problems | 0 |
@@ -273,9 +299,12 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
   (`indirect_flow` in `build/disasm_report.json`; `make disasm` prints any
   unresolved one). Code only reachable through pointers stored in data
   (not via a jump table) may still be untraced.
-* ~28% of the ROM is still unclassified: uncompressed art (player frames
-  at `$016B80`), sprite mappings, animation scripts, level layouts,
-  object placement, the sound bank's songs and voices.
+* 1.9% of the ROM is not decoded (`tools/assets/coverage.py`): 6,859
+  bytes referenced by code whose layout is not yet read (small per-object
+  constant tables, mostly), 2,932 bytes with no reference found. "Sound"
+  (33,884) and "Z80 images" are classified by extent only: the song and
+  voice formats inside them are not decoded. The `fill?` class (5,450
+  bytes of $00/$FF runs) is a heuristic.
 * Object type ids `$5C`, `$5E`, `$63` point at non-code (presumed unused).
 * Header region field is "US" ("S" is non-standard); serial prefix "Gk".
 * Emulator traces are per-frame only (libretro has no CPU trace API).
@@ -285,7 +314,7 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 
 ## Test results (2026-12-06)
 
-* `make test`: **68 passed** (Python: unit, ROM identity, matching build,
+* `make test`: **71 passed** (Python: unit, ROM identity, matching build,
   capstone cross-check, routine execution, emulator integration).
 * `make native-test`: **35 passed** (engine 15, gameplay 5, modding 14,
   example-mod integration 1).
