@@ -5,7 +5,11 @@
 # Two local changes to the upstream source, nothing distributed:
 #  * libretro/link.T also exports set_cpu_hook and m68k_get_reg;
 #  * core/debug/cpuhook.h declares cpu_hook `extern` (upstream defines it
-#    in the header, which fails to link with GCC's default -fno-common).
+#    in the header, which fails to link with GCC's default -fno-common);
+#  * sound-chip writes are reported through the same hook (upstream has
+#    the HOOK_Z80_W type but never calls it): YM2612 port writes as
+#    (HOOK_Z80_W, 0x100 | port, master clock, value), PSG writes as
+#    (HOOK_Z80_W, 0x200, master clock, value), from either CPU.
 #
 # Output: build/cores/gpgx_trace_libretro.so (no root needed).
 set -euo pipefail
@@ -20,6 +24,28 @@ git -C "$S" fetch -q --depth 1 origin "$REV" 2>/dev/null || true
 git -C "$S" checkout -q --force "$REV"
 sed -i 's/global: retro_\*;/global: retro_*; set_cpu_hook; m68k_get_reg;/' "$S/libretro/link.T"
 sed -i 's/^void (\*cpu_hook)(/extern void (*cpu_hook)(/' "$S/core/debug/cpuhook.h"
+python3 - "$S" <<'PY'
+import sys, re
+S = sys.argv[1]
+def patch(path, old, new):
+    p = f"{S}/{path}"; t = open(p, newline="").read()
+    eol = "\r\n" if "\r\n" in t else "\n"
+    old, new = old.replace("\n", eol), new.replace("\n", eol)
+    if new in t:
+        return
+    assert t.count(old) == 1, (path, old)
+    open(p, "w", newline="").write(t.replace(old, new))
+hook = "#ifdef HOOK_CPU\n#include \"cpuhook.h\"\n#endif\n"
+patch("core/sound/sound.c", '#include "blip_buf.h"\n', '#include "blip_buf.h"\n' + hook)
+patch("core/sound/psg.c", '#include "blip_buf.h"\n', '#include "blip_buf.h"\n' + hook)
+for fn in ("YM2612_Write", "YM3438_Write"):
+    patch("core/sound/sound.c", f"static void {fn}(unsigned int cycles, unsigned int a, unsigned int v)\n{{\n",
+          f"static void {fn}(unsigned int cycles, unsigned int a, unsigned int v)\n{{\n"
+          "#ifdef HOOK_CPU\n  if (cpu_hook) cpu_hook(HOOK_Z80_W, 0x100 | a, cycles, v);\n#endif\n")
+patch("core/sound/psg.c", "void psg_write(unsigned int clocks, unsigned int data)\n{\n",
+      "void psg_write(unsigned int clocks, unsigned int data)\n{\n"
+      "#ifdef HOOK_CPU\n  if (cpu_hook) cpu_hook(HOOK_Z80_W, 0x200, clocks, data);\n#endif\n")
+PY
 make -s -C "$S" -f Makefile.libretro clean >/dev/null 2>&1 || true
 make -s -C "$S" -j"$(nproc)" -f Makefile.libretro HOOK_CPU=1 >/dev/null
 mkdir -p "$B/cores"

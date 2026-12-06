@@ -268,9 +268,21 @@ Never requested: effects `$A4` (same data as `$A5`), `$AF`, `$BA`, `$C6`.
 None of the 68000's sound writes and none of the queue commands in the
 sound data produce them. Every song is requested.
 
+## Register logs from the game (VGM) — confirmed
+
+`tools/trace_analyser/sound_log.py` starts sound-test entries in the
+hooked trace core (docs/build-and-verify.md) and records every YM2612
+port write and PSG write with its master-clock time, written out as VGM
+1.50 (`build/sound/`, game content, never committed). All 25 sound-test
+entries record. Check of the log against the emulator's own audio output
+(entry 0, song `$81`, 20 s): rendering the VGM with libgme (ffmpeg) and
+comparing loudness envelopes (RMS per 50 ms) gives correlation 0.968
+once libgme's trim of the 2.0 s of leading silence is aligned. This is
+the reference for a data-driven sequencer model.
+
 ## Not done yet
 
-* Write a converter (sound data → a documented intermediate format) and
-  an offline renderer to compare against recordings from the emulator.
+* A converter from the song data alone (sequencer model) checked against
+  the register logs; an offline FM/PSG renderer for the native port.
 * Name the remaining effect ids from their sites (most are boss
   actions); confirm the tentative meanings in the emulator.

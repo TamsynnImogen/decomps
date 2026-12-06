@@ -13,6 +13,11 @@ an InsnTracer installed on the host receives every executed instruction
         h.run(60)
     t.pcs                        # executed PCs in order
 
+With sound=True every YM2612 port write and PSG write is recorded with
+its frame and master-clock time (tools/build/setup_gpgx_trace.sh patches
+the core to report them); cpu=False skips the per-instruction callback
+work for sound-only captures (the hook is still called per instruction).
+
 A Python callback per instruction costs about a microsecond or more, so
 trace windows of frames, not whole playthroughs. With the hook removed
 (outside the block) the core runs at full speed.
@@ -35,13 +40,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TRACE_CORE = ROOT / "build" / "cores" / "gpgx_trace_libretro.so"
 
-HOOK_M68K_E, HOOK_M68K_R, HOOK_M68K_W = 1, 2, 4
+HOOK_M68K_E, HOOK_M68K_R, HOOK_M68K_W, HOOK_Z80_W = 1, 2, 4, 1 << 11
 HOOK_CB = C.CFUNCTYPE(None, C.c_int, C.c_int, C.c_uint, C.c_uint)
 REG_NAMES = [f"d{i}" for i in range(8)] + [f"a{i}" for i in range(8)] + ["pc", "sr"]
 
 
 class InsnTracer:
-    def __init__(self, host, regs=False, memory=False, limit=None):
+    def __init__(self, host, regs=False, memory=False, limit=None, sound=False, cpu=True):
         lib = host.lib
         if not hasattr(lib, "set_cpu_hook"):
             raise RuntimeError(f"{host.core_path} has no CPU hook; build it with "
@@ -50,6 +55,11 @@ class InsnTracer:
         self.lib.m68k_get_reg.restype = C.c_uint
         self.lib.m68k_get_reg.argtypes = [C.c_int]
         self.regs, self.memory, self.limit = regs, memory, limit
+        self.cpu, self.sound_on = cpu, sound
+        self.host = host
+        # (frame, master clock in frame, chip 'fm'/'psg', port, value):
+        # every sound-chip write from either CPU (local core patch).
+        self.sound: list[tuple] = []
         self.pcs: list[int] = []
         self.states: list[tuple] = []        # regs at each instruction
         self.accesses: list[tuple] = []      # (insn index, 'r'/'w', width, addr, value)
@@ -57,6 +67,13 @@ class InsnTracer:
         self._null = C.cast(None, HOOK_CB)
 
     def _hook(self, kind, width, addr, value):
+        if kind == HOOK_Z80_W:
+            if self.sound_on:
+                chip = "fm" if width & 0x100 else "psg"
+                self.sound.append((self.host.frame_number, addr, chip, width & 3, value & 0xFF))
+            return
+        if not self.cpu:
+            return
         if kind == HOOK_M68K_E:
             if self.limit is not None and len(self.pcs) >= self.limit:
                 return

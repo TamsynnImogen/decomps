@@ -102,3 +102,21 @@ def test_memory_accesses_recorded(traced):
     reg1 = [v for _, rw, w, addr, v in t.accesses if rw == "w" and w == 2
             and addr == 0xC00004 and v >> 8 == 0x81]
     assert 0x8114 in reg1 and 0x8174 in reg1
+
+
+def test_sound_log_vgm(rom):
+    """Sound-test entry 0 (song $81) recorded as chip writes: YM2612 key
+    on/off (register $28) and PSG writes appear, times are monotonic, and
+    the VGM has a valid header and total length. (Opens its own host on
+    the same core library, which resets the `traced` fixture's host:
+    keep this test after the ones using that fixture.)"""
+    import struct
+    import sound_log
+    w, _ = sound_log.capture(0, 180)
+    times = [m for m, _, _, _ in w]
+    assert times == sorted(times)
+    fm_regs = [v for _, chip, port, v in w if chip == "fm" and port == 0]
+    assert 0x28 in fm_regs and any(chip == "psg" for _, chip, _, _ in w)
+    v = sound_log.to_vgm(w)
+    assert v[:4] == b"Vgm " and struct.unpack_from("<I", v, 0x04)[0] == len(v) - 4
+    assert abs(struct.unpack_from("<I", v, 0x18)[0] / 44100 - times[-1] / sound_log.MCLK) < 0.01
