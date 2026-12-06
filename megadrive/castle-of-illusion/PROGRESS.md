@@ -111,6 +111,13 @@ V-scroll raster effect, RNG.
 * `PlayerPower`/`PlayerTries`/`InvincibilityTimer`, `DamagePlayer`,
   `LoseLifeNow`. docs/levels.md.
 
+### Object placement (M3/M4) — 2026-12-06
+* Start objects and streaming spawn lists per round (Nemesis or raw,
+  128-pixel cell grid, difficulty-filtered records) fully decoded;
+  `tools/assets/spawns.py` for all 29 rounds. Confirmed in the emulator,
+  including an original data bug (an extra off-map object on Hard in the
+  first round). docs/objects.md.
+
 ### Disassembly coverage — 2026-12-06
 * Resolved the last 6 unresolved indirect sites (new `byte_rel` table
   format; `DispatchByState` helper); the report now classifies every
@@ -167,6 +174,7 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 | Static round reconstruction (forest 0/0 plane A, palette) | renderer vs emulator RAM/VRAM/palette; integration test |
 | Demo stages 2, 6, 25 = rounds 0/2, 1/1, 4/2 | `DemoStages` vs emulator `CurrentLevel/Round` |
 | Collision types 1, 2, 5, 6, 9, 13, 14; POWER/TRIES/invincibility | teleport experiments in real games; integration test |
+| Object placement format; forest 0/0 start-list off-by-one on Hard | emulator RAM and spawned objects vs parser; integration test |
 
 ## Unverified / inferred (needs dynamic evidence)
 
@@ -198,7 +206,7 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 
 ## Test results (2026-12-06)
 
-* `make test`: **60 passed** (Python: unit, ROM identity, matching build,
+* `make test`: **61 passed** (Python: unit, ROM identity, matching build,
   capstone cross-check, routine execution, emulator integration).
 * `make native-test`: **35 passed** (engine 15, gameplay 5, modding 14,
   example-mod integration 1).
@@ -209,7 +217,8 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 1. Assets, next layer: replay setup-code patches and animated tiles in
    the round renderer; sprite mappings and animations; uncompressed player
    art (`$016B80`); object placement per round; collision type meanings.
-2. Name object types with frame_trace (slot type ids per screen).
+2. Name object types: placements are known (spawns.py); identify each
+   type on screen.
 3. Sound: name track commands, decode note/instrument formats, map game
    events to sound ids.
 4. Rest of the player: walk acceleration routine, jump start, swimming,

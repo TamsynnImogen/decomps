@@ -338,3 +338,66 @@ def test_collision_types(emu):
     assert log[-1]["power"] == 2 and log[-1]["tries"] == 3
     assert max(s["invuln"] for s in log) == 0x5B
     assert min(s["vy"] for s in log) == -7.0
+
+
+def _start_game(h, difficulty=0):
+    h.load_state(h.boot_state)
+    h.run(400)
+    h.run(6, {"START"}); h.run(300)
+    h.run(6, {"START"})
+    for i in range(4000):
+        if h.u16(0xF300) == 0x0E and h.u16(PLAYER) == 1:
+            return
+        if h.u16(0xF300) != 0x0E:
+            h.write(0xFF0F, bytes([difficulty]))      # option copied to Difficulty
+        h.run(1, {"START"} if (i // 8) % 2 else set())
+    pytest.fail("did not reach gameplay")
+
+
+def _live_objects(r, groups=((0xD000, 48), (0xDC40, 15))):
+    out = []
+    for base, n in groups:
+        for i in range(n):
+            p = base + 0x40 * i
+            t = int.from_bytes(r[p:p + 2], "big")
+            if t:
+                out.append(dict(slot=p, type=t, spawn=int.from_bytes(r[p + 0x24:p + 0x26], "big"),
+                                x=_s32(r[p + 0x10:p + 0x14]) >> 16, y=_s32(r[p + 0x14:p + 0x18]) >> 16))
+    return out
+
+
+def test_object_placement(emu, rom):
+    """Forest 0/0 on Normal: SpawnListRam equals our decoding of
+    SpawnLists (spawned bits aside); start objects are the Normal records of
+    StartObjects; every object spawned while walking right is the record
+    its +$24 points at, at that record's position when it appears. On Hard
+    the miscounted start list adds a type 4 object at x = $B009."""
+    from assets.spawns import spawn_list_bytes, parse_spawn_list, start_objects
+    d = rom.data
+    _start_game(emu, 0)
+    _, _, data = spawn_list_bytes(d, 0, 0)
+    sp = parse_spawn_list(data)
+    by_off = {rec["spawned_offset"]: rec for g in sp["groups"].values() for rec in g["records"]}
+    r = emu.ram()
+    flags = set(by_off)
+    assert all(a == b for i, (a, b) in enumerate(zip(r[0xCA00:0xCA00 + len(data)], data))
+               if i not in flags)
+    _, st = start_objects(d, 0, 0)
+    want = sorted((o["type"], o["x"], o["y"]) for o in st if "normal" in o["difficulties"])
+    have = sorted((o["type"], o["x"], o["y"]) for o in _live_objects(r) if not o["spawn"])
+    assert [w for w in want if w not in have] == []
+    seen, checked = set(), 0
+    for f in range(1200):
+        emu.run(1, {"RIGHT"} | ({"C"} if f % 40 < 12 else set()))
+        for o in _live_objects(emu.ram()):
+            if not o["spawn"] or o["spawn"] in seen:
+                continue
+            seen.add(o["spawn"])
+            rec = by_off[o["spawn"] - 0xCA00]
+            assert o["type"] == rec["type"] and "normal" in rec["difficulties"]
+            assert abs(o["x"] - rec["x"]) <= 8 and abs(o["y"] - rec["y"]) <= 8
+            checked += 1
+    assert checked >= 10
+    _start_game(emu, 1)
+    extra = [o for o in _live_objects(emu.ram()) if o["type"] == 4]
+    assert [(o["x"], o["y"]) for o in extra] == [(0xB009 - 0x10000, 2)]

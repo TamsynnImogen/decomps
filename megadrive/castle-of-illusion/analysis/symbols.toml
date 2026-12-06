@@ -1205,3 +1205,46 @@ name = "PlayerSwimMove"
 kind = "code"
 confidence = "confirmed"
 note = "Movement in water (player states $27/$28 via $00B292): slow fall capped at $14000, probes at $00BB7E where only types 9-12 (water) are passable. Emulator: state $27 inside type 9."
+
+# ---------------------------------------------------------------- object placement
+[[symbol]]
+addr = 0x06D78E
+name = "SpawnLists"
+kind = "data"
+confidence = "confirmed"
+note = "Per level a word offset to long pointers per round. Data: word (bit 15 = Nemesis follows), then the list LoadRoundObjects puts at SpawnListRam. tools/assets/spawns.py; decoded list equals RAM in the emulator."
+
+[[symbol]]
+addr = 0x06D80E
+name = "StartObjects"
+kind = "data"
+confidence = "confirmed"
+note = "Per level/round: count byte (n-1), 7-byte records (flags, type, param, y, x) spawned at round start. Forest 0/0's count is one too high: on Hard/Practice the first record of 0/1's list spawns as type 4 at x=$B009 (emulator)."
+
+[[symbol]]
+addr = 0x06D6B4
+name = "LoadRoundObjects"
+kind = "code"
+confidence = "confirmed"
+note = "Called by LevelStart: unpack SpawnLists[level][round] to SpawnListRam, then spawn StartObjects filtered by Difficulty."
+
+[[symbol]]
+addr = 0x06D52A
+name = "UpdateSpawns"
+kind = "code"
+confidence = "strong"
+note = "When the camera crosses a 128-pixel boundary (Plane A scroll vs previous), spawn the groups of the row/column of cells coming into range ($06D550 horizontal, $06D5BA vertical)."
+
+[[symbol]]
+addr = 0x06D612
+name = "SpawnCellGroup"
+kind = "code"
+confidence = "confirmed"
+note = "Spawn group grid[cell]: skip records whose flags bit Difficulty is set, or bit 5 with cond 0, or already spawned (bit 0 of the spawned byte); slot group by flags bits 7/6; slot +$24 = address of the spawned byte."
+
+[[symbol]]
+addr = 0xFFFFCA00
+name = "SpawnListRam"
+kind = "ram"
+confidence = "confirmed"
+note = "The current round's spawn list (see SpawnLists)."
