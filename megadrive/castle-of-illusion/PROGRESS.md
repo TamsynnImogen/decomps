@@ -102,6 +102,15 @@ V-scroll raster effect, RNG.
   plus an unexplained clock-tower palette difference.
 * Host: `calibrate_vram()`/`vram()` read VRAM out of the save state.
 
+### Collision types and health (M3) — 2026-12-06
+* All 18 collision types through the four probe tables (floor, ceiling,
+  two walls; three newly traced): solid, jump-through platform, half
+  block, slide slopes, pit, sinking, water, head-height death, damaging
+  floor. Confirmed in real games by teleporting the player onto each type
+  (integration test). Swimming movement explained.
+* `PlayerPower`/`PlayerTries`/`InvincibilityTimer`, `DamagePlayer`,
+  `LoseLifeNow`. docs/levels.md.
+
 ### Disassembly coverage — 2026-12-06
 * Resolved the last 6 unresolved indirect sites (new `byte_rel` table
   format; `DispatchByState` helper); the report now classifies every
@@ -121,7 +130,7 @@ V-scroll raster effect, RNG.
 | Measure | Value |
 |---|---|
 | Rebuild | **byte-identical** (SHA-256 matches) |
-| Instructions traced | 19,950, all emitted symbolically (0 raw) |
+| Instructions traced | 20,001, all emitted symbolically (0 raw) |
 | Code bytes | 73,930 (14.1% of ROM) |
 | Jump tables | 11 manual + 167 automatic |
 | Indirect jump/call sites | 18; all resolved by a table or explained |
@@ -157,6 +166,7 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 | Forest map = Nemesis `$022D0E` at `$FF2000`; collision table from `$00EF28` | emulator RAM vs decoder output |
 | Static round reconstruction (forest 0/0 plane A, palette) | renderer vs emulator RAM/VRAM/palette; integration test |
 | Demo stages 2, 6, 25 = rounds 0/2, 1/1, 4/2 | `DemoStages` vs emulator `CurrentLevel/Round` |
+| Collision types 1, 2, 5, 6, 9, 13, 14; POWER/TRIES/invincibility | teleport experiments in real games; integration test |
 
 ## Unverified / inferred (needs dynamic evidence)
 
@@ -188,7 +198,7 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 
 ## Test results (2026-12-06)
 
-* `make test`: **59 passed** (Python: unit, ROM identity, matching build,
+* `make test`: **60 passed** (Python: unit, ROM identity, matching build,
   capstone cross-check, routine execution, emulator integration).
 * `make native-test`: **35 passed** (engine 15, gameplay 5, modding 14,
   example-mod integration 1).
@@ -202,8 +212,8 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 2. Name object types with frame_trace (slot type ids per screen).
 3. Sound: name track commands, decode note/instrument formats, map game
    events to sound ids.
-4. Rest of the player: walk acceleration routine, jump start, collision,
-   damage/health (POWER stars), lives (TRIES).
+4. Rest of the player: walk acceleration routine, jump start, swimming,
+   enemy contact (`$0092D2`).
 5. Instruction-level traces when needed: MAME's debugger (RPM unpacked
    locally) or BlastEm.
 

@@ -182,6 +182,17 @@ class LibretroHost:
             self.run(1, self.buttons)
         raise RuntimeError("cannot determine RAM byte order")
 
+    def write(self, addr, data: bytes):
+        """Write 68000-order bytes to work RAM (for experiments: teleporting
+        the player, setting variables). Not used by any verification that
+        claims to observe unmodified behaviour."""
+        a = addr & 0xFFFF
+        for i, b in enumerate(data):
+            o = a + i
+            if self.ram_swapped:
+                o ^= 1
+            C.memset(self._ram_ptr + o, b, 1)
+
     def u8(self, addr):
         return self.ram()[addr & 0xFFFF]
 

@@ -1067,3 +1067,141 @@ name = "LevelStart"
 kind = "code"
 confidence = "strong"
 note = "Game-state handler that loads a stage: common art and palette, SetLevelRoundFromStage, stage art, LoadArtList, LoadStagePalette, round setup ($00DC2A), LoadRoundHeader."
+
+# Collision-type dispatch tables sharing the jmp at $00BEDE (loc_00BED8).
+[[jump_table]]
+addr = 0x00BFA6
+site = [0x00BEDE]
+format = "word_rel"
+count = 18
+confidence = "strong"
+note = "Ceiling probe (sub_00BF9A). Bounded by its lowest target $00BFCA, directly after the table; same 18 types as the floor table."
+
+[[jump_table]]
+addr = 0x00C064
+site = [0x00BEDE]
+format = "word_rel"
+count = 18
+confidence = "strong"
+note = "Left-wall probe (sub_00C058). Bounded by its lowest target $00C088, directly after the table."
+
+[[jump_table]]
+addr = 0x00C0C6
+site = [0x00BEDE]
+format = "word_rel"
+count = 18
+confidence = "strong"
+note = "Right-wall probe (sub_00C0BA). Bounded by its lowest target $00C0EA, directly after the table."
+
+# ---------------------------------------------------------------- collision / health
+[[symbol]]
+addr = 0xFFFFF322
+name = "PlayerPower"
+kind = "ram"
+confidence = "confirmed"
+note = "POWER (hit points), 3 at the start of a Normal game; -1 per hit (DamagePlayer), 0 on instant death. Emulator."
+
+[[symbol]]
+addr = 0xFFFFF324
+name = "PlayerTries"
+kind = "ram"
+confidence = "confirmed"
+note = "TRIES (lives), 3 at the start; -1 when POWER runs out or on instant death. Emulator."
+
+[[symbol]]
+addr = 0xFFFFF446
+name = "InvincibilityTimer"
+kind = "ram"
+confidence = "confirmed"
+note = "Frames of invincibility after a hit: $5B (91) from DamagePlayer, $52 elsewhere ($00AF04); counted down at $00B7A0."
+
+[[symbol]]
+addr = 0xFFFFF450
+name = "PlayerDying"
+kind = "ram"
+confidence = "strong"
+note = "Set when the player starts dying (instant-death handler $00CA82 and others); blocks a second death."
+
+[[symbol]]
+addr = 0xFFFFF410
+name = "FloorContact"
+kind = "ram"
+confidence = "confirmed"
+note = "Bit per floor probe that hit ground this frame: 0 centre, 1 x-8, 2 x+8, 6 x+4, 7 x-4; bit 3 = on a slide slope. Emulator: $07 standing, $03/$05 on a ledge edge, $08 sliding."
+
+[[symbol]]
+addr = 0xFFFFF408
+name = "SlopeContact"
+kind = "ram"
+confidence = "confirmed"
+note = "1 = on a type 4 (down-left) slope, 2 = on a type 5 (down-right) slope. Emulator (type 5)."
+
+[[symbol]]
+addr = 0xFFFFF44E
+name = "PitContact"
+kind = "ram"
+confidence = "strong"
+note = "Set by collision type 6 or by object $002450; consumed by $00CA64 (instant death)."
+
+[[symbol]]
+addr = 0x0092EE
+name = "DamagePlayer"
+kind = "code"
+confidence = "confirmed"
+note = "InvincibilityTimer=$5B, PlayerPower-1; at 0 sets the death flag ($FFDC31 bit 2) and PlayerTries-1; sound $A3. Emulator: type 14 floor."
+
+[[symbol]]
+addr = 0x00BD6A
+name = "LoseLifeNow"
+kind = "code"
+confidence = "confirmed"
+note = "PlayerPower=0, PlayerTries-1, HUD update. Emulator: type 6 floor."
+
+[[symbol]]
+addr = 0x00BCB0
+name = "PlayerMoveAndCollide"
+kind = "code"
+confidence = "strong"
+note = "Normal player movement: y+=vy, floor probes (centre with slopes, x-8, x+8, x+-4 in states <= 2), head probes (-32, x+-8), x+=vx, wall probes at heights -2/-16/-32 on each side, then type-7 slowdown."
+
+[[symbol]]
+addr = 0x00BD9E
+name = "ProbeFloorCentre"
+kind = "code"
+confidence = "strong"
+note = "Centre floor probe: handles types 4/5 (slide slopes) and continuing slope contact; otherwise the floor table."
+
+[[symbol]]
+addr = 0x00BED0
+name = "ProbeFloor"
+kind = "code"
+confidence = "confirmed"
+note = "GetCollisionType, then dispatch through the 18-entry floor table $00BEE2 (shared jmp $00BEDE)."
+
+[[symbol]]
+addr = 0x00BF9A
+name = "ProbeCeiling"
+kind = "code"
+confidence = "strong"
+note = "Ceiling table $00BFA6: 1/3/8 bump the head (sound $A7), 13 kills, 7 kills if also at -40, 9 splash (object $93, sound $B0)."
+
+[[symbol]]
+addr = 0x00C058
+name = "ProbeWallLeft"
+kind = "code"
+confidence = "strong"
+note = "Left-wall table $00C064: 1/8 solid, 3 solid in the upper half, 5 solid unless sliding or airborne, 7 slowdown."
+
+[[symbol]]
+addr = 0x00C0BA
+name = "ProbeWallRight"
+kind = "code"
+confidence = "strong"
+note = "Right-wall table $00C0C6: as the left one with type 4 instead of 5."
+
+[[symbol]]
+addr = 0x00B9FE
+name = "PlayerSwimMove"
+kind = "code"
+confidence = "confirmed"
+note = "Movement in water (player states $27/$28 via $00B292): slow fall capped at $14000, probes at $00BB7E where only types 9-12 (water) are passable. Emulator: state $27 inside type 9."

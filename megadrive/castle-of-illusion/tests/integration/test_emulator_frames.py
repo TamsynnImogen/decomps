@@ -276,3 +276,65 @@ def test_round_render_matches_emulator(emu, rom):
         vram[32 * t:32 * t + 32] = v[32 * t:32 * t + 32]
     assert cr == cram
     assert render_plane(d, ram, vram, cr, 0, 0, "a") == render_plane(d, r, v, cram, 0, 0, "a")
+
+
+def _start_stage(h, stage):
+    """New game with Stage ($FFFF42) forced to `stage` until the level
+    loads (an experiment setup; the stage tables do the rest)."""
+    h.load_state(h.boot_state)
+    h.run(400)
+    h.run(6, {"START"}); h.run(300)
+    h.run(6, {"START"})
+    for i in range(4000):
+        if h.u16(0xF300) == 0x0E and h.u16(PLAYER) == 1:
+            h.run(30)
+            return
+        if h.u16(0xF300) != 0x0E:
+            h.write(0xFF42, stage.to_bytes(2, "big"))
+        h.run(1, {"START"} if (i // 8) % 2 else set())
+    pytest.fail("did not reach gameplay")
+
+
+def _drop_player(h, bx, by, frames=90):
+    """Teleport the player just above block (bx, by), at rest, and run."""
+    h.write(PLAYER + 0x10, ((bx * 16 + 8) << 16).to_bytes(4, "big"))
+    h.write(PLAYER + 0x14, ((by * 16 - 6) << 16).to_bytes(4, "big"))
+    h.write(PLAYER + 0x18, bytes(8))
+    out = []
+    for _ in range(frames):
+        h.run(1)
+        r = h.ram()
+        out.append(dict(state=r[0xDC03], y=_s32(r[0xDC14:0xDC18]) / 65536,
+                        vy=_s32(r[0xDC1C:0xDC20]) / 65536, slope=r[0xF408],
+                        power=int.from_bytes(r[0xF322:0xF324], "big"),
+                        tries=int.from_bytes(r[0xF324:0xF326], "big"),
+                        invuln=r[0xF446]))
+    return out
+
+
+def test_collision_types(emu):
+    """Collision types in a real game (docs/levels.md): 2 platform,
+    5 slide slope, 6 instant death (forest round 2, stage 2); 14 damage and
+    bounce (stage 21)."""
+    _start_stage(emu, 2)
+    assert (emu.u16(0xFF44), emu.u16(0xFF46)) == (0, 2)
+    base = emu.save_state()
+    # type 6 at block (18,14): death state $21, POWER 0, one TRY lost
+    log = _drop_player(emu, 18, 14)
+    assert 0x21 in {s["state"] for s in log}
+    assert (log[-1]["power"], log[-1]["tries"]) == (0, 2)
+    # type 2 at (84,4): lands on the block top
+    emu.load_state(base)
+    log = _drop_player(emu, 84, 4)
+    assert log[-1]["y"] == 64 and log[-1]["vy"] == 0
+    # type 5 at (101,11): slide state $1D, SlopeContact 2, vy held at 3.5
+    emu.load_state(base)
+    log = _drop_player(emu, 101, 11)
+    assert log[-1]["state"] == 0x1D and log[-1]["slope"] == 2 and log[-1]["vy"] == 3.5
+    # type 14 at (4,28), stage 21: one POWER lost, 91 frames invincible,
+    # bounced with vy = -7
+    _start_stage(emu, 21)
+    log = _drop_player(emu, 4, 28)
+    assert log[-1]["power"] == 2 and log[-1]["tries"] == 3
+    assert max(s["invuln"] for s in log) == 0x5B
+    assert min(s["vy"] for s in log) == -7.0

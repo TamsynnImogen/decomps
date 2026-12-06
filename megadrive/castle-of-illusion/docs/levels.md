@@ -94,28 +94,58 @@ Levels are grids of 16×16-pixel blocks, one byte per block.
 block `$022D0E` (entry 9 of the map table used by `LoadMapsByIndex`):
 its decompressed bytes equal RAM `$FF2000`–`$FF2EFF` in a real run.
 
-## Collision — strong
+## Collision — confirmed (types 1, 2, 5, 6, 9, 13, 14), strong (rest)
 
 `GetCollisionType` (`$009454`): position + offset → block →
 `CollisionTypes[block]` (`$FF1400`, 256 bytes). The type tables live in
 Enigma block `$00EF28` (map-table entry 68), decompressed to `$FFA000`:
 a word offset index, then 256-byte tables; `LoadCollisionTypes` copies the
-round's table. Observed forest values: 0 = air, 1 = solid; 2, 4, 5, 6
-also occur (meanings not yet tested).
+round's table.
 
-Floor probing (`$00BED0`) dispatches on the type through the 18-entry table
-at `$00BEE2`: types 0, 7, 9–13, 15–17 do nothing; 1/8, 2, 3, 4, 5, 6 and
-14 have handlers (slopes and special floors are the likely meanings; not
-yet confirmed).
+`PlayerMoveAndCollide` (`$00BCB0`) moves the player and probes the map
+(positions relative to the feet, x is the centre):
 
-One movement mode (`$00B9FE`: slow fall capped at `$14000`, then probes at
-`$00BB7E`) treats types 9–12 as passable for ceiling/wall checks and
-everything else as solid; which player state uses it is not yet known.
+1. y += vy; floor probes at the centre (`ProbeFloorCentre`, handles
+   slopes), x−8, x+8, and x±4 in standing states; each probe that finds
+   ground sets its bit in `FloorContact` (`$FFF410`).
+2. Head probes at y−32, x±8 (`ProbeCeiling`).
+3. x += vx; wall probes at y−2, −16, −32 on each side (`ProbeWallLeft`,
+   `ProbeWallRight`).
+
+Each probe dispatches the type through its own 18-entry table, all sharing
+the `jmp` at `$00BEDE` (floor `$00BEE2`, ceiling `$00BFA6`, left wall
+`$00C064`, right wall `$00C0C6`):
+
+| Type | Floor | Ceiling | Walls | Meaning | Evidence |
+|---|---|---|---|---|---|
+| 0 | — | — | — | empty | |
+| 1, 8 | land: y snapped to the block top, vy = 0 | head bump (sound `$A7`) | solid | solid | emulator (1) |
+| 2 | land only when falling and the feet were above the block last frame | — | — | jump-through platform | emulator: lands from above, the forest demo jumps up through it |
+| 3 | land at mid-block when the feet are in the lower half | head bump | solid in the upper half | half-height block | code only; no round uses it |
+| 4 / 5 | slide: x kept on the 45° diagonal, vy held at `$38000`, state `$1E`/`$1D`, `SlopeContact` 1/2 | — | right (4) / left (5) wall solid unless sliding or airborne | slide slope, down-left / down-right | emulator (5) |
+| 6 | `PitContact` → `LoseLifeNow`: POWER 0, TRIES −1, state `$21`/`$22`, sound `$A6` | — | — | instant death (pit) | emulator |
+| 7 | — | kills if the block at y−40 is type 7 as well | vx/2, vy/4 | sinking (quicksand/mud?) | code only; no static map uses it |
+| 9–12 | — | 9: splash object `$93`, sound `$B0` (rounds 0–3) | — | water; the only passable types while swimming | emulator: state `$27` in type 9 |
+| 13 | — | kills (death flag `$FFDC31` bit 2) | — | deadly at head height | emulator: state `$1F`, TRIES −1 (clock tower 4/0) |
+| 14 | `DamagePlayer` (POWER −1, 91 invincible frames, sound `$A3`), then vy = −7 px/frame | — | — | damaging floor (spikes) | emulator (stage 21) |
+| 15–17 | — | — | — | no map effect; 15 occurs 6 times in level 3, its use is unknown | |
+
+Swimming (player states `$27`/`$28` → `$00B292` → `PlayerSwimMove`
+`$00B9FE`) uses different probes (`$00BB7E`): fall capped at `$14000`
+(1.25 px/frame), and every type except 9–12 blocks, including 0. That is
+why those probes looked inverted when read alone.
+
+Health: `PlayerPower` (`$FFF322`, 3 at the start of a Normal game) and
+`PlayerTries` (`$FFF324`, 3); `InvincibilityTimer` (`$FFF446`).
+
+`tests/integration/test_emulator_frames.py::test_collision_types` starts
+real games at stages 2 and 21, drops the player onto blocks of types 6, 2,
+5 and 14, and checks the outcomes above.
 
 ## Next
 
-* Walk through each type's floor handler and confirm in the emulator
-  (stand the player on blocks of each type).
+* Types 15–17 and 7: find who uses them (objects may write map blocks).
+* Wading out of water, splash and type 10–12 differences.
 * Replay the setup routines' data patches (or run them in Unicorn) so
   every round renders exactly; the animated-tile scripts (`$00F472`,
   `$FFFF9806`).
