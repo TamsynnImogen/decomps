@@ -279,7 +279,8 @@ class Emitter:
                 if f == "ptr16" and v and self.L.name(v):
                     txt = f"{d} {self.L.name(v)}"
                 if f == "off16":
-                    tn, bn = self.L.name(t.addr + v), self.L.name(t.addr)
+                    b = t.addr if t.base is None else t.base
+                    tn, bn = self.L.name(b + v), self.L.name(b)
                     if tn and bn:
                         txt = f"{d} {tn}-{bn}"
                 if f == "addr32" and v and v < len(rom):

@@ -171,6 +171,8 @@ def classify(rom: bytes):
                     if o[0].kind in ("absl", "pcd"):
                         pals.add(o[0].value & 0xFFFFFF)
                     break
+    for t, n in ((0x00DB74, 25),):           # off16 palette tables
+        pals |= {t + u16(t + 2 * i) for i in range(n)}
     for p in pals:
         if 0x200 <= p < len(rom):
             try:

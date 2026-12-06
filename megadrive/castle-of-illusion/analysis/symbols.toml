@@ -2435,3 +2435,479 @@ name = "UnusedPaletteStep_005BDE"
 kind = "code"
 confidence = "probable"
 note = "Not referenced. Uses d0*32 into $FFF780 and $FFF800 palette buffers and the object counter +$26 (wraps at $11), copying 16 words; purpose not established."
+
+# EnemyGfxTable ($0589A6-$0589F6): per level an offset to per-round (count-1,
+# offset) pairs; each points to records (type, art tile -> +$04, hit points -> +$2E,
+# doubled on Difficulty 1). Pair lists end where the first record list starts.
+[[data_table]]
+addr = 0x0589FC
+count = 6
+fields = ["off16"]
+confidence = "strong"
+note = "EnemyGfxTable index: offset per CurrentLevel (level 5 shares level 1's list)."
+
+[[data_table]]
+addr = 0x058A08
+count = 5
+fields = ["u16", "off16"]
+confidence = "strong"
+note = "EnemyGfxTable level 0: per CurrentRound (record count - 1, offset of the records from this list)."
+
+[[data_table]]
+addr = 0x058A6A
+count = 3
+fields = ["u16", "off16"]
+confidence = "strong"
+note = "EnemyGfxTable level 1: per CurrentRound (record count - 1, offset of the records from this list)."
+
+[[data_table]]
+addr = 0x058AD0
+count = 3
+fields = ["u16", "off16"]
+confidence = "strong"
+note = "EnemyGfxTable level 2: per CurrentRound (record count - 1, offset of the records from this list)."
+
+[[data_table]]
+addr = 0x058B06
+count = 9
+fields = ["u16", "off16"]
+confidence = "strong"
+note = "EnemyGfxTable level 3: per CurrentRound (record count - 1, offset of the records from this list)."
+
+[[data_table]]
+addr = 0x058B5A
+count = 3
+fields = ["u16", "off16"]
+confidence = "strong"
+note = "EnemyGfxTable level 4: per CurrentRound (record count - 1, offset of the records from this list)."
+
+[[data_table]]
+addr = 0x058A1C
+count = 6
+fields = ["u16", "u16", "u16"]
+confidence = "strong"
+note = "Enemy setup records: object type, art tile (+$04), hit points (+$2E)."
+
+[[data_table]]
+addr = 0x058A40
+count = 4
+fields = ["u16", "u16", "u16"]
+confidence = "strong"
+note = "Enemy setup records: object type, art tile (+$04), hit points (+$2E)."
+
+[[data_table]]
+addr = 0x058A5E
+count = 2
+fields = ["u16", "u16", "u16"]
+confidence = "strong"
+note = "Enemy setup records: object type, art tile (+$04), hit points (+$2E)."
+
+[[data_table]]
+addr = 0x058A76
+count = 5
+fields = ["u16", "u16", "u16"]
+confidence = "strong"
+note = "Enemy setup records: object type, art tile (+$04), hit points (+$2E)."
+
+[[data_table]]
+addr = 0x058A94
+count = 6
+fields = ["u16", "u16", "u16"]
+confidence = "strong"
+note = "Enemy setup records: object type, art tile (+$04), hit points (+$2E)."
+
+[[data_table]]
+addr = 0x058AB8
+count = 4
+fields = ["u16", "u16", "u16"]
+confidence = "strong"
+note = "Enemy setup records: object type, art tile (+$04), hit points (+$2E)."
+
+[[data_table]]
+addr = 0x058ADC
+count = 4
+fields = ["u16", "u16", "u16"]
+confidence = "strong"
+note = "Enemy setup records: object type, art tile (+$04), hit points (+$2E)."
+
+[[data_table]]
+addr = 0x058AF4
+count = 3
+fields = ["u16", "u16", "u16"]
+confidence = "strong"
+note = "Enemy setup records: object type, art tile (+$04), hit points (+$2E)."
+
+[[data_table]]
+addr = 0x058B2A
+count = 5
+fields = ["u16", "u16", "u16"]
+confidence = "strong"
+note = "Enemy setup records: object type, art tile (+$04), hit points (+$2E)."
+
+[[data_table]]
+addr = 0x058B48
+count = 2
+fields = ["u16", "u16", "u16"]
+confidence = "strong"
+note = "Enemy setup records: object type, art tile (+$04), hit points (+$2E)."
+
+[[data_table]]
+addr = 0x058B54
+count = 1
+fields = ["u16", "u16", "u16"]
+confidence = "strong"
+note = "Enemy setup records: object type, art tile (+$04), hit points (+$2E)."
+
+[[data_table]]
+addr = 0x058B66
+count = 6
+fields = ["u16", "u16", "u16"]
+confidence = "strong"
+note = "Enemy setup records: object type, art tile (+$04), hit points (+$2E)."
+
+[[data_table]]
+addr = 0x058B8A
+count = 2
+fields = ["u16", "u16", "u16"]
+confidence = "strong"
+note = "Enemy setup records: object type, art tile (+$04), hit points (+$2E)."
+
+[[data_table]]
+addr = 0x058B96
+count = 1
+fields = ["u16", "u16", "u16"]
+confidence = "strong"
+note = "Enemy setup records: object type, art tile (+$04), hit points (+$2E)."
+
+
+# Collision probe sets ($058B9C-$058BB2, sub_003F8C): per level an offset to
+# per-round word offsets (from $058BB4) of a 16-byte block -> object +$30;
+# sub_003F8C reads 4 bytes at +$30 + d0*4: two (dx, dy) probe points for
+# GetCollisionType.
+[[data_table]]
+addr = 0x058BB4
+count = 5
+fields = ["off16"]
+confidence = "strong"
+note = "Per CurrentLevel: offset of the level's probe-set list (5 levels; the lists start at +$0A)."
+
+[[data_table]]
+addr = 0x058BBE
+count = 7
+fields = ["off16"]
+base = 0x058BB4
+confidence = "strong"
+note = "Probe-set offsets (from $058BB4) indexed by d0 at $058BAA; stored to +$30. Count bounded by the next list."
+
+[[data_table]]
+addr = 0x058BCC
+count = 6
+fields = ["off16"]
+base = 0x058BB4
+confidence = "strong"
+note = "Probe-set offsets (from $058BB4) indexed by d0 at $058BAA; stored to +$30. Count bounded by the next list."
+
+[[data_table]]
+addr = 0x058BD8
+count = 4
+fields = ["off16"]
+base = 0x058BB4
+confidence = "strong"
+note = "Probe-set offsets (from $058BB4) indexed by d0 at $058BAA; stored to +$30. Count bounded by the next list."
+
+[[data_table]]
+addr = 0x058BE0
+count = 5
+fields = ["off16"]
+base = 0x058BB4
+confidence = "strong"
+note = "Probe-set offsets (from $058BB4) indexed by d0 at $058BAA; stored to +$30. Count bounded by the next list."
+
+[[data_table]]
+addr = 0x058BEA
+count = 5
+fields = ["off16"]
+base = 0x058BB4
+confidence = "strong"
+note = "Probe-set offsets (from $058BB4) indexed by d0 at $058BAA; stored to +$30. Count bounded by the next list."
+
+[[data_table]]
+addr = 0x058BF4
+count = 4
+fields = ["u8", "u8", "u8", "u8"]
+confidence = "strong"
+note = "Probe block: per direction (d0) two signed (dx, dy) points."
+
+[[data_table]]
+addr = 0x058C04
+count = 4
+fields = ["u8", "u8", "u8", "u8"]
+confidence = "strong"
+note = "Probe block: per direction (d0) two signed (dx, dy) points."
+
+[[data_table]]
+addr = 0x058C14
+count = 4
+fields = ["u8", "u8", "u8", "u8"]
+confidence = "strong"
+note = "Probe block: per direction (d0) two signed (dx, dy) points."
+
+[[data_table]]
+addr = 0x058C24
+count = 4
+fields = ["u8", "u8", "u8", "u8"]
+confidence = "strong"
+note = "Probe block: per direction (d0) two signed (dx, dy) points."
+
+[[data_table]]
+addr = 0x058C34
+count = 4
+fields = ["u8", "u8", "u8", "u8"]
+confidence = "strong"
+note = "Probe block: per direction (d0) two signed (dx, dy) points."
+
+[[data_table]]
+addr = 0x058C44
+count = 4
+fields = ["u8", "u8", "u8", "u8"]
+confidence = "strong"
+note = "Probe block: per direction (d0) two signed (dx, dy) points."
+
+[[data_table]]
+addr = 0x058C54
+count = 4
+fields = ["u8", "u8", "u8", "u8"]
+confidence = "strong"
+note = "Probe block: per direction (d0) two signed (dx, dy) points."
+
+[[data_table]]
+addr = 0x058C64
+count = 4
+fields = ["u8", "u8", "u8", "u8"]
+confidence = "strong"
+note = "Probe block: per direction (d0) two signed (dx, dy) points."
+
+[[data_table]]
+addr = 0x058C74
+count = 4
+fields = ["u8", "u8", "u8", "u8"]
+confidence = "strong"
+note = "Probe block: per direction (d0) two signed (dx, dy) points."
+
+[[data_table]]
+addr = 0x058C84
+count = 4
+fields = ["u8", "u8", "u8", "u8"]
+confidence = "strong"
+note = "Probe block: per direction (d0) two signed (dx, dy) points."
+
+[[data_table]]
+addr = 0x058C94
+count = 4
+fields = ["u8", "u8", "u8", "u8"]
+confidence = "strong"
+note = "Probe block: per direction (d0) two signed (dx, dy) points."
+
+[[data_table]]
+addr = 0x058CA4
+count = 4
+fields = ["u8", "u8", "u8", "u8"]
+confidence = "strong"
+note = "Probe block: per direction (d0) two signed (dx, dy) points."
+
+[[data_table]]
+addr = 0x058CB4
+count = 4
+fields = ["u8", "u8", "u8", "u8"]
+confidence = "strong"
+note = "Probe block: per direction (d0) two signed (dx, dy) points."
+
+[[data_table]]
+addr = 0x058CC4
+count = 4
+fields = ["u8", "u8", "u8", "u8"]
+confidence = "strong"
+note = "Probe block: per direction (d0) two signed (dx, dy) points."
+
+[[data_table]]
+addr = 0x058CD4
+count = 4
+fields = ["u8", "u8", "u8", "u8"]
+confidence = "strong"
+note = "Probe block: per direction (d0) two signed (dx, dy) points."
+
+[[data_table]]
+addr = 0x058CE4
+count = 4
+fields = ["u8", "u8", "u8", "u8"]
+confidence = "strong"
+note = "Probe block: per direction (d0) two signed (dx, dy) points."
+
+[[data_table]]
+addr = 0x058CF4
+count = 4
+fields = ["u8", "u8", "u8", "u8"]
+confidence = "strong"
+note = "Probe block: per direction (d0) two signed (dx, dy) points."
+
+[[data_table]]
+addr = 0x058D04
+count = 4
+fields = ["u8", "u8", "u8", "u8"]
+confidence = "strong"
+note = "Probe block: per direction (d0) two signed (dx, dy) points."
+
+[[data_table]]
+addr = 0x058D14
+count = 4
+fields = ["u8", "u8", "u8", "u8"]
+confidence = "strong"
+note = "Probe block: per direction (d0) two signed (dx, dy) points."
+
+[[data_table]]
+addr = 0x058D24
+count = 4
+fields = ["u8", "u8", "u8", "u8"]
+confidence = "strong"
+note = "Probe block: per direction (d0) two signed (dx, dy) points."
+
+[[data_table]]
+addr = 0x058D34
+count = 4
+fields = ["u8", "u8", "u8", "u8"]
+confidence = "strong"
+note = "Probe block: per direction (d0) two signed (dx, dy) points."
+
+[[data_table]]
+addr = 0x058D44
+count = 4
+fields = ["u8", "u8", "u8", "u8"]
+confidence = "strong"
+note = "Probe block: per direction (d0) two signed (dx, dy) points."
+
+[[data_table]]
+addr = 0x058D54
+count = 4
+fields = ["u8", "u8", "u8", "u8"]
+confidence = "strong"
+note = "Probe block: per direction (d0) two signed (dx, dy) points."
+
+
+[[data_table]]
+addr = 0x00DB6C
+count = 7
+fields = ["u8"]
+confidence = "strong"
+note = "Per-band line counts for the H-scroll fill at $00DB52-$00DB66 (dbf d1 from 6); the byte after it is not read."
+
+[[data_table]]
+addr = 0x00DB74
+count = 25
+fields = ["off16"]
+confidence = "strong"
+note = "Sparse palette offsets (from this table) for $00D644: entry d3 and entry d3+12 ($18 bytes on) are both passed to LoadPalette. The palettes follow back to back to $00DC2A."
+
+[[data_table]]
+addr = 0x0699CE
+count = 59
+fields = ["u8", "u8", "u8", "u8"]
+confidence = "strong"
+note = "Hitboxes indexed by object +$20 (sub_00926C / sub_00927C, x4): signed top, bottom offsets from y (+$14), left, right from x (+$10); compared in sub_0091A6. Count bounded by the next object."
+
+[[data_table]]
+addr = 0x068A2A
+count = 64
+fields = ["u16"]
+confidence = "strong"
+note = "Palette lines (raw CRAM words) for $FFF7C0, indexed by +$36 = 0..3 at $00629E-$0062DE (copied with $068AAA and $068B2A)."
+
+[[data_table]]
+addr = 0x068AAA
+count = 64
+fields = ["u16"]
+confidence = "strong"
+note = "Palette lines for $FFF7E0, same index as $068A2A."
+
+[[data_table]]
+addr = 0x068B2A
+count = 64
+fields = ["u16"]
+confidence = "strong"
+note = "Palette lines for PaletteBuffer line 0, same index as $068A2A."
+
+[[data_table]]
+addr = 0x06898A
+count = 64
+fields = ["u16"]
+confidence = "strong"
+note = "Palette lines for $FFF7E0/$FFF860, indexed by +$35 & 3 at $006FD2."
+
+[[data_table]]
+addr = 0x06733C
+count = 176
+fields = ["u16"]
+confidence = "strong"
+note = "Palette lines for $FFF7C0, one per call of sub_007CF4 (+$37 = 0..10: 5 calls in state 1, 6 in state 2 of the $007C84 object)."
+
+[[data_table]]
+addr = 0x068836
+count = 22
+fields = ["u16"]
+confidence = "strong"
+note = "Palette colours for $FFF7A2-$FFF7AE, read backwards from index 7 + (+$35) (0..14) by sub_0086B4: 22 words."
+
+[[data_table]]
+addr = 0x068862
+count = 12
+fields = ["u16"]
+confidence = "strong"
+note = "Word per index d1 -> +$22 at $010DA8 (with $06887A). Count bounded by the next table."
+
+[[data_table]]
+addr = 0x06887A
+count = 12
+fields = ["u32", "u32"]
+confidence = "strong"
+note = "Velocity pairs -> +$18/+$1C at $010D9C (index d0, 8 bytes). Count bounded by the next table."
+
+[[data_table]]
+addr = 0x0688DA
+count = 24
+fields = ["u16"]
+confidence = "strong"
+note = "Three parallel 8-word arrays read at $010BC0-$010BCE (x offset, x velocity at +$10, second x offset at +$20), index d6."
+
+[[data_table]]
+addr = 0x06890A
+count = 8
+fields = ["u16", "u16"]
+confidence = "strong"
+note = "Velocity pairs -> +$18/+$1C at $010AFC, index +$2A."
+
+[[data_table]]
+addr = 0x06892A
+count = 8
+fields = ["u8"]
+confidence = "strong"
+note = "Byte -> +$26 at $010B08, same index as $06890A."
+
+[[data_table]]
+addr = 0x068932
+count = 4
+fields = ["u16", "u16"]
+confidence = "strong"
+note = "Position pairs -> +$10/+$14 at $010A8E, cycled by +$26 = 0..3."
+
+[[data_table]]
+addr = 0x068942
+count = 8
+fields = ["u16", "u16", "u16", "u16"]
+confidence = "strong"
+note = "Spawn offsets/velocities for 8 child objects at $010A54-$010A6A (dx, dy, vx, vy), index d6."
+
+[[data_table]]
+addr = 0x068982
+count = 8
+fields = ["u8"]
+confidence = "strong"
+note = "Animation id (+$0B) per child at $010A4A, same index as $068942."

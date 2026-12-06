@@ -69,7 +69,8 @@ class DataTable:
     fields: tuple
     confidence: str = "tentative"
     note: str = ""
-    hi: int = 0          # lo16 fields: high word of the target address
+    hi: int = 0                 # lo16 fields: high word of the target address
+    base: int | None = None     # off16 base (default: the table's start)
 
     @property
     def stride(self):
@@ -144,7 +145,8 @@ def load_symbols(path: Path):
         data_tables.append(DataTable(addr=t["addr"], count=t["count"],
                                      fields=tuple(t["fields"]),
                                      confidence=t.get("confidence", "tentative"),
-                                     note=t.get("note", ""), hi=t.get("hi", 0)))
+                                     note=t.get("note", ""), hi=t.get("hi", 0),
+                                     base=t.get("base")))
     return syms, tables, mirrors, helpers, pointer_rules, data_tables
 
 
@@ -248,9 +250,10 @@ class Analyser:
                         # Zero-extended word address of ROM below $10000.
                         self._ref(a.data_refs, v, p)
                     elif f == "off16":
-                        # Word offset from the table's first byte.
-                        self._ref(a.data_refs, t.addr + v, p)
-                        self._ref(a.data_refs, t.addr, p)
+                        # Word offset from the table's first byte (or `base`).
+                        b = t.addr if t.base is None else t.base
+                        self._ref(a.data_refs, b + v, p)
+                        self._ref(a.data_refs, b, p)
                     elif f == "addr32" and v and in_rom(v) and v < len(rom):
                         # ROM or RAM address: only ROM targets are pointers.
                         self._ref(a.data_refs, v, p)
