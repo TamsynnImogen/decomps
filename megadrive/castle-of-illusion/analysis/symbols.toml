@@ -1027,8 +1027,8 @@ note = "28 bytes: round per stage (data continues past it; extent of the table b
 addr = 0x0098BE
 name = "NextStage"
 kind = "data"
-confidence = "tentative"
-note = "Byte per stage: the Stage that follows (used at $0098B0 when a stage ends normally)."
+confidence = "strong"
+note = "Byte per stage: the Stage that follows when a round is left through a doorway ($FFF412 set by object $07 at $0006F0, read at $009878; $0098B4) and $FFF453 is 0. Stage numbers are not in play order: level 0 goes 0, 2, 3, 1, 4; level 3 (stages 13-22) branches. Observed once: a doorway in stage 15 led to stage 22 (shift_test --chain, frame ~50,062)."
 
 [[symbol]]
 addr = 0x00994E
@@ -4053,3 +4053,10 @@ name = "LevelCompleteFlag"
 kind = "ram"
 confidence = "confirmed"
 note = "byte: non-zero ends the level (CheckLevelComplete, $00981C). Set by hand in the emulator: LEVEL n COMPLETED scene follows."
+
+[[symbol]]
+addr = 0xFFFFF412
+name = "RoundExitFlag"
+kind = "ram"
+confidence = "strong"
+note = "byte: set (bset #0) by the doorway object $07 at $0006F0; at $009878 GameState = $0C and Stage = NextStage[Stage], or $11 + $FFF453 when that is set (doorway parameter +$22, $00071C). Observed: stage 15 -> 22."

@@ -352,10 +352,11 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
     itself, then the boss and the ending, back to boot), 98,000 frames
     at 2 addresses. On the way stage 2 restarts a few times (pits) and
     stage 15 leads straight to stage 22 without the level-complete
-    scene (observed, cause not read).
+    scene: the player walked through a doorway (`RoundExitFlag`, object
+    `$07`), and `NextStage[15]` is 22.
 
-  Not exercised: rounds ended by their own exits rather than the forced
-  flag, and Practice chosen on the options screen (set in RAM).
+  Not exercised: most rounds ended by their own exits (one doorway was
+  taken, 15 -> 22) rather than the forced flag, and Practice chosen on the options screen (set in RAM).
   Observed on the way: Practice goes from level 0 to stage 7, from
   level 1 to stage 9, and ends after level 2. Forcing Practice into
   stages 13-27, which it never reaches, crashes the emulator core
