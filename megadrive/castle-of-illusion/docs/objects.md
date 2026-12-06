@@ -142,11 +142,11 @@ approached as in play:
 | `$E1` | final boss (hooded witch) | 5-0 (27) |
 
 Captured but not identifiable from a 64×64 crop (the object was off the
-crop, hidden, or ambiguous): `$07 $0A $0D $10 $41 $42 $43 $46 $4D $4E
+crop, hidden, or ambiguous): `$07 $0A $0D $10 $3F $41 $42 $43 $46 $4D $4E
 $4F $54 $56 $58 $8E $93 $94 $96 $97 $BF $C2 $CB $D2`; `$0C` with
 param 1 in the toy level did not show an apple. Not captured (never
-came on screen within 300 frames): `$0E $0F $37 $3F`(forest) `$48 $4C
-$51 $53 $55 $59 $65 $6A $8D $92 $BE`. Decoding sprite mappings would let
+came on screen within 300 frames): `$0E $0F $37 $48 $4C $51 $53 $55
+$59 $65 $6A $8D $92 $BE`. Decoding sprite mappings would let
 these be identified from the ROM instead.
 
 ## Next steps
