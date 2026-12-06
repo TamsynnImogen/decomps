@@ -338,7 +338,9 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
   5 reached in normal play) may still hold raw pointers. The game-over
   path (`shift_test.py --gameover`: game states `$18`, `$1A`, then boot
   and title) is identical with padding at `$0004FA` and `$079EE0`
-  (13,000 frames). Every referenced table is declared, and no undecoded
+  (13,000 frames), and so is the new game in Hard and Practice
+  (`--difficulty 1/2`; observed starting POWER 3 Normal, 2 Hard, 5
+  Practice). Every referenced table is declared, and no undecoded
   byte holds a pointer-like value (`coverage.py`). So any remaining raw
   pointer would have to be a constant inside code.
 
