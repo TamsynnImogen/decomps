@@ -223,8 +223,9 @@ V-scroll raster effect, RNG.
   | plane/byte maps, block defs, map blocks, frame lists, copy sources | 7,684 | sizes from the code that reads them |
   | unreferenced but decoded (Nemesis, Enigma, mappings, art, maps) | 6,290 | decode fills the gap exactly; `?` = probable |
   | filler (`fill`, `fill?`, `pad?`) | 4,412 | `.balign`; `?` = runs of $00/$FF (heuristic) |
-  | **referenced, layout not read** (`ref_data?`) | 898 | 154 inline tables, extents fixed by the code around them |
-  | **unreferenced, unknown** | 310 | — |
+  | unreachable code (decodes, ends in rts/bra exactly at the gap end) | 78 | `coverage.py` exact fit |
+  | **referenced, layout not read** (`ref_data?`) | 808 | small inline tables, extents fixed by the code around them |
+  | **unreferenced, unknown** | 68 | 29 gaps of 1-10 bytes (record tails, odd-address pads) |
 * Findings with addresses: animation frame count (`$001ADA`, 0 = one
   static frame); round headers (`$2E` bytes); scene scripts; byte maps
   (`sub_00AE1E`); EnemyGfxTable structure (type, art, hit points, doubled
@@ -254,7 +255,7 @@ V-scroll raster effect, RNG.
 | Instructions traced | 20,121, all emitted symbolically (0 raw) |
 | Code bytes | 81,260 (15.5% of ROM) |
 | Jump-table bytes | 7,798 |
-| Data not yet decoded | 898 referenced + 310 unreferenced (`coverage.py`) |
+| Data not yet decoded | 808 referenced + 68 unreferenced (`coverage.py`) |
 | Relocatable | shift test passes (video + sound), see above |
 | Indirect jump/call sites | all resolved by a table or explained |
 | Analysis problems | 0 |
@@ -325,9 +326,12 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
   (`indirect_flow` in `build/disasm_report.json`; `make disasm` prints any
   unresolved one). Code only reachable through pointers stored in data
   (not via a jump table) may still be untraced.
-* 0.23% of the ROM is not decoded (`tools/assets/coverage.py`): 898
-  bytes in 154 small inline tables whose layout is not read (their extent
-  is fixed by the code around them) and 310 bytes with no reference.
+* 0.17% of the ROM is not decoded (`tools/assets/coverage.py`): 808
+  bytes in small inline tables whose layout is not read (their extent is
+  fixed by the code around them) and 68 bytes with no reference (29 gaps
+  of 1-10 bytes). ArtLists per-round entries, the EnigmaDec bit masks
+  (`$07FE3C`) and an unreferenced palette (`$06920E`) were declared;
+  78 bytes of unreachable code fragments are identified by exact fit.
   Sound data is parsed with the driver's formats (`sound.py`); what each
   command does at run time is read from the handlers, not yet compared
   with emulator audio. `fill?` (3,859 bytes of $00/$FF runs) is a

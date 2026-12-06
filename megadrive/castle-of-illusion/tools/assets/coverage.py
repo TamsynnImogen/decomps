@@ -35,6 +35,8 @@ inventory (tools/assets/inventory.py), each with its evidence:
   pad?         1-4 byte alignment gaps beside sprite data
   enigma_unref   Enigma blocks no pointer reaches (decode fits the gap)
   plane_map_unref?, ptr_table_unref   see the notes in classify()
+  code_unref   gaps that decode as 68000 code ending exactly at the gap
+               end in rts/bra/jmp, branches to traced code (unreachable)
   ref_data?    referenced from code/tables, format not decoded yet
                (extent bounded by the next known object)
 Anything else is "unclassified" (nothing found that references it). For each unclassified gap the report gives
@@ -370,6 +372,26 @@ def classify(rom: bytes):
     # longs pointing at the $0064B6 plane maps (an unread duplicate table).
     mark(0x04A11C, 0x04A2C0, "plane_map_unref?")
     mark(0x04A2C0, 0x04A2D0, "ptr_table_unref")
+    # Unreachable code: an even gap that decodes as instructions ending
+    # exactly at the gap end with rts/bra/jmp, whose direct branch
+    # targets are traced instructions or inside the gap itself.
+    import m68k
+    for lo, hi in gaps(cls):
+        if lo & 1 or hi - lo < 2:
+            continue
+        p, ok, last = lo, True, None
+        while p < hi:
+            try:
+                ins = m68k.decode(rom, p)
+            except m68k.DecodeError:
+                ok = False
+                break
+            if ins.target is not None and not (ins.target in a.instructions or lo <= ins.target < hi):
+                ok = False
+                break
+            last, p = ins, ins.end
+        if ok and p == hi and last.flow in ("return", "jump"):
+            mark(lo, hi, "code_unref")
     # Last: what is left but starts at a label that code or a table
     # references is "referenced data, format not decoded" (extent runs to
     # the next classified byte, so it is a bound, not a measured size).

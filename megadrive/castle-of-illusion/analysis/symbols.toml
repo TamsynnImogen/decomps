@@ -3667,3 +3667,80 @@ name = "SoundTestIds"
 kind = "data"
 confidence = "strong"
 note = "25 sound ids for the options sound test, plus a pad byte (data_table above)."
+
+# ---------------------------------------------------------------- ArtLists structure (2026-12-06)
+[[data_table]]
+addr = 0x003D1C
+count = 6
+fields = ["off16"]
+confidence = "strong"
+note = "ArtLists group offsets, one per level (LoadArtList $003CEC: CurrentLevel * 2)."
+
+[[data_table]]
+addr = 0x003D28
+count = 6
+fields = ["u16", "off16"]
+base = 0x003D28
+confidence = "strong"
+note = "ArtLists level 0 entries, one per round (CurrentRound * 4): (items - 1, offset of the 8-byte (VDP command, Nemesis pointer) list from the group start); LoadArtList $003CF4-$003D16. Entry counts per level 6/4/4/10/4/1 match the rounds per level."
+
+[[data_table]]
+addr = 0x003D90
+count = 1
+fields = ["u32", "ptr32"]
+confidence = "strong"
+note = "ArtLists level 0 item that no round entry reaches: entry 1 covers $003D70-$003D8F, entry 3 starts at $003D98. Unreferenced."
+
+[[data_table]]
+addr = 0x003DB0
+count = 4
+fields = ["u16", "off16"]
+base = 0x003DB0
+confidence = "strong"
+note = "ArtLists level 1 round entries (see level 0)."
+
+[[data_table]]
+addr = 0x003E30
+count = 4
+fields = ["u16", "off16"]
+base = 0x003E30
+confidence = "strong"
+note = "ArtLists level 2 round entries (see level 0)."
+
+[[data_table]]
+addr = 0x003E78
+count = 10
+fields = ["u16", "off16"]
+base = 0x003E78
+confidence = "strong"
+note = "ArtLists level 3 round entries (see level 0)."
+
+[[data_table]]
+addr = 0x003EE8
+count = 4
+fields = ["u16", "off16"]
+base = 0x003EE8
+confidence = "strong"
+note = "ArtLists level 4 round entries (see level 0)."
+
+[[data_table]]
+addr = 0x003F60
+count = 1
+fields = ["u16", "off16"]
+base = 0x003F60
+confidence = "strong"
+note = "ArtLists level 5 round entries (see level 0)."
+
+[[data_table]]
+addr = 0x06920E
+count = 16
+fields = ["u16"]
+confidence = "strong"
+note = "Sparse palette for line 1 (decode_sparse fits 32 bytes exactly): the $0691EE palette with colours 19, 21, 28 and 29 black (colour 17 is black in both). No reference found: unreferenced."
+
+[[data_table]]
+addr = 0x07FE3C
+count = 16
+fields = ["u16"]
+confidence = "strong"
+note = "Bit masks for 1-16 bits used by EnigmaDec ($07FE0E, $07FE18, $07FE2E index dat_07FE3A by bits * 2, so the word at $07FE3A, a bra.s, is mask 0 and never read)."
