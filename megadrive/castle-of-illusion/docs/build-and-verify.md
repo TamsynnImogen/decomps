@@ -101,9 +101,34 @@ tools/trace_analyser/frame_trace.py --frames 600 \
 ```
 
 Limits: per-frame granularity only (libretro has no CPU trace or
-breakpoint API), and frame numbers are specific to the core. For
-instruction-level traces a debugger-equipped emulator (BlastEm, MAME) is
-still needed. Screenshots and traces are game content: they go to
-`build/` and are never committed.
+breakpoint API), and frame numbers are specific to the core.
+Screenshots and traces are game content: they go to `build/` and are
+never committed.
 
 Tests: `tests/integration/test_emulator_frames.py` (skips without a core).
+
+### Instruction-level traces
+
+`tools/build/setup_gpgx_trace.sh` builds Genesis Plus GX (pinned
+revision) with its `HOOK_CPU` option and two local changes (export
+`set_cpu_hook`/`m68k_get_reg`; declare `cpu_hook` extern so it links) into
+`build/cores/gpgx_trace_libretro.so`. `tools/trace_analyser/insn_trace.py`
+installs a hook on a `LibretroHost` running that core: every executed PC,
+optionally the registers before each instruction and every 68000 bus
+read/write (width in bytes), while enabled; full speed otherwise
+(~11,000 instructions per gameplay frame; ~0.1 s per traced frame).
+
+The hooked core is checked against the reference core: identical work
+RAM after every frame for 1,500 frames, traced or not
+(`tests/integration/test_insn_trace.py`, skipped if the core is absent).
+
+```sh
+tools/trace_analyser/insn_trace.py coverage --all-stages --frames 3000 \
+    --out build/insn_coverage.json
+tools/disassembler/function_levels.py      # adds executed counts
+```
+
+Result (scenario + stages 0–27, 3,000 frames each): 12,096 of the 20,121
+statically traced instructions (58% of code bytes, 957 of 1,613
+functions) executed; **no** executed ROM instruction is missing from the
+static analysis.

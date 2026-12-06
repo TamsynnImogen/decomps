@@ -29,6 +29,15 @@ sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools" / "disassembler")]
 LEVELS = ("confirmed", "strong", "tentative", "unknown", "unexamined")
 
 
+def owners(a):
+    """Function start for every traced instruction."""
+    code_syms = {s.addr for s in a.symbols.values() if s.kind == "code"}
+    starts = set(a.entry_points) | set(a.calls) | {x for x in code_syms if x in a.instructions}
+    starts = sorted(x for x in starts if x in a.instructions)
+    return {addr: starts[bisect.bisect_right(starts, addr) - 1]
+            for addr in a.instructions if bisect.bisect_right(starts, addr)}
+
+
 def levels(a):
     """{start: (name or None, level, code bytes)} for every function."""
     code_syms = {s.addr: s for s in a.symbols.values() if s.kind == "code"}
@@ -60,6 +69,8 @@ def summary(fl):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--list", choices=LEVELS)
+    ap.add_argument("--executed", default=str(ROOT / "build" / "insn_coverage.json"),
+                    help="executed PCs from insn_trace.py coverage --out (used if present)")
     args = ap.parse_args(argv)
     from common.rom import load_rom
     import analyse
@@ -70,10 +81,23 @@ def main(argv=None):
     for l, v in summary(fl).items():
         print(f"  {l:11} {v['functions']:5d} functions ({100 * v['functions'] / tot_f:5.1f}%)  "
               f"{v['bytes']:6d} bytes ({100 * v['bytes'] / tot_b:5.1f}%)")
+    ran = set()
+    if Path(args.executed).is_file():
+        import json
+        pcs = set(json.loads(Path(args.executed).read_text())["pcs"])
+        own = owners(a)
+        ran = {own[p] for p in pcs if p in own}
+        ex_b = sum(a.instructions[p].length for p in pcs if p in a.instructions)
+        print(f"executed in the recorded traces ({args.executed}): {len(ran)} of {tot_f} functions, "
+              f"{ex_b} of {tot_b} code bytes ({100 * ex_b / tot_b:.1f}%)")
+        for l in LEVELS:
+            n = sum(1 for x, (_, lv, _) in fl.items() if lv == l and x in ran)
+            print(f"  {l:11} {n:5d} executed")
     if args.list:
         for x, (n, l, b) in sorted(fl.items(), key=lambda kv: -kv[1][2]):
             if l == args.list:
-                print(f"  ${x:06X} {n or f'sub_{x:06X}':32} {b:5d} bytes")
+                mark = " (executed)" if x in ran else ("" if not ran else " (not executed)")
+                print(f"  ${x:06X} {n or f'sub_{x:06X}':32} {b:5d} bytes{mark}")
 
 
 if __name__ == "__main__":

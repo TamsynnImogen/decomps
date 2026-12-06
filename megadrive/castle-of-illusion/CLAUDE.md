@@ -18,8 +18,9 @@ Follow AGENTS.md (shared rules). This file adds Claude Code specifics.
 * RetroArch's Genesis Plus GX core is at `~/RetroArch/cores/`.
   `tools/trace_analyser/libretro_host.py` / `frame_trace.py` drive it
   headlessly (per-frame RAM, input, screenshots, save states; ~thousands
-  of frames/s). Single routines: `routine_runner.py` (Unicorn). Neither
-  gives instruction-level traces.
+  of frames/s). Single routines: `routine_runner.py` (Unicorn).
+  Instruction-level traces: `insn_trace.py` with the hooked core from
+  `tools/build/setup_gpgx_trace.sh` (docs/build-and-verify.md).
 * To look at a screen, save a PNG under build/ and Read it; never commit.
 * SDL3 is built locally into build/sdl3 by `tools/build/setup_sdl3.sh`
   (no root); `make native-test-all` needs it.

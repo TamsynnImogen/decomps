@@ -1,0 +1,104 @@
+"""Instruction-level traces (tools/trace_analyser/insn_trace.py) from the
+hooked Genesis Plus GX core built by tools/build/setup_gpgx_trace.sh.
+Skipped when that core has not been built."""
+
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools" / "trace_analyser"),
+                str(ROOT / "tools" / "disassembler"), str(ROOT / "tools" / "build")]
+
+from insn_trace import TRACE_CORE, InsnTracer  # noqa: E402
+
+pytestmark = pytest.mark.skipif(not TRACE_CORE.is_file(),
+                                reason="trace core not built (tools/build/setup_gpgx_trace.sh)")
+
+VBLANK_HANDLER = 0x00CF92
+
+
+@pytest.fixture(scope="module")
+def traced(rom):
+    """Reference core and trace core side by side, forest stage, the
+    tracer on from frame 1300: the end of the stage intro, the level load
+    (GameState $0C) and the first gameplay frames."""
+    import libretro_host
+    import shift_test
+    try:
+        libretro_host.find_core()
+    except FileNotFoundError as e:
+        pytest.skip(str(e))
+    ref = libretro_host.LibretroHost(rom.path, workdir=ROOT / "build" / "emu")
+    tr = libretro_host.LibretroHost(rom.path, core=str(TRACE_CORE), workdir=ROOT / "build" / "emu2")
+    t = InsnTracer(tr, memory=True)
+    shift_test.STAGE = 0
+    diff, per_frame = [], []
+    try:
+        for f in range(1500):
+            k1, k2 = shift_test.drive(ref, f), shift_test.drive(tr, f)
+            ref.run(1, k1)
+            if f >= 1300:
+                before = len(t.pcs)
+                with t:
+                    tr.run(1, k2)
+                per_frame.append((tr.u16(0xFFF300), t.pcs[before:]))
+            else:
+                tr.run(1, k2)
+            if ref.ram() != tr.ram():
+                diff.append(f)
+    finally:
+        shift_test.STAGE = None
+    return t, diff, per_frame, tr
+
+
+def test_trace_core_matches_reference_core(traced):
+    """The hook build runs the game exactly like the reference core: work
+    RAM identical after every frame, traced or not."""
+    _, diff, _, _ = traced
+    assert diff == []
+
+
+def test_traced_code_is_known_to_static_analysis(traced, rom):
+    """Every executed ROM instruction is one the analyser traced (nothing
+    the disassembly shows as data runs)."""
+    import analyse
+    a = analyse.Analyser(rom.data, *analyse.load_symbols(ROOT / "analysis" / "symbols.toml")).run()
+    t, _, _, _ = traced
+    rom_pcs = {p for p in t.pcs if p < len(rom.data)}
+    assert rom_pcs and not sorted(p for p in rom_pcs if p not in a.instructions)
+
+
+def test_vblank_handler_runs_once_per_frame(traced):
+    """VBlankHandler ($00CF92) is entered exactly once in each emulated
+    frame of gameplay (GameState $0E)."""
+    _, _, per_frame, _ = traced
+    play = [fr for gs, fr in per_frame if gs == 0x0E]
+    assert len(play) > 50 and all(fr.count(VBLANK_HANDLER) == 1 for fr in play)
+
+
+def test_no_vblank_while_level_loads(traced):
+    """During the level load (GameState $0C, ~80 frames) VBlankHandler is
+    never entered: LoadVDPRegisterTable writes register 1 = $14 (V-int
+    off) at $00ACB6 and $00964A turns it back on ($8174) when play starts.
+    The load's time is spent in the Nemesis decoder."""
+    _, _, per_frame, _ = traced
+    load = [fr for gs, fr in per_frame if gs == 0x0C]
+    assert len(load) > 50
+    # The first two $0C frames still have their VBlank: the $8114 write
+    # comes after it in the second frame.
+    assert all(VBLANK_HANDLER in fr for fr in load[:2])
+    assert all(VBLANK_HANDLER not in fr for fr in load[2:])
+
+
+def test_memory_accesses_recorded(traced):
+    """With memory=True the tracer sees bus writes (width in bytes); the
+    frame counter ($FFF306) is written by the VBlank epilogue, and the
+    register-1 writes around the load appear on the VDP control port."""
+    t, _, _, _ = traced
+    writes = {addr for _, rw, _, addr, _ in t.accesses if rw == "w"}
+    assert 0xFFF306 in writes or 0xFFF307 in writes
+    reg1 = [v for _, rw, w, addr, v in t.accesses if rw == "w" and w == 2
+            and addr == 0xC00004 and v >> 8 == 0x81]
+    assert 0x8114 in reg1 and 0x8174 in reg1

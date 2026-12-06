@@ -83,7 +83,7 @@ from that core):
 | `$0A` | | options screen (difficulty, sound test, control); docs/input.md |
 | `$12` | | copyright screen ("© 1990 The Walt Disney Company / Source codes © 1990 Sega") |
 | `$1C` → `$1E` | 4192–4387 | setup before the demo; `$1C` also appears for one frame on the way from `$12` to the options |
-| `$0C` → `$0E` | 4387–6166 | demo gameplay (a castle stage); also real play |
+| `$0C` → `$0E` | 4387–6166 | demo gameplay (a castle stage); also real play. `$0C` is the level load: V-interrupts off for ~80 frames (see below) |
 | `$28` → `$2A` | | opening castle scene with story text, after Start on the options screen |
 | `$20` → `$22` | | level loading |
 | `$10` | 56 frames | room flip in level 1 round 2 (stage 7): touching object type 8 (`ObjInputSwapToggle`, `$00076A`) sets `$FFF442` and `InputSwapFlags` bit 0; `$00D6FA` then sets `$10`, the H-interrupt raster scene; afterwards the room is upside down and Up/Down are swapped (screenshots) |
@@ -237,3 +237,15 @@ converts. The ROM checksum loop takes about 57 frames after power-on.
 * The VBlank frame-work dispatcher was described as "a table of relative
   branches"; it is 7 `bra.w` entries at `$00D036` selected by
   `VBlankMode`, documented above with each mode's DMA set.
+
+## Level load without VBlank — confirmed (instruction trace)
+
+Traced in the forest (`tests/integration/test_insn_trace.py`): in the
+second frame of GameState `$0C`, `$0095D2` writes register 1 = `$8134`
+(display off) and `LoadVDPRegisterTable` (`$00ACB6`) then writes `$8114`
+from its table (display and V-interrupt off). For the next ~80 frames
+VBlankHandler is never entered although the CPU's interrupt mask is 3;
+the time is spent in the Nemesis decoder (`$07FC30` loop). `$00964A`
+writes `$8174` (display and V-interrupt on) when play starts (`$0E`).
+So `FrameCounter`, `VBlankTimer` and `Random` do not advance during a
+level load.

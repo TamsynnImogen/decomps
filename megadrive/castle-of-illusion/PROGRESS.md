@@ -22,6 +22,17 @@ SHA-256 `2d535ff7eda650a64a9093ba6fabf8d5ac87801b898a76b591db41a1c8e47c4f`.
   9 unknown, 1309 unexamined (82% of code bytes). The object handlers are
   small dispatchers; their state routines are mostly unexamined.
 
+## Instruction-level traces (M5), 2026-12-06 (late)
+
+* Hooked Genesis Plus GX core (`tools/build/setup_gpgx_trace.sh`) +
+  `insn_trace.py`: PCs, registers, bus accesses. RAM identical to the
+  reference core frame for frame.
+* Dynamic coverage over the scenario and all stages: 58% of code bytes
+  executed, nothing executed outside the static analysis.
+* First finding: level loads run with V-interrupts off (register 1 =
+  `$14` from the boot table), so the frame counter and RNG pause.
+* Camera dead zone and plane B parallax modelled exactly (M3, docs/levels.md).
+
 ## Native foundation (M6), 2026-12-06
 
 * SDL3 3.2.8 built locally without root (`tools/build/setup_sdl3.sh`;
@@ -440,7 +451,7 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 
 ## Test results (2026-12-06)
 
-* `make test`: **79 passed** (Python: unit, ROM identity, matching build,
+* `make test`: **86 passed** (Python: unit, ROM identity, matching build,
   capstone cross-check, routine execution, emulator integration).
 * `make native-test`: **35 passed** (engine 15, gameplay 5, modding 14,
   example-mod integration 1).
@@ -459,8 +470,8 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
    format and an offline renderer checked against emulator audio.
 4. Rest of the player: walk acceleration routine, jump start, swimming,
    enemy contact (`$0092D2`).
-5. Instruction-level traces when needed: MAME's debugger (RPM unpacked
-   locally) or BlastEm.
+5. Use the instruction traces on the unexamined executed functions
+   (746; `function_levels.py --list unexamined`).
 
 ## Relevant commits
 

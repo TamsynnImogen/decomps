@@ -47,9 +47,9 @@ compression and ids recorded; deterministic, cache in `extracted/`.
 |---|---|
 | Binary comparison | ✅ |
 | Routine verification (isolated CPU) | ✅ runner + first tests |
-| Emulator traces | ✅ per-frame (libretro host on Genesis Plus GX); ⬜ instruction-level (MAME/BlastEm debugger) |
+| Emulator traces | ✅ per-frame (libretro host on Genesis Plus GX); ✅ instruction-level (hooked Genesis Plus GX build, `insn_trace.py`; checked identical to the reference core) |
 | Regression fixtures (per-frame reference states) | 🔶 first scenarios in tests/integration |
-| Coverage reporting | ✅ build report; ✅ per-function understanding levels (`function_levels` in build/disasm_report.json, tools/disassembler/function_levels.py) |
+| Coverage reporting | ✅ build report; ✅ dynamic coverage (58% of code bytes executed over all stages, none outside the static analysis); ✅ per-function understanding levels (`function_levels` in build/disasm_report.json, tools/disassembler/function_levels.py) |
 | Z80 matching build | ✅ per-block reassembly with GNU z80asm |
 
 ## M6 — Native engine foundation ✅
