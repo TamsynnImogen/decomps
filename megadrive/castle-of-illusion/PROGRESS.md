@@ -359,8 +359,8 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 * Emulator traces are per-frame only (libretro has no CPU trace API).
 * SDL3 dev packages not installed, so no window/renderer yet.
 * Z80: ~52% of loaded bytes are data (effect tables and sequences, song
-  `$92`), now parsed by `sound.py`. `$E2` (writes `$1C19`, no reader
-  found) and `$FC` (pause control) are tentative. Z80 RAM can be read
+  `$92`), now parsed by `sound.py`. `$E2` is used by no sequence;
+  `$FC` (pause control) is confirmed by observing a pause. Z80 RAM can be read
   at offset `$10010` of a libretro save state (docs/sound.md).
 
 ## Test results (2026-12-06)

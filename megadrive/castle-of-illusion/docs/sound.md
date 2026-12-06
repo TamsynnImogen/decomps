@@ -132,7 +132,7 @@ Commands, with their parameter bytes (handlers named in
 |---|---|---|---|---|---|
 | `$E0` | 1 | pan | `$F0` | 4 | modulation (read in place) |
 | `$E1` | 1 | detune | `$F1` | 1 | volume |
-| `$E2` | 1 | write `$1C19` (tentative: no reader) | `$F2` | 0 | stop track |
+| `$E2` | 1 | write `$1C19` (no reader; unused by all data) | `$F2` | 0 | stop track |
 | `$E3` | 0 | silence and stop | `$F3` | 1 | PSG noise |
 | `$E4` | 5 | PSG envelope | `$F4` | 1 | queue music |
 | `$E5` | 1 FM / 2 PSG | tie + detune | `$F5` | 1 | timer A add |
@@ -142,7 +142,7 @@ Commands, with their parameter bytes (handlers named in
 | `$E9` | 2 | LFO + AMS/FMS | `$F9` | 0 | return |
 | `$EA` | 2 | timer A | `$FA` | 1 | transpose |
 | `$EB` | 1 | queue sound command | `$FB` | 1 | transpose add |
-| `$EC` | 1 | PSG volume add | `$FC` | 1 | pause control (tentative) |
+| `$EC` | 1 | PSG volume add | `$FC` | 1 | pause control (confirmed: only in the pause effect `$C1`) |
 | `$ED` | 1 | tie mode | `$FD` | 2 | jump unless `$1C08` set |
 | `$EE` | 1 | divider | `$FE` | 4 | FM 3 special mode |
 | `$EF` | 1 | voice / PSG envelope | `$FF` | 1 | volume base |
@@ -218,7 +218,10 @@ Stage, at round start, `sub_009686`); the music-zone object `$94`
 (`SoundTestIds` `$009F1E`, 25 ids; leaving the screen sends `$D1`).
 `sub_009770` writes the Z80 mailbox directly: on pause (`$FFF41D` set)
 effect `$C1` and `$1C13` = 1, otherwise `$1C12` = `$80` and `$1C13` = 0
-(resume, read by `sub_070F` and `$FC`). Inside the sound data, song `$90`
+(resume, read by `sub_070F` and `$FC`). Observed: during a pause the
+music tracks stay loaded but `sub_070F` skips their update (`$1C12` =
+2), so the music freezes and continues from the same point on unpause.
+Inside the sound data, song `$90`
 queues `$92` (`$EB`) and song `$85` queues `$82` (`$F4`).
 
 `build/sound_events.txt` (generated, not committed) lists every constant
@@ -271,4 +274,3 @@ sound data produce them. Every song is requested.
   an offline renderer to compare against recordings from the emulator.
 * Name the remaining effect ids from their sites (most are boss
   actions); confirm the tentative meanings in the emulator.
-* `$E2` (`$1C19`) has no reader in the traced code; `$FC` is tentative.

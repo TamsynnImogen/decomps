@@ -120,8 +120,8 @@ note = "$E1 d: frequency offset ix+$10 (signed, added in sub_03F9)."
 addr = 0x0AAC
 name = "TrkSet1C19"
 kind = "code"
-confidence = "tentative"
-note = "$E2 v: $1C19 = v. No reader of $1C19 found in the traced driver."
+confidence = "strong"
+note = "$E2 v: $1C19 = v. No reader of $1C19 found in the traced driver, and no song or effect uses $E2 (tools/assets/sound.py), so it has no effect in this game."
 
 [[symbol]]
 addr = 0x0AD1
@@ -302,8 +302,8 @@ note = "$FB t: ix+5 += t."
 addr = 0x0A12
 name = "TrkPauseControl"
 kind = "code"
-confidence = "tentative"
-note = "$FC m: with $1C13 = 0 resume paused tracks (flag bit 2 -> 7); else m = 4 stop all music tracks, m = 5 resume, other values set $1C12 and stop this track. $1C12/$1C13 are written by the 68000 at $009786-$0097A8."
+confidence = "confirmed"
+note = "$FC m, used only by the pause effect $C1 (sent with $1C13 = 1 by sub_009770): m = 4 mutes all music tracks (flag bit 7 -> bit 2) and silences the channels; m = 5 restores them and sets $1C12 = $80; other m (1) sets $1C12 = 1 and stops the effect track, after which sub_070F sets $1C12 = 2 and skips the music update every tick (music frozen). Unpause: the 68000 writes $1C12 = $80, $1C13 = 0; sub_070F restores the $B4 registers and the music continues. With $1C13 = 0 any m resumes. Observed in the emulator (Z80 RAM from save states, pause in round 1)."
 
 [[symbol]]
 addr = 0x0CD7
