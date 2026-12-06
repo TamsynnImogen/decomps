@@ -179,11 +179,26 @@ rates through the tables at `$0BC0`–`$0C3F`.
 * Every jump/call/loop target lands on the start of an element, with one
   exception. Song `$90`'s control track ends with `$F6` to `$80F2`,
   inside song `$81`'s header, and its jump word shares its last byte with
-  the first byte of `$90`'s next track. By the data, the control track
-  reaches that jump at tick 2,448, when all the other `$90` tracks loop.
-  It would then read `$81`'s header as control data. **Observed in the
-  emulator: not yet.** This looks like an original bug in the data. The
-  parser reports it and does not follow it.
+  the first byte of `$90`'s next track. The parser reports this and does
+  not follow it.
+* **Song `$90` stray jump: confirmed in the emulator (2026-12-06).** The
+  song was started through the game's sound test (options screen,
+  `SoundTestIndex` 17). The Z80 RAM was read each frame from the
+  libretro save state: Z80 RAM sits at offset `$10010`, found by
+  matching the driver image. The control track (`$1C40`, read pointer
+  `+3`):
+  * frames 1–1,803: plays its data. Timer A (`$1C04`) changes between
+    `$141` and `$178` (the song's speed changes);
+  * frame 1,821: jumps to `$80F2` and reads song `$81`'s header as
+    control data;
+  * frame 3,410: `$F9` with an empty call stack returns into the driver's
+    own code (Z80 `$0082` onwards), which it keeps reading as data.
+  None of those bytes change timer A, which stays at `$16B`. The second
+  time through, song `$90` therefore plays at one speed without its speed
+  changes. At frame 6,942 an FM track of `$90` queues song `$92` (`$EB`),
+  which replaces it and stops normally (frame 7,434). This is an original
+  data bug with an audible effect. A port that wants the original
+  behaviour must reproduce it (or knowingly fix it).
 
 ## Game events → sound ids — confirmed sites, strong/tentative meanings
 
@@ -238,8 +253,6 @@ sound data produce them. Every song is requested.
 
 ## Not done yet
 
-* Confirm the song `$90` stray jump at run time (Z80 RAM is not exposed
-  by the libretro host).
 * Write a converter (sound data → a documented intermediate format) and
   an offline renderer to compare against recordings from the emulator.
 * Name the remaining effect ids from their sites (most are boss

@@ -526,3 +526,26 @@ def test_walk_matches_model(emu):
         assert (p.vx, p.state, p.anim) == (e.vx, e.state, e.anim)
         seen.append(e.vx)
     assert 0x7000 in seen and 0x9000 in seen and 0x8000 not in seen[:10]
+
+
+def test_song_90_control_track_stray_jump(emu):
+    """Song $90 started from the sound test (SoundTestIds index 17): its
+    control track ($1C40, read pointer +3) plays its own data until frame
+    ~1,820, then follows the $F6 jump to $80F2 inside song $81's header
+    (docs/sound.md). Timer A stays at $16B afterwards."""
+    _options_screen(emu)
+    emu.run(4, {"DOWN"})
+    emu.run(30)
+    emu.write(0xF41F, bytes([17]))                 # SoundTestIndex
+    emu.run(2)
+
+    def ptr():
+        z = emu.z80_ram()
+        return z[0x1C43] | z[0x1C44] << 8, z[0x1C04] | z[0x1C05] << 8
+
+    assert 0xC49F <= ptr()[0] < 0xC510
+    emu.run(1790)
+    assert 0xC49F <= ptr()[0] < 0xC510
+    emu.run(60)
+    p, timer_a = ptr()
+    assert 0x80F2 <= p < 0x8108 and timer_a == 0x16B

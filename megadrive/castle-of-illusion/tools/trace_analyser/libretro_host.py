@@ -240,6 +240,23 @@ class LibretroHost:
         b[0::2], b[1::2] = raw[1::2], raw[0::2]
         return bytes(b)
 
+    # Z80 RAM (8 KiB, Z80 byte order) also sits inside the save state.
+    z80_state_offset = None
+
+    def z80_ram(self) -> bytes:
+        """8 KiB Z80 RAM. The offset is found on first use by locating the
+        sound driver's first bytes, which LoadZ80Driver copies to Z80 $0000
+        (call after the game has booted)."""
+        st = self.save_state()
+        if self.z80_state_offset is None:
+            from common.rom import load_rom
+            sig = load_rom().data[0x0784B0:0x0784B0 + 32]
+            pos = st.find(sig)
+            if pos < 0 or st.find(sig, pos + 1) >= 0:
+                raise RuntimeError("Z80 driver image not found once in the save state")
+            self.z80_state_offset = pos
+        return st[self.z80_state_offset:self.z80_state_offset + 0x2000]
+
     def load_state(self, state: bytes):
         buf = C.create_string_buffer(state, len(state))
         if not self.lib.retro_unserialize(buf, C.c_size_t(len(state))):

@@ -92,8 +92,10 @@ V-scroll raster effect, RNG.
   but 7 bytes of the Z80 RAM data blocks. The rest is unread header words,
   fill and three unreferenced sequences, which parse exactly to their gap
   ends. Every jump target lands on an element boundary, except one. Song
-  `$90`'s control track jumps into song `$81`'s header: a probable
-  original bug, not yet observed at run time.
+  `$90`'s control track jumps into song `$81`'s header. This is an
+  original bug, confirmed in the emulator: Z80 RAM read from save states.
+  The second time through, the song keeps one speed instead of its speed
+  changes (docs/sound.md).
   `tests/regression/test_sound_data.py`.
 * Game events → sound ids (docs/sound.md): `StageMusic` `$0096B0`,
   `SoundTestIds` `$009F1E`, music-zone object `$94`, the pause mailbox
@@ -352,9 +354,8 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 * SDL3 dev packages not installed, so no window/renderer yet.
 * Z80: ~52% of loaded bytes are data (effect tables and sequences, song
   `$92`), now parsed by `sound.py`. `$E2` (writes `$1C19`, no reader
-  found) and `$FC` (pause control) are tentative. The song `$90` stray
-  jump is not confirmed at run time: the libretro host does not expose Z80
-  RAM.
+  found) and `$FC` (pause control) are tentative. Z80 RAM can be read
+  at offset `$10010` of a libretro save state (docs/sound.md).
 
 ## Test results (2026-12-06)
 
@@ -363,7 +364,7 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 * `make native-test`: **35 passed** (engine 15, gameplay 5, modding 14,
   example-mod integration 1).
 * `make disasm`: IDENTICAL, 0 raw instructions, 0 analysis problems.
-* `pytest tests/integration`: **16 passed** (includes 3 shift tests).
+* `pytest tests/integration`: **17 passed** (includes 3 shift tests and the song `$90` stray jump).
 * Shift sweep (`shift_test.py`, video + sound): all runs identical (58 + 15 stage 27 runs at further addresses).
 
 ## Remaining tasks (next, in order)
