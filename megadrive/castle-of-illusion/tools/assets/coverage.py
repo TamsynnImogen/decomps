@@ -15,12 +15,14 @@ inventory (tools/assets/inventory.py), each with its evidence:
   nemesis/enigma/palette   inventory blocks (packed size)
   nemesis_unref  valid Nemesis blocks no pointer reaches (probably unused)
   block_defs   16x16 block definitions for sub_058F84 ($04A2F0)
+  copy_src     source of a counted copy loop (lea, constant count, dbf)
   sound        sound banks $070000-$0784AF (Z80 window data)
   z80_driver   Z80 driver images copied by the loader (symbol sizes)
   sprite_anim  animation tables and frame mappings (anim_extent.py)
   placement    object spawn lists and start lists (tools/assets/spawns.py)
   plane_map    uncompressed plane maps copied by the map blit ($00ADD8)
   player_art   uncompressed player frames (PlayerArtTable $016B80)
+  player_art_unref?  tile art in that span no table entry reaches
 Anything else is "unclassified". For each unclassified gap the report gives
 the references into it (data_refs from code/tables) so the next step is
 clear. Metadata only: no ROM bytes are written.
@@ -137,6 +139,12 @@ def classify(rom: bytes):
                      for i in range(72)})
     for lo, hi in zip(starts, starts[1:] + [starts[-1] + 0x400]):
         mark(lo, min(hi, lo + 0x400), "player_art")
+    # Between frame 64 ($01F920) and frame 65 ($0207E0) lie $EC0 bytes,
+    # more than one 1 KiB copy reaches: rendered as 4bpp tiles they are
+    # sprite art of the same kind (build/ PNG, not committed), so probably
+    # unused player frames. Marked before the fill heuristic, whose zero
+    # runs here are transparent pixels.
+    mark(starts[0], starts[-1] + 0x400, "player_art_unref?")
     # Z80 driver images: the loader copies fixed lengths from these labels.
     z80 = [s for s in a.symbols.values() if s.name.startswith("Z80")]
     for s in z80:
@@ -167,6 +175,47 @@ def classify(rom: bytes):
                 mark(p, p + used, "palette")
             except Exception:
                 pass
+    # Counted copies: `lea X,aN`, a constant count in dM, then a dbf dM
+    # loop whose body reads (aN)+: X is (count+1) * bytes read per pass.
+    # Only straight-line code between the lea and the loop is followed.
+    SZ = {"b": 1, "w": 2, "l": 4}
+    by_addr = {ins.addr: k for k, ins in enumerate(insns)}
+    for k, ins in enumerate(insns):
+        o = ins.operands
+        if ins.mnemonic != "lea" or len(o) != 2 or o[0].kind not in ("absl", "pcd") or o[1].kind != "an":
+            continue
+        src, an = o[0].value & 0xFFFFFF, o[1].reg
+        if not 0x200 <= src < len(rom):
+            continue
+        counts = {}
+        for j in range(k + 1, min(k + 12, len(insns))):
+            c = insns[j]
+            if c.addr != insns[j - 1].end:
+                break
+            co = c.operands
+            if c.mnemonic.startswith("dbf") and co[1].value < c.addr:
+                start = by_addr.get(co[1].value)
+                n = counts.get(co[0].reg)
+                if start is None or n is None:
+                    break
+                per = 0
+                for b in insns[start:j]:
+                    sfx = b.mnemonic.rsplit(".", 1)[-1]
+                    if b.operands and b.operands[0].kind == "post" and b.operands[0].reg == an \
+                            and sfx in SZ:
+                        per += SZ[sfx]
+                if per:
+                    mark(src, src + (n + 1) * per, "copy_src")
+                break
+            if c.mnemonic in ("rts", "jmp", "bra.s", "bra.w", "jsr", "bsr.s", "bsr.w") or \
+                    c.mnemonic.startswith(("b", "db")) and c.mnemonic not in ("bclr", "bset", "btst", "bchg"):
+                if not c.mnemonic.startswith("dbf"):
+                    break
+            if len(co) == 2 and co[1].kind == "dn" and co[0].kind in ("imm", "quick") \
+                    and c.mnemonic.split(".")[0] in ("moveq", "move"):
+                counts[co[1].reg] = co[0].value & 0xFFFF
+            elif len(co) == 2 and co[1].kind == "an" and co[1].reg == an:
+                break
     # Block definitions for sub_058F84 ($04A2F0 records: pointer, count,
     # plane flag): 8 bytes per 16x16 block, indexed by a decompressed map,
     # so each table runs to the next table (the last to the next known
