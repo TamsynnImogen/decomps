@@ -2911,3 +2911,569 @@ count = 8
 fields = ["u8"]
 confidence = "strong"
 note = "Animation id (+$0B) per child at $010A4A, same index as $068942."
+
+# Text blocks for sub_0590BC ($057D76[d3]): 37 tile bytes per row (signed,
+# + $10 + d6), d2+1 rows. Rows from the callers: 4 via sub_0590B6, 1 and 2 for
+# the two ids of each dat_058978 pair; pointer spacing agrees exactly.
+[[data_table]]
+addr = 0x058052
+count = 148
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 0: 4 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x057E02
+count = 148
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 1: 4 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x057E96
+count = 148
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 2: 4 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x057F2A
+count = 148
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 3: 4 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x057FBE
+count = 148
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 4: 4 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x0583CA
+count = 37
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 5: 1 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x0583F0
+count = 37
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 6: 1 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x058416
+count = 37
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 7: 1 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x05843C
+count = 37
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 8: 1 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x058462
+count = 37
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 9: 1 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x058488
+count = 37
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 10: 1 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x0584AE
+count = 37
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 11: 1 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x0584D4
+count = 37
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 12: 1 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x0584FA
+count = 37
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 13: 1 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x058520
+count = 37
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 14: 1 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x058546
+count = 37
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 15: 1 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x05856C
+count = 74
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 16: 2 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x0585B6
+count = 74
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 17: 2 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x058600
+count = 74
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 18: 2 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x05864A
+count = 74
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 19: 2 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x058694
+count = 74
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 20: 2 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x0586DE
+count = 74
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 21: 2 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x058728
+count = 74
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 22: 2 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x058772
+count = 74
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 23: 2 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x0587BC
+count = 74
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 24: 2 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x058806
+count = 74
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 25: 2 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x058850
+count = 74
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 26: 2 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x05889A
+count = 74
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 27: 2 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x0588E4
+count = 74
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 28: 2 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x05892E
+count = 74
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 29: 2 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x0580E6
+count = 148
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 30: 4 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x05817A
+count = 148
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 31: 4 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x05820E
+count = 148
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 32: 4 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x0582A2
+count = 148
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 33: 4 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x058336
+count = 148
+fields = ["u8"]
+confidence = "strong"
+note = "Text block 34: 4 row(s) of 37 tile bytes."
+
+[[data_table]]
+addr = 0x058978
+count = 14
+fields = ["u8", "u8"]
+confidence = "strong"
+note = "Pairs of text-block ids (1-row line, 2-row lines) indexed by +$36 at $008BA2-$008BCE."
+
+
+[[data_table]]
+addr = 0x00A008
+count = 28
+fields = ["u8"]
+confidence = "strong"
+note = "StageLevel: CurrentLevel per Stage 0..27 ($009FF0)."
+
+[[data_table]]
+addr = 0x00A024
+count = 28
+fields = ["u8"]
+confidence = "strong"
+note = "StageRound: CurrentRound per Stage."
+
+[[data_table]]
+addr = 0x00A040
+count = 28
+fields = ["u8", "u8", "u8"]
+confidence = "strong"
+note = "Stage label: three character tiles per Stage, written by UnusedStageSelectStep ($009FAA-$009FC8, Stage * 3)."
+
+[[data_table]]
+addr = 0x0099EE
+count = 28
+fields = ["u16"]
+confidence = "strong"
+note = "StageArt: packed LoadIndexedArt index per Stage ($0099DC-$0099E6). The 4 zero bytes after it are not read."
+
+[[data_table]]
+addr = 0x07BA46
+count = 22
+fields = ["u16", "u8", "u8", "u16", "u16"]
+confidence = "strong"
+note = "Object setup records indexed by d1 * 8 at $07BA28-$07BA3E: +$22 timer, state (+$03), flags (+$02), x (+$10), y (+$14). Count bounded by the next object."
+
+[[data_table]]
+addr = 0x00A68E
+count = 3
+fields = ["u8", "u8", "u8", "u8", "u8", "u8", "u8", "u8", "u8", "u8", "u8", "u8", "u8", "u8", "u8", "u8", "u8", "u8", "u8", "u8", "u8", "u8", "u8", "u8", "u8", "u8", "u8", "u8", "u8", "u8", "u8", "u8", "u8", "u8", "u8", "u8", "u8", "u8", "u8"]
+confidence = "strong"
+note = "Three 13-tile rows per entry (d0 * $27 at $00445E), written at $00446C-$0044..; 3 entries, then one pad byte."
+
+[[data_table]]
+addr = 0x07B088
+count = 20
+fields = ["u16", "u16", "u8", "u8"]
+confidence = "strong"
+note = "Per +$29 (x6) at $07B05A: x (+$10), y (+$14), a byte passed in d0 to sub_07C0EC, state (+$03). Count bounded by the next object."
+
+[[data_table]]
+addr = 0x07AD56
+count = 6
+fields = ["u16", "u16"]
+confidence = "strong"
+note = "Per CurrentLevel at $07ACC2: vertical scroll (both planes) and camera x for this screen."
+
+[[data_table]]
+addr = 0x07AD6E
+count = 6
+fields = ["off16"]
+confidence = "strong"
+note = "Per CurrentLevel: offset (from this table) of a byte list; first byte -> $FFDC29, the rest read by sub_07AD42."
+
+[[data_table]]
+addr = 0x07AD7A
+count = 6
+fields = ["off16"]
+confidence = "strong"
+note = "Same as $07AD6E, used on Difficulty 2 (Practice). Entries 4 and 5 point back into this table: Practice does not reach those levels."
+
+[[data_table]]
+addr = 0x07AD82
+count = 7
+fields = ["u8"]
+confidence = "tentative"
+note = "Byte list for $07AD04/sub_07AD42; extent bounded by the next list."
+
+[[data_table]]
+addr = 0x07AD89
+count = 11
+fields = ["u8"]
+confidence = "tentative"
+note = "Byte list for $07AD04/sub_07AD42; extent bounded by the next list."
+
+[[data_table]]
+addr = 0x07AD94
+count = 10
+fields = ["u8"]
+confidence = "tentative"
+note = "Byte list for $07AD04/sub_07AD42; extent bounded by the next list."
+
+[[data_table]]
+addr = 0x07AD9E
+count = 10
+fields = ["u8"]
+confidence = "tentative"
+note = "Byte list for $07AD04/sub_07AD42; extent bounded by the next list."
+
+[[data_table]]
+addr = 0x07ADA8
+count = 18
+fields = ["u8"]
+confidence = "tentative"
+note = "Byte list for $07AD04/sub_07AD42; extent bounded by the next list."
+
+[[data_table]]
+addr = 0x07ADBA
+count = 6
+fields = ["u8"]
+confidence = "tentative"
+note = "Byte list for $07AD04/sub_07AD42; extent bounded by the next list."
+
+[[data_table]]
+addr = 0x07ADC0
+count = 10
+fields = ["u8"]
+confidence = "tentative"
+note = "Byte list for $07AD04/sub_07AD42; extent bounded by the next list."
+
+[[data_table]]
+addr = 0x07ADCA
+count = 9
+fields = ["u8"]
+confidence = "tentative"
+note = "Byte list for $07AD04/sub_07AD42; extent bounded by the next list."
+
+[[data_table]]
+addr = 0x07ADD3
+count = 7
+fields = ["u8"]
+confidence = "tentative"
+note = "Byte list for $07AD04/sub_07AD42; extent bounded by the next list."
+
+[[data_table]]
+addr = 0x00F674
+count = 1
+fields = ["u8", "u8", "u8", "u8", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16", "u16"]
+confidence = "strong"
+note = "Palette-cycle record (sub_00F5E2 $00F606-$00F632): byte, first colour index, colour count n, byte, then n colours (a negative first colour means fill with the second word, $00F63A)."
+
+[[data_table]]
+addr = 0x00F696
+count = 1
+fields = ["u8", "u8", "u8", "u8", "u16", "u16"]
+confidence = "strong"
+note = "Palette-cycle record (sub_00F5E2 $00F606-$00F632): byte, first colour index, colour count n, byte, then n colours (a negative first colour means fill with the second word, $00F63A)."
+
+[[data_table]]
+addr = 0x00F69E
+count = 1
+fields = ["u8", "u8", "u8", "u8", "u16", "u16"]
+confidence = "strong"
+note = "Palette-cycle record (sub_00F5E2 $00F606-$00F632): byte, first colour index, colour count n, byte, then n colours (a negative first colour means fill with the second word, $00F63A)."
+
+[[data_table]]
+addr = 0x00F6A6
+count = 1
+fields = ["u8", "u8", "u8", "u8", "u16", "u16"]
+confidence = "strong"
+note = "Palette-cycle record (sub_00F5E2 $00F606-$00F632): byte, first colour index, colour count n, byte, then n colours (a negative first colour means fill with the second word, $00F63A)."
+
+[[data_table]]
+addr = 0x00F6AE
+count = 1
+fields = ["u8", "u8", "u8", "u8", "u16", "u16"]
+confidence = "strong"
+note = "Palette-cycle record (sub_00F5E2 $00F606-$00F632): byte, first colour index, colour count n, byte, then n colours (a negative first colour means fill with the second word, $00F63A)."
+
+[[data_table]]
+addr = 0x00F6B6
+count = 1
+fields = ["u8", "u8", "u8", "u8", "u16", "u16", "u16"]
+confidence = "strong"
+note = "Palette-cycle record (sub_00F5E2 $00F606-$00F632): byte, first colour index, colour count n, byte, then n colours (a negative first colour means fill with the second word, $00F63A)."
+
+[[data_table]]
+addr = 0x00F6C0
+count = 1
+fields = ["u8", "u8", "u8", "u8", "u16", "u16"]
+confidence = "strong"
+note = "Palette-cycle record (sub_00F5E2 $00F606-$00F632): byte, first colour index, colour count n, byte, then n colours (a negative first colour means fill with the second word, $00F63A)."
+
+[[data_table]]
+addr = 0x00F6C8
+count = 1
+fields = ["u8", "u8", "u8", "u8", "u16", "u16"]
+confidence = "strong"
+note = "Palette-cycle record (sub_00F5E2 $00F606-$00F632): byte, first colour index, colour count n, byte, then n colours (a negative first colour means fill with the second word, $00F63A)."
+
+[[data_table]]
+addr = 0x00F6D0
+count = 1
+fields = ["u8", "u8", "u8", "u8", "u16", "u16", "u16"]
+confidence = "strong"
+note = "Palette-cycle record (sub_00F5E2 $00F606-$00F632): byte, first colour index, colour count n, byte, then n colours (a negative first colour means fill with the second word, $00F63A)."
+
+[[data_table]]
+addr = 0x00F6DA
+count = 1
+fields = ["u8", "u8", "u8", "u8", "u16", "u16", "u16"]
+confidence = "strong"
+note = "Palette-cycle record (sub_00F5E2 $00F606-$00F632): byte, first colour index, colour count n, byte, then n colours (a negative first colour means fill with the second word, $00F63A)."
+
+[[data_table]]
+addr = 0x00B034
+count = 6
+fields = ["u16", "u16"]
+confidence = "strong"
+note = "Player start per CurrentRound, level 0: y (+$14), x (+$10) (sub_00AFC2 $00AFD8)."
+
+[[data_table]]
+addr = 0x00B04C
+count = 4
+fields = ["u16", "u16"]
+confidence = "strong"
+note = "Player start per CurrentRound, level 1: y (+$14), x (+$10) (sub_00AFC2 $00AFD8)."
+
+[[data_table]]
+addr = 0x00B05C
+count = 4
+fields = ["u16", "u16"]
+confidence = "strong"
+note = "Player start per CurrentRound, level 2: y (+$14), x (+$10) (sub_00AFC2 $00AFD8)."
+
+[[data_table]]
+addr = 0x00B06C
+count = 10
+fields = ["u16", "u16"]
+confidence = "strong"
+note = "Player start per CurrentRound, level 3: y (+$14), x (+$10) (sub_00AFC2 $00AFD8)."
+
+[[data_table]]
+addr = 0x00B094
+count = 4
+fields = ["u16", "u16"]
+confidence = "strong"
+note = "Player start per CurrentRound, level 4: y (+$14), x (+$10) (sub_00AFC2 $00AFD8)."
+
+[[data_table]]
+addr = 0x00B0A4
+count = 1
+fields = ["u16", "u16"]
+confidence = "strong"
+note = "Player start per CurrentRound, level 5: y (+$14), x (+$10) (sub_00AFC2 $00AFD8)."
+
+# Boot init table (the console's standard initialisation, read with (a5)+ from
+# $000212): register values, VDP registers, Z80 stub, PSG mute bytes.
+[[data_table]]
+addr = 0x00029C
+count = 8
+fields = ["u32"]
+confidence = "confirmed"
+note = "movem.l at $000216 -> d5-d7/a0-a4: $8000, $3FFF, $100, Z80 RAM, Z80 bus request, Z80 reset, VDP data, VDP control."
+
+[[data_table]]
+addr = 0x0002BC
+count = 24
+fields = ["u8"]
+confidence = "confirmed"
+note = "VDP register values 0-23 written at $000236-$00023C (register number added via d7)."
+
+[[data_table]]
+addr = 0x0002D4
+count = 40
+fields = ["u8"]
+confidence = "strong"
+note = "Z80 start-up program copied to Z80 RAM at $000252 (moveq #39)."
+
+[[data_table]]
+addr = 0x0002FC
+count = 4
+fields = ["u8"]
+confidence = "confirmed"
+note = "PSG channel mute bytes written to $C00011 at $000288."
+
+[[data_table]]
+addr = 0x009A74
+count = 80
+fields = ["u8"]
+confidence = "strong"
+note = "Byte map 40 x 2 for sub_00AE1E (sub_009AC4: d1 = 39, d2 = 1, base $8000)."
+
+[[data_table]]
+addr = 0x000D10
+count = 13
+fields = ["u16", "u16", "u8", "u8"]
+confidence = "strong"
+note = "Per d0 (x6) at $000CFA: art word (+$04), animation id (to ObjNextStateSetAnim in d0), +$23 byte, unused byte."
+
+[[data_table]]
+addr = 0x0011E6
+count = 18
+fields = ["u32"]
+confidence = "strong"
+note = "Quarter-wave sine/cosine in 16.16, read at index d0 and $44 - d0 ($0011B4/$0011B8); signs applied by quadrant d1."
+
+[[data_table]]
+addr = 0x009B14
+count = 28
+fields = ["u8"]
+confidence = "strong"
+note = "Per Stage at $009AF4: index -> $FFF350, selects an 8-byte record of $009B32. The 2 bytes after it are not read by this code."
+
+[[data_table]]
+addr = 0x009B32
+count = 3
+fields = ["u16", "u16", "u16", "u16"]
+confidence = "strong"
+note = "Two tile-word pairs per record, written to two plane rows at $009B02-$009B10; index from $009B14 (values 0..2)."

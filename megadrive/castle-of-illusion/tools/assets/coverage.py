@@ -160,7 +160,8 @@ def classify(rom: bytes):
     from assets.palette import decode_sparse
     pals = {0x069004 + u16(0x069004 + 2 * i) for i in range(28)}
     pals |= {int.from_bytes(rom[0x07B016 + 4 * i:0x07B01A + 4 * i], "big") for i in range(7)}
-    loads = {0x00CF3E, 0x00CF44, 0x00A592, 0xFFFF96, 0xFFFFFF96}
+    loads = {0x00CF3E, 0x00CF44, 0x00A592, 0xFFFF96, 0xFFFFFF96,
+             0x07BE58}                      # sub_07BE58: jmp ($FFFF96)
     for k, ins in enumerate(insns):
         if ins.mnemonic in ("jsr", "bsr.w", "bsr.s", "jmp", "bra.w") and ins.operands and \
                 (ins.operands[0].value & 0xFFFFFFFF) in loads | {s.addr for s in a.symbols.values()
