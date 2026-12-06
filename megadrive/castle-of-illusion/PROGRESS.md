@@ -334,8 +334,13 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
   through raw window addresses: padding *inside* them breaks the music.
   The second bank (`$078000`, music voices) is selected by the mailbox
   defaults `$1C0D`/`$1C0E` (docs/sound.md).
-* Data reached only on paths no scenario exercises (Practice end,
-  continue screens, level 5 in normal play) may still hold raw pointers.
+* Data reached only on paths no scenario exercises (Practice end, level
+  5 reached in normal play) may still hold raw pointers. The game-over
+  path (`shift_test.py --gameover`: game states `$18`, `$1A`, then boot
+  and title) is identical with padding at `$0004FA` and `$079EE0`
+  (13,000 frames). Every referenced table is declared, and no undecoded
+  byte holds a pointer-like value (`coverage.py`). So any remaining raw
+  pointer would have to be a constant inside code.
 
 * All 18 indirect jump/call sites are resolved by a table or explained
   (`indirect_flow` in `build/disasm_report.json`; `make disasm` prints any

@@ -116,6 +116,9 @@ def check_lo16(a, linked, data):
 # Genesis Plus GX keeps 68000 RAM word-swapped on little-endian hosts
 # (libretro_host.calibrate_ram_order); set directly so no frames are spent.
 STAGE = None        # --stage: force this Stage ($FFFF42) for a new game
+GAMEOVER = False    # --gameover: POWER and TRIES set to 1 at frame 10600 of
+                    # the attract scenario, so the next hit ends the game
+                    # (game over $18, $1A, then boot and title again)
 
 
 def drive(h, frame):
@@ -123,6 +126,10 @@ def drive(h, frame):
     stage and keep the player alive. Writes depend only on RAM, never on ROM
     addresses, so both builds get identical treatment."""
     if STAGE is None:
+        if GAMEOVER and frame == 10600:
+            h.ram_swapped = True
+            h.write(0xFFF322, (1).to_bytes(2, "big"))   # POWER
+            h.write(0xFFF324, (1).to_bytes(2, "big"))   # TRIES
         return scenario(frame)
     h.ram_swapped = True
     if frame < 400 or 406 <= frame < 706:
@@ -194,7 +201,7 @@ def first_png(rom_path, frame, path):
 
 
 def stage_args():
-    return [] if STAGE is None else ["--stage", str(STAGE)]
+    return ([] if STAGE is None else ["--stage", str(STAGE)]) + (["--gameover"] if GAMEOVER else [])
 
 
 def run_child(rom_path, frames):
@@ -215,9 +222,11 @@ def main(argv=None):
     ap.add_argument("--record")
     ap.add_argument("--png")
     ap.add_argument("--stage", type=int, help="force a stage (0-27) instead of the attract scenario")
+    ap.add_argument("--gameover", action="store_true", help="attract scenario ending in a game over")
     args = ap.parse_args(argv)
-    global STAGE
+    global STAGE, GAMEOVER
     STAGE = args.stage
+    GAMEOVER = args.gameover
     if args.record:
         if args.png:
             first_png(args.record, args.frames, args.png)
