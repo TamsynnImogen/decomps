@@ -106,6 +106,8 @@ V-scroll raster effect, RNG.
   writes (`sub_009770`) and all 115 constant `SoundId` sites. Every song
   is requested. Effects `$A4` (same data as `$A5`), `$AF`, `$BA` and
   `$C6` never are.
+  Meanings of `$81`, `$8A` (try lost), `$A8` and the player sounds were
+  observed at run time (`SoundId` logged with game and player state).
 
 ### Levels and collision (M3) — 2026-12-06
 * 6 levels with 6/4/4/10/4/1 rounds (three tables agree); round header
@@ -369,7 +371,7 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
   example-mod integration 1).
 * `make disasm`: IDENTICAL, 0 raw instructions, 0 analysis problems.
 * `pytest tests/integration`: **17 passed** (includes 3 shift tests and the song `$90` stray jump).
-* Shift sweep (`shift_test.py`, video + sound): all runs identical (58 + 15 stage 27 runs at further addresses); full sweep re-run 2026-12-06 evening after the late table declarations: 58/58.
+* Shift sweep (`shift_test.py`, video + sound): all runs identical (58 + 15 stage 27 runs at further addresses); full sweep re-run 2026-12-06 evening after the late table declarations: 58/58. Padding at 22 further addresses spread over the whole ROM (code, tables, Nemesis/Enigma art, palettes, the Nemesis decoder; the sound banks excluded) with the attract + new-game scenario (12,000 frames): 22/22 identical.
 
 ## Remaining tasks (next, in order)
 

@@ -226,23 +226,28 @@ site; the summary below gives the meaning only where the surrounding code
 shows it. An object is credited with a site if its handler is the nearest
 preceding entry point (within `$400` bytes). This is not traced, which is
 why several meanings are only tentative.
+Run-time evidence: the shift-test scenario (attract mode, then a new
+game) with `SoundId` logged each frame alongside GameState and the
+player state (`$FFDC02`+1). That showed `$A2` with the jump state
+(`$07`), `$A3` with the hurt state (`$03`), `$A0` on throws, `$C0` on
+pickups, `$C5` for broken blocks, and the rows marked observed.
 
 | Id | Requested at | Meaning | Confidence |
 |---|---|---|---|
-| `$81` | `$009CD2` | after scene script 0 is set up (title sequence) | tentative |
+| `$81` | `$009CD2` | title screen (observed: GameState `$06`, both times) | strong |
 | `$82`–`$9A` | `StageMusic` | round music; `$9F` on stages 4, 8, 12, 22, 26 | strong |
 | `$85` `$86` `$94` | object `$94` | music zones inside rounds | strong |
-| `$8A` | `$00AF0A` | player handler, sets `InvincibilityTimer` `$52` | tentative |
+| `$8A` | `$00AF0A` | player loses a try (observed: player state `$1F`, then `$D0` and the round music again) | strong |
 | `$90` | `$0089F4` | object `$78` (DMA then music); song `$90` queues `$92` | strong |
 | `$93` | `$000844` | object `$09` key | strong |
 | `$99` | bosses `$CB $D4 $D9 $DB`, `$0014AC` exit sign, `$013E3A` | round/boss cleared | strong |
 | `$9B` | `$010890` | final boss (witch) | strong |
-| `$89 $9C $9D $9E` | bank-`$07` scenes (`$07AA9C`, `$07B7A4`, `$07A5B0`, `$07AD34`), `$00A1BA` | scene music | tentative |
+| `$89 $9C $9D $9E` | bank-`$07` scenes (`$07AA9C`, `$07B7A4`, `$07A5B0`, `$07AD34`), `$00A1BA` | scene music; `$9E` observed in GameState `$2A` between the title and the first round | tentative |
 | `$A0` | `$00CC48` | throw (beside the thrown-item creation) | strong |
 | `$A2` | `$00C848` | jump start (`PlayerJumpStart`) | strong |
 | `$A3` | `$009308` (`DamagePlayer`), `$00BD5E` | player hurt | strong |
 | `$A6` | `$00CA72` | fell into a pit (`PitContact`) | strong |
-| `$A8` | 11 enemy handlers | enemy defeated | tentative |
+| `$A8` | 11 enemy handlers | enemy defeated (observed in demo 1, 4 frames after a throw) | strong |
 | `$B2` | 12 object handlers | heavy impact / landing objects | tentative |
 | `$C0` | `$000C58`, `$000C72` (object `$0C`) | item picked up | strong |
 | `$C1` | `$00979C` (mailbox) | pause | strong |
