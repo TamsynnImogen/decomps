@@ -56,7 +56,7 @@ class JumpTable:
         return self.addr + self.count * self.stride
 
 
-FIELD_SIZE = {"u8": 1, "u16": 2, "u32": 4, "ptr32": 4, "ptr32_flag": 4, "addr32": 4, "off16": 2}
+FIELD_SIZE = {"u8": 1, "u16": 2, "u32": 4, "ptr32": 4, "ptr32_flag": 4, "addr32": 4, "off16": 2, "ptr16": 2, "lo16": 2}
 
 
 @dataclass
@@ -69,6 +69,7 @@ class DataTable:
     fields: tuple
     confidence: str = "tentative"
     note: str = ""
+    hi: int = 0          # lo16 fields: high word of the target address
 
     @property
     def stride(self):
@@ -96,6 +97,7 @@ class Analysis:
     pointer_imms: dict = field(default_factory=dict)   # insn addr -> ROM target
     data_tables: dict = field(default_factory=dict)    # addr -> DataTable
     imm_diffs: dict = field(default_factory=dict)      # insn addr -> (to, from)
+    fill_aligns: dict = field(default_factory=dict)    # addr -> (end, align, fill)
 
 
 def load_symbols(path: Path):
@@ -126,6 +128,12 @@ def load_symbols(path: Path):
     pointer_rules = []
     for p in doc.get("pointer_operand", []):
         pointer_rules.append((p["mnemonic"], p["dest_kind"], p.get("dest_disp")))
+    # Filler before a block that must stay aligned (emitted as .balign).
+    for p in doc.get("fill_align", []):
+        pointer_rules.append(("fill", p["addr"], p["end"], p["align"], p["fill"]))
+    # Single instructions whose long immediate is a ROM pointer.
+    for p in doc.get("pointer_imm", []):
+        pointer_rules.append(("insn", p["insn"]))
     # Immediates that are the distance between two ROM labels.
     for p in doc.get("imm_difference", []):
         pointer_rules.append(("diff", p["insn"], p["to"], p["from"]))
@@ -136,7 +144,7 @@ def load_symbols(path: Path):
         data_tables.append(DataTable(addr=t["addr"], count=t["count"],
                                      fields=tuple(t["fields"]),
                                      confidence=t.get("confidence", "tentative"),
-                                     note=t.get("note", "")))
+                                     note=t.get("note", ""), hi=t.get("hi", 0)))
     return syms, tables, mirrors, helpers, pointer_rules, data_tables
 
 
@@ -200,6 +208,15 @@ class Analyser:
             self.add_table(t)
         self.drain()
         self.add_data_tables()
+        for r in self.pointer_rules:
+            if r[0] == "fill":
+                _, addr, end, align, fill = r
+                if end % align or any(b != fill for b in self.a.rom[addr:end]) or \
+                        any(addr <= x < end for x in self.a.owner):
+                    self.a.problems.append((addr, "fill_align: not all fill, or end not aligned"))
+                else:
+                    self.a.fill_aligns[addr] = (end, align, fill)
+                    self._ref(self.a.data_refs, end, addr)
         # Distance assertions: (to, from) must equal (to2, from2).
         self.a.same_distance = [r[1:] for r in self.pointer_rules if r[0] == "same"]
         for to, frm, to2, frm2 in self.a.same_distance:
@@ -223,7 +240,14 @@ class Analyser:
                 for f in t.fields:
                     n = FIELD_SIZE[f]
                     v = int.from_bytes(rom[p:p + n], "big")
-                    if f == "off16":
+                    if f == "lo16":
+                        # Low word of an address whose high word the code
+                        # supplies (declared as `hi`).
+                        self._ref(a.data_refs, (t.hi << 16) | v, p)
+                    elif f == "ptr16" and v:
+                        # Zero-extended word address of ROM below $10000.
+                        self._ref(a.data_refs, v, p)
+                    elif f == "off16":
                         # Word offset from the table's first byte.
                         self._ref(a.data_refs, t.addr + v, p)
                         self._ref(a.data_refs, t.addr, p)
@@ -301,6 +325,13 @@ class Analyser:
     def note_operand_refs(self, ins):
         ops = ins.operands
         for rule in self.pointer_rules:
+            if rule[0] == "insn" and rule[1] == ins.addr:
+                imm = [o for o in ops if o.kind == "imm" and o.size == "l"]
+                if imm and in_rom(imm[0].value) and imm[0].value < len(self.a.rom):
+                    self.a.pointer_imms[ins.addr] = imm[0].value
+                    self._ref(self.a.data_refs, imm[0].value, ins.addr)
+                else:
+                    self.a.problems.append((ins.addr, "pointer_imm: no ROM long immediate"))
             if rule[0] == "diff" and rule[1] == ins.addr:
                 _, _, to, frm = rule
                 imm = [o for o in ops if o.kind == "imm"]
@@ -311,7 +342,7 @@ class Analyser:
                     self._ref(self.a.data_refs, to, ins.addr)
                     self._ref(self.a.data_refs, frm, ins.addr)
         if len(ops) == 2 and ops[0].kind == "imm" and ops[0].size == "l":
-            for mn, dk, dd in (r for r in self.pointer_rules if r[0] not in ("diff", "same")):
+            for mn, dk, dd in (r for r in self.pointer_rules if r[0] not in ("diff", "same", "insn", "fill")):
                 if ins.mnemonic == mn and ops[1].kind == dk and \
                         (dd is None or ops[1].value == dd):
                     v = ops[0].value

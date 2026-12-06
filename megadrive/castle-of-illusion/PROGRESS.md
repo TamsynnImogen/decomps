@@ -169,6 +169,25 @@ V-scroll raster effect, RNG.
 * Emulator test: the first level's six tile sets are in VRAM at the
   addresses `ArtLists` gives, byte-identical to our Nemesis output.
 
+### Relocatable source (shift test) — 2026-12-06
+* The source now rebuilds a working game with code and data moved:
+  `tools/build/shift_test.py` inserts padding, rebuilds, and compares
+  video **and sound** of every frame with the original in the emulator.
+  Passing: attract + new game for 30,000 frames and every stage 0-26
+  (6,000 frames each), with padding at `$0004FA` and at `$079EE0`
+  (57 of 58 runs; stage 27 below). Method: docs/methodology.md.
+* Found and declared as symbolic data: vectors; player art, indexed art,
+  map blits, intro art, round headers (word pointers per level), player
+  start positions, spawn lists, scene scripts, animation-slot records and
+  frame lists, stage palette offsets, palette-cycle table, the per-round
+  setup dispatch, bank-`$07` low-word tables; pointer immediates
+  (palette-cycle table, scene-script compare, animation pointers); the
+  Nemesis XOR row-writer distance; the RAM vector block's default
+  animation pointer.
+* The sound banks (`$070000`, `$078000`) are reached through the Z80 bank
+  window and stay 32 KiB aligned (`.balign` filler); ROM size stays
+  512 KiB (end filler as `.balign`), because size alone changes the sound.
+
 ### Milestone 2/6 starts
 * Object system structure (slots, type dispatch, state dispatch, fields):
   docs/objects.md.
@@ -181,10 +200,12 @@ V-scroll raster effect, RNG.
 | Measure | Value |
 |---|---|
 | Rebuild | **byte-identical** (SHA-256 matches) |
-| Instructions traced | 20,001, all emitted symbolically (0 raw) |
-| Code bytes | 73,930 (14.1% of ROM) |
-| Jump tables | 11 manual + 167 automatic |
-| Indirect jump/call sites | 18; all resolved by a table or explained |
+| Instructions traced | 20,047, all emitted symbolically (0 raw) |
+| Code bytes | 81,030 (15.5% of ROM) |
+| Jump-table bytes | 7,798 |
+| Unclassified data bytes | 435,460 |
+| Relocatable | shift test passes (video + sound), see above |
+| Indirect jump/call sites | all resolved by a table or explained |
 | Analysis problems | 0 |
 | Named symbols | see `analysis/symbols.toml` (~80) |
 
@@ -237,6 +258,17 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 
 ## Known issues / open problems
 
+* Shift test, forced stage 27 (level 5): with padding before `$0080B2` the
+  video differs from frame 862. The forced stage is visibly corrupt in the
+  original ROM too (it is normally reached differently), and the
+  dependency is on bytes at `$0080AC-$0080B1` being read at run time;
+  not resolved. All other stages and the attract sequence pass.
+* The sound banks' contents (`$070000-$0784AF`) are addressed by the Z80
+  through raw window addresses: padding *inside* them breaks the music.
+  How the Z80 selects the second bank (`$078000`) is not traced yet.
+* Data reached only on paths no scenario exercises (Practice end,
+  continue screens, level 5 in normal play) may still hold raw pointers.
+
 * All 18 indirect jump/call sites are resolved by a table or explained
   (`indirect_flow` in `build/disasm_report.json`; `make disasm` prints any
   unresolved one). Code only reachable through pointers stored in data
@@ -253,11 +285,13 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 
 ## Test results (2026-12-06)
 
-* `make test`: **62 passed** (Python: unit, ROM identity, matching build,
+* `make test`: **68 passed** (Python: unit, ROM identity, matching build,
   capstone cross-check, routine execution, emulator integration).
 * `make native-test`: **35 passed** (engine 15, gameplay 5, modding 14,
   example-mod integration 1).
 * `make disasm`: IDENTICAL, 0 raw instructions, 0 analysis problems.
+* `pytest tests/integration`: **16 passed** (includes 3 shift tests).
+* Shift sweep (`shift_test.py`, video + sound): 57 of 58 runs identical.
 
 ## Remaining tasks (next, in order)
 

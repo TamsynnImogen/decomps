@@ -1607,9 +1607,9 @@ note = "Stub at RAM $FFFFC6: jmp EnigmaDec."
 [[data_table]]
 addr = 0x0004C4
 count = 1
-fields = ["u16", "ptr32"]
-confidence = "tentative"
-note = "Last RAM vector stub ($FFFFD8): jmp opcode with target $0004CA, the end of the stub block; presumably rewritten at run time."
+fields = ["u16", "ptr32", "ptr32"]
+confidence = "strong"
+note = "End of the RAM vector block: $FFFFD8 jmp opcode with target $0004CA (tentative: presumably rewritten at run time), then the long copied to $FFFFDE = $066704, the default object animation pointer (move.l ($FFFFDE).w,(6,a0) at $07BC60; RAM equals it in the emulator)."
 
 # Pointer tables found by tools/build/find_ptr_tables.py (lea + indexed long load)
 [[data_table]]
@@ -1655,11 +1655,11 @@ confidence = "strong"
 note = "Pointer table indexed by d3 in sub_0590BC ($0590C4)."
 
 [[data_table]]
-addr = 0x07B01A
-count = 6
+addr = 0x07B016
+count = 7
 fields = ["ptr32"]
 confidence = "strong"
-note = "Per-level pointers passed to the RAM vector $FFFF96 by sub_07B006 ($07B00E)."
+note = "Palette pointers indexed by level in sub_07B006 ($07B00E) and loaded through the RAM vector $FFFF96 (LoadPalette). Two bases: $07AC18 passes $07B016, $07B002 passes $07B01A (one entry later)."
 
 # Immediates that encode distances between ROM labels.
 [[imm_difference]]
@@ -1703,3 +1703,501 @@ count = 29
 fields = ["ptr32"]
 confidence = "confirmed"
 note = "StartObjects round pointers ($06D6E0); 29 entries, the first list starts at $06D88E."
+
+[[data_table]]
+addr = 0x00DC86
+count = 6
+fields = ["ptr16"]
+confidence = "strong"
+note = "TwoLevelDispatchOuter: per level, the word address of its round sub-table (read at $00DC6C, zero-extended by moveq #0 at $00DC64)."
+
+[[data_table]]
+addr = 0x00E90A
+count = 6
+fields = ["ptr16"]
+confidence = "strong"
+note = "RoundHeaders level 0: word address of each round's header (LoadRoundHeader $00E8B0, zero-extended by moveq #0 at $00E89C). Length: up to the first header."
+
+[[data_table]]
+addr = 0x00E9FC
+count = 4
+fields = ["ptr16"]
+confidence = "strong"
+note = "RoundHeaders level 1: word address of each round's header (LoadRoundHeader $00E8B0, zero-extended by moveq #0 at $00E89C). Length: up to the first header."
+
+[[data_table]]
+addr = 0x00EABC
+count = 4
+fields = ["ptr16"]
+confidence = "strong"
+note = "RoundHeaders level 2: word address of each round's header (LoadRoundHeader $00E8B0, zero-extended by moveq #0 at $00E89C). Length: up to the first header."
+
+[[data_table]]
+addr = 0x00EB7C
+count = 10
+fields = ["ptr16"]
+confidence = "strong"
+note = "RoundHeaders level 3: word address of each round's header (LoadRoundHeader $00E8B0, zero-extended by moveq #0 at $00E89C). Length: up to the first header."
+
+[[data_table]]
+addr = 0x00ED00
+count = 4
+fields = ["ptr16"]
+confidence = "strong"
+note = "RoundHeaders level 4: word address of each round's header (LoadRoundHeader $00E8B0, zero-extended by moveq #0 at $00E89C). Length: up to the first header."
+
+[[data_table]]
+addr = 0x00EDC0
+count = 1
+fields = ["ptr16"]
+confidence = "strong"
+note = "RoundHeaders level 5: word address of each round's header (LoadRoundHeader $00E8B0, zero-extended by moveq #0 at $00E89C). Length: up to the first header."
+
+
+# Animation slot records (SetupAnimSlots), one declaration per record (variable length).
+[[data_table]]
+addr = 0x00FEFC
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 1/1 of the list at $00FEFC (lea at $00DD0A; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x00FF0E
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "u16", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 1/20 of the list at $00FF0E (records 18-20 of that list are the first three of $0100A6) (lea at $00DEA8; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, map rect (flag bit 0), frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x00FF26
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "u16", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 2/20 of the list at $00FF0E (records 18-20 of that list are the first three of $0100A6) (lea at $00DEA8; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, map rect (flag bit 0), frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x00FF3E
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "u16", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 3/20 of the list at $00FF0E (records 18-20 of that list are the first three of $0100A6) (lea at $00DEA8; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, map rect (flag bit 0), frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x00FF56
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "u16", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 4/20 of the list at $00FF0E (records 18-20 of that list are the first three of $0100A6) (lea at $00DEA8; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, map rect (flag bit 0), frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x00FF6E
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "u16", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 5/20 of the list at $00FF0E (records 18-20 of that list are the first three of $0100A6) (lea at $00DEA8; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, map rect (flag bit 0), frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x00FF86
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "u16", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 6/20 of the list at $00FF0E (records 18-20 of that list are the first three of $0100A6) (lea at $00DEA8; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, map rect (flag bit 0), frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x00FF9E
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "u16", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 7/20 of the list at $00FF0E (records 18-20 of that list are the first three of $0100A6) (lea at $00DEA8; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, map rect (flag bit 0), frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x00FFB6
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "u16", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 8/20 of the list at $00FF0E (records 18-20 of that list are the first three of $0100A6) (lea at $00DEA8; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, map rect (flag bit 0), frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x00FFCE
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "u16", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 9/20 of the list at $00FF0E (records 18-20 of that list are the first three of $0100A6) (lea at $00DEA8; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, map rect (flag bit 0), frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x00FFE6
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "u16", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 10/20 of the list at $00FF0E (records 18-20 of that list are the first three of $0100A6) (lea at $00DEA8; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, map rect (flag bit 0), frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x00FFFE
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "u16", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 11/20 of the list at $00FF0E (records 18-20 of that list are the first three of $0100A6) (lea at $00DEA8; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, map rect (flag bit 0), frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x010016
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "u16", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 12/20 of the list at $00FF0E (records 18-20 of that list are the first three of $0100A6) (lea at $00DEA8; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, map rect (flag bit 0), frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x01002E
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "u16", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 13/20 of the list at $00FF0E (records 18-20 of that list are the first three of $0100A6) (lea at $00DEA8; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, map rect (flag bit 0), frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x010046
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "u16", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 14/20 of the list at $00FF0E (records 18-20 of that list are the first three of $0100A6) (lea at $00DEA8; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, map rect (flag bit 0), frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x01005E
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "u16", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 15/20 of the list at $00FF0E (records 18-20 of that list are the first three of $0100A6) (lea at $00DEA8; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, map rect (flag bit 0), frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x010076
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "u16", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 16/20 of the list at $00FF0E (records 18-20 of that list are the first three of $0100A6) (lea at $00DEA8; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, map rect (flag bit 0), frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x01008E
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "u16", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 17/20 of the list at $00FF0E (records 18-20 of that list are the first three of $0100A6) (lea at $00DEA8; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, map rect (flag bit 0), frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x0100A6
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 18/20 of the list at $00FF0E (records 18-20 of that list are the first three of $0100A6) (lea at $00DEA8; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x0100B8
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 19/20 of the list at $00FF0E (records 18-20 of that list are the first three of $0100A6) (lea at $00DEA8; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x0100CA
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 20/20 of the list at $00FF0E (records 18-20 of that list are the first three of $0100A6) (lea at $00DEA8; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x0100DC
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 4/18 of the list at $0100A6 (lea at $00DE46/$00DEDA/$00DF16; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x0100EE
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 5/18 of the list at $0100A6 (lea at $00DE46/$00DEDA/$00DF16; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x010100
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "u16", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 6/18 of the list at $0100A6 (lea at $00DE46/$00DEDA/$00DF16; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, map rect (flag bit 0), frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x010118
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "u16", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 7/18 of the list at $0100A6 (lea at $00DE46/$00DEDA/$00DF16; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, map rect (flag bit 0), frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x010130
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "u16", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 8/18 of the list at $0100A6 (lea at $00DE46/$00DEDA/$00DF16; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, map rect (flag bit 0), frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x010148
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "u16", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 9/18 of the list at $0100A6 (lea at $00DE46/$00DEDA/$00DF16; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, map rect (flag bit 0), frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x010160
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "u16", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 10/18 of the list at $0100A6 (lea at $00DE46/$00DEDA/$00DF16; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, map rect (flag bit 0), frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x010178
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "u16", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 11/18 of the list at $0100A6 (lea at $00DE46/$00DEDA/$00DF16; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, map rect (flag bit 0), frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x010190
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "u16", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 12/18 of the list at $0100A6 (lea at $00DE46/$00DEDA/$00DF16; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, map rect (flag bit 0), frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x0101A8
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "u16", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 13/18 of the list at $0100A6 (lea at $00DE46/$00DEDA/$00DF16; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, map rect (flag bit 0), frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x0101C0
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "u16", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 14/18 of the list at $0100A6 (lea at $00DE46/$00DEDA/$00DF16; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, map rect (flag bit 0), frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x0101D8
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "u16", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 15/18 of the list at $0100A6 (lea at $00DE46/$00DEDA/$00DF16; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, map rect (flag bit 0), frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x0101F0
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "u16", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 16/18 of the list at $0100A6 (lea at $00DE46/$00DEDA/$00DF16; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, map rect (flag bit 0), frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x010208
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "u16", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 17/18 of the list at $0100A6 (lea at $00DE46/$00DEDA/$00DF16; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, map rect (flag bit 0), frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x010220
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "u16", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 18/18 of the list at $0100A6 (lea at $00DE46/$00DEDA/$00DF16; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, map rect (flag bit 0), frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x010238
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 1/2 of the list at $010238 (lea at $00E052; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x01024A
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 2/2 of the list at $010238 (lea at $00E052; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x01025C
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 1/3 of the list at $01025C (lea at $00E264; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x01026E
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 2/3 of the list at $01025C (lea at $00E264; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x010280
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 3/3 of the list at $01025C (lea at $00E264; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x010292
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 1/1 of the list at $010292 (lea at $00E296; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x0102A4
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 1/1 of the list at $0102A4 (lea at $00E3E8; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x0102B6
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 1/3 of the list at $0102B6 (lea at $00E446; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x0102C8
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 2/3 of the list at $0102B6 (lea at $00E446; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, frame list pointer -> slot +$08."
+
+[[data_table]]
+addr = 0x0102DA
+count = 1
+fields = ["addr32", "u16", "u8", "u8", "u8", "u8", "u16", "u16", "ptr32"]
+confidence = "strong"
+note = "Anim slot record 3/3 of the list at $0102B6 (lea at $00E446; layout from SetupAnimSlots $00F47A-$00F4CE): source, words/bytes, frame list pointer -> slot +$08."
+
+
+[[pointer_imm]]
+insn = 0x00F426
+note = "Anim slot +$08 frame list pointer ($0103xx lists)."
+
+[[pointer_imm]]
+insn = 0x00F436
+note = "Anim slot +$08 frame list pointer ($0103xx lists)."
+
+[[pointer_imm]]
+insn = 0x00F446
+note = "Anim slot +$08 frame list pointer ($0103xx lists)."
+
+[[pointer_imm]]
+insn = 0x00F462
+note = "Anim slot +$08 frame list pointer ($0103xx lists)."
+
+[[data_table]]
+addr = 0x0103A6
+count = 4
+fields = ["ptr32"]
+confidence = "strong"
+note = "Anim slot source table (slot +$0C, indexed by +$10 at $00F176) for the map-rect slots of the $00FF0E/$0100A6 lists: pointers to the tile byte lists that follow."
+
+[[data_table]]
+addr = 0x07AACE
+count = 8
+fields = ["lo16"]
+hi = 0x07
+confidence = "strong"
+note = "Low words of bank-$07 pointers: d1 = $0007xxxx (moveq #7 / swap at $07AA7A), indexed by word $FFF372 at $07AA7E, passed to sub_07C156."
+
+[[data_table]]
+addr = 0x07AB68
+count = 6
+fields = ["lo16"]
+hi = 0x07
+confidence = "strong"
+note = "Per-level low words of bank-$07 pointers ($07ABB6; high word from moveq #7 / swap at $07ABA4); Difficulty != 2."
+
+[[data_table]]
+addr = 0x07AB74
+count = 4
+fields = ["lo16"]
+hi = 0x07
+confidence = "strong"
+note = "As $07AB68 for Difficulty 2 (Practice, $07ABB0): only levels 0-3."
+
+[[data_table]]
+addr = 0x00B028
+count = 6
+fields = ["ptr16"]
+confidence = "strong"
+note = "Per-level word address of the player start positions per round (x, y words; sub_00AFC2 $00AFCA, zero-extended by moveq #0 at $00AFC2)."
+
+[[data_table]]
+addr = 0x069004
+count = 28
+fields = ["off16"]
+confidence = "strong"
+note = "Stage palette index for LoadStagePalette ($00CF88/$00CF8C): word offsets from $069004 to each stage's palette ($06933C-$0694C2). 28 entries: the next words are not offsets into the palette block."
+
+[[pointer_imm]]
+insn = 0x00DC54
+note = "Palette cycle table pointer stored at $FFFF9890 (read by sub_00F5E2 $00F5E8)."
+
+[[data_table]]
+addr = 0x00F660
+count = 10
+fields = ["off16"]
+confidence = "strong"
+note = "Palette cycle entries: word offsets from $00F660 (sub_00F5E2 $00F5EE/$00F5F2, index d0). 10 entries: the first offset ($14) ends the table."
+
+[[pointer_imm]]
+insn = 0x00A228
+note = "cmpa.l with the current scene script pointer ($FFF348): $068692 is a SceneScripts script."
+
+[[pointer_imm]]
+insn = 0x0130E6
+note = "Animation table pointer written to object slot $FFD440 +$06 (same field as the [[pointer_operand]] rule)."
+
+# The sound data bank is mapped through the Z80 bank register (32 KiB
+# granularity), so it must stay 32 KiB aligned. The $FF filler before it is
+# emitted as .balign; Z80MailboxInit's bank bytes are checked after linking
+# by tools/build/shift_test.py (gas cannot shift a relocatable address).
+[[fill_align]]
+addr = 0x06FFEE
+end = 0x070000
+align = 0x8000
+fill = 0xFF
+
+[[symbol]]
+addr = 0x070000
+name = "SoundBank"
+kind = "data"
+confidence = "strong"
+note = "Sound data bank, Z80 window $8000-$FFFF (bank $07,$00 from Z80MailboxInit, docs/sound.md). Must stay 32 KiB aligned."
+
+# End-of-ROM $FF padding up to 512 KiB. As .balign it absorbs code growth so
+# the ROM keeps its size: appending even 4 bytes to the original ROM changes
+# the emulator's sound output (shift test, 2026-12-06), so size is part of
+# behaviour.
+[[fill_align]]
+addr = 0x07FE6C
+end = 0x080000
+align = 0x80000
+fill = 0xFF
+
+# $FF filler before $078000. Padding inserted at $078000 changes the sound
+# output (shift test) while padding at $079EE0 does not, so the data at
+# $078000 is reached through the Z80 bank window too (a second 32 KiB bank;
+# how the driver selects it is not yet traced): keep it 32 KiB aligned.
+[[fill_align]]
+addr = 0x077FAC
+end = 0x078000
+align = 0x8000
+fill = 0xFF
+
+[[symbol]]
+addr = 0x078000
+name = "SoundBank2"
+kind = "data"
+confidence = "tentative"
+note = "Data reached through the Z80 bank window ($078000-$0784AF): moving it changes the sound output. Selection mechanism not traced yet."

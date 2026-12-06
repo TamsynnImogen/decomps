@@ -27,8 +27,10 @@ def main(argv=None):
     ap.add_argument("--frames", type=int, default=100)
     ap.add_argument("--lo", type=lambda v: int(v, 0), default=0x200)
     ap.add_argument("--hi", type=lambda v: int(v, 0))
-    ap.add_argument("--data", action="store_true", help="also try even addresses in data")
+    ap.add_argument("--data", action="store_true", help="also try object starts in data")
+    ap.add_argument("--stage", type=int, help="use shift_test's forced-stage scenario")
     args = ap.parse_args(argv)
+    shift_test.STAGE = args.stage
     from common.rom import load_rom
     import analyse
     rom = load_rom()

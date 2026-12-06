@@ -148,7 +148,7 @@ class Emitter:
         rom = a.rom
         table_at = {t.addr: t for t in a.tables.values()
                     if t.fmt not in ("bra", "bra_s")}
-        boundaries = set(a.instructions) | set(table_at) | set(a.data_tables)
+        boundaries = set(a.instructions) | set(table_at) | set(a.data_tables) | set(a.fill_aligns)
         if self.pad_at is not None:
             boundaries.add(self.pad_at)
         label_addrs = set(self.L.names)
@@ -191,6 +191,13 @@ class Emitter:
                 continue
             if addr in a.data_tables:
                 addr = self._data_table(w, a.data_tables[addr], label_addrs)
+                continue
+            if addr in a.fill_aligns:
+                fend, align, fill = a.fill_aligns[addr]
+                w(f"\t.balign 0x{align:x}, 0x{fill:02x}\t{COMMENT} {addr:06X} filler up to"
+                  f" ${fend:06X} (keeps the next block aligned)")
+                self.stats["data_bytes"] += fend - addr
+                addr = fend
                 continue
             # Data run up to next boundary/label/16 bytes.
             stop = addr + 1
@@ -255,7 +262,7 @@ class Emitter:
         for i in range(t.count):
             parts = []
             for f in t.fields:
-                n = {"u8": 1, "u16": 2, "off16": 2}.get(f, 4)
+                n = {"u8": 1, "u16": 2, "off16": 2, "ptr16": 2, "lo16": 2}.get(f, 4)
                 if p != t.addr and p in label_addrs:
                     if parts:
                         w("\t" + "; ".join(parts))
@@ -264,6 +271,13 @@ class Emitter:
                 v = int.from_bytes(rom[p:p + n], "big")
                 d = {1: ".byte", 2: ".short", 4: ".long"}[n]
                 txt = None
+                if f == "lo16" and self.L.name((t.hi << 16) | v):
+                    ln = self.L.name((t.hi << 16) | v)
+                    # gas rejects the value if the target leaves the bank
+                    # upwards; shift_test.py checks the linked ROM too.
+                    txt = f"{d} {ln}-0x{t.hi << 16:x}"
+                if f == "ptr16" and v and self.L.name(v):
+                    txt = f"{d} {self.L.name(v)}"
                 if f == "off16":
                     tn, bn = self.L.name(t.addr + v), self.L.name(t.addr)
                     if tn and bn:

@@ -4,7 +4,8 @@
 Builds the source with padding inserted before a ROM address, fixes the
 header's ROM-end field and checksum (the boot code verifies them at
 $00032A), then runs the original ROM and the shifted one in the emulator
-with the same input and compares every video frame.
+with the same input and compares every video frame and the sound output
+of every frame.
 
 If any address is still hard-coded (a pointer stored as a plain number),
 the shifted game reads the wrong bytes and its picture diverges or it
@@ -46,7 +47,7 @@ def build_shifted(at: int, pad: int) -> Path:
     from common.rom import load_rom
     import analyse
     from emit_gas import Emitter
-    from build import assemble, link_flat
+    from build import assemble, link_flat, binutils
     rom = load_rom()
     a = analyse.Analyser(rom.data, *analyse.load_symbols(ROOT / "analysis" / "symbols.toml")).run()
     inside = any(i.addr < at < i.end for i in [a.instructions.get(a.owner.get(at))] if i) or \
@@ -61,11 +62,88 @@ def build_shifted(at: int, pad: int) -> Path:
         if r.returncode:
             raise SystemExit(r.stderr[-3000:])
     data = bytearray(out.read_bytes())
-    if len(data) != len(rom.data) + pad:
-        raise SystemExit(f"size {len(data):#x}, expected {len(rom.data) + pad:#x}")
+    # .balign filler (fill_align) can absorb padding placed before it.
+    if not len(rom.data) <= len(data) <= len(rom.data) + pad:
+        raise SystemExit(f"size {len(data):#x}, expected {len(rom.data):#x}..{len(rom.data) + pad:#x}")
+    linked = linked_symbols(elf, binutils)
+    check_lo16(a, linked, data)
+    check_sound_bank(linked, data)
     fix_header(data)
     out.write_bytes(bytes(data))
     return out
+
+
+def linked_symbols(elf, binutils):
+    r = subprocess.run([binutils("nm"), str(elf)], capture_output=True, text=True, check=True)
+    linked = {}
+    for line in r.stdout.splitlines():
+        parts = line.split()
+        if len(parts) == 3:
+            linked[parts[2]] = int(parts[0], 16)
+    return linked
+
+
+def check_sound_bank(linked, data):
+    """Z80MailboxInit's first two bytes select the Z80 bank (A23-A16, A15):
+    they must still name SoundBank, which must be 32 KiB aligned."""
+    bank = linked["SoundBank"]
+    m = linked["Z80MailboxInit"]
+    sel = data[m] << 16 | (data[m + 1] & 1) << 15
+    if bank % 0x8000 or sel != bank:
+        raise SystemExit(f"SoundBank at ${bank:06X} but Z80MailboxInit selects ${sel:06X}")
+
+
+def check_lo16(a, linked, data):
+    """lo16 table entries hold the low word of a label whose high word the
+    code supplies; the linker only range-checks them loosely, so verify
+    every entry against the label's linked address."""
+    from emit_gas import Labeller
+    names = Labeller(a).names
+    for t in a.data_tables.values():
+        if "lo16" not in t.fields:
+            continue
+        for i in range(t.count):
+            p = t.addr + 2 * i
+            old = (t.hi << 16) | int.from_bytes(a.rom[p:p + 2], "big")
+            new = linked[names[old]]
+            q = linked[names[t.addr]] + 2 * i
+            got = int.from_bytes(data[q:q + 2], "big")
+            if new >> 16 != t.hi or got != new & 0xFFFF:
+                raise SystemExit(f"lo16 entry at ${p:06X}: {names[old]} now at ${new:06X}, "
+                                 f"outside bank ${t.hi:02X}")
+
+
+# Genesis Plus GX keeps 68000 RAM word-swapped on little-endian hosts
+# (libretro_host.calibrate_ram_order); set directly so no frames are spent.
+STAGE = None        # --stage: force this Stage ($FFFF42) for a new game
+
+
+def drive(h, frame):
+    """Input for frame `frame`, plus (with --stage) RAM writes that force the
+    stage and keep the player alive. Writes depend only on RAM, never on ROM
+    addresses, so both builds get identical treatment."""
+    if STAGE is None:
+        return scenario(frame)
+    h.ram_swapped = True
+    if frame < 400 or 406 <= frame < 706:
+        return set()
+    if frame < 406 or frame < 712:
+        return {"START"}
+    playing = h.u16(0xFFF300) == 0x0E and h.u16(0xFFDC00) == 1 and h.u16(0xFFFF42) == STAGE
+    if not playing and h.u16(0xFFF300) != 0x0E:
+        h.write(0xFFFF42, STAGE.to_bytes(2, "big"))
+    if not playing and frame < 6000:
+        return {"START"} if (frame // 8) % 2 else set()
+    h.write(0xFFF322, (3).to_bytes(2, "big"))      # POWER
+    h.write(0xFFF324, (3).to_bytes(2, "big"))      # tries
+    h.write(0xFFF446, bytes([0x5B]))               # invincibility
+    i = frame
+    keys = {"RIGHT"} if (i // 600) % 5 != 4 else {"LEFT"}
+    if i % 90 < 20:
+        keys.add("C")
+    if i % 200 < 3:
+        keys.add("A")
+    return keys
 
 
 def scenario(frame):
@@ -88,11 +166,16 @@ def record(rom_path: str, frames: int, png_dir: str) -> None:
     """Child process: run the scenario, print one hash per frame."""
     from libretro_host import LibretroHost
     h = LibretroHost(rom_path, workdir=str(ROOT / "build" / "emu"))
+    h.audio_capture = []
     hashes = []
     for i in range(frames):
-        h.run(1, scenario(i))
+        h.run(1, drive(h, i))
         fb = h.frame[0] if h.frame else b""
-        hashes.append(hashlib.blake2b(fb, digest_size=8).hexdigest())
+        # video and the sound generated this frame
+        au = b"".join(h.audio_capture)
+        h.audio_capture.clear()
+        hashes.append(hashlib.blake2b(fb, digest_size=8).hexdigest()
+                      + hashlib.blake2b(au, digest_size=4).hexdigest())
     print(json.dumps(hashes))
 
 
@@ -100,12 +183,17 @@ def first_png(rom_path, frame, path):
     from libretro_host import LibretroHost
     h = LibretroHost(rom_path, workdir=str(ROOT / "build" / "emu"))
     for i in range(frame + 1):
-        h.run(1, scenario(i))
+        h.run(1, drive(h, i))
     h.screenshot_png(path)
 
 
+def stage_args():
+    return [] if STAGE is None else ["--stage", str(STAGE)]
+
+
 def run_child(rom_path, frames):
-    r = subprocess.run([sys.executable, __file__, "--record", str(rom_path), "--frames", str(frames)],
+    r = subprocess.run([sys.executable, __file__, "--record", str(rom_path), "--frames", str(frames)]
+                       + stage_args(),
                        capture_output=True, text=True)
     lines = [l for l in r.stdout.splitlines() if l.startswith("[")]
     if not lines:
@@ -120,7 +208,10 @@ def main(argv=None):
     ap.add_argument("--frames", type=int, default=12000)
     ap.add_argument("--record")
     ap.add_argument("--png")
+    ap.add_argument("--stage", type=int, help="force a stage (0-27) instead of the attract scenario")
     args = ap.parse_args(argv)
+    global STAGE
+    STAGE = args.stage
     if args.record:
         if args.png:
             first_png(args.record, args.frames, args.png)
@@ -132,15 +223,19 @@ def main(argv=None):
     ref = run_child(load_rom().path, args.frames)
     got = run_child(shifted, args.frames)
     diff = next((i for i, (x, y) in enumerate(zip(ref, got)) if x != y), None)
-    res = {"at": f"${args.at:06X}", "pad": args.pad, "frames": args.frames,
-           "first_difference": diff, "rom": str(shifted.relative_to(ROOT))}
+    what = None
+    if diff is not None:
+        what = "+".join(n for n, a, b in (("video", ref[diff][:16], got[diff][:16]),
+                                          ("audio", ref[diff][16:], got[diff][16:])) if a != b)
+    res = {"at": f"${args.at:06X}", "pad": args.pad, "frames": args.frames, "stage": STAGE,
+           "first_difference": diff, "differs_in": what, "rom": str(shifted.relative_to(ROOT))}
     if diff is not None:
         for name, p in (("ref", load_rom().path), ("shift", shifted)):
-            png = OUT / f"diff_{args.at:06X}_{name}.png"
+            png = OUT / f"diff_{args.at:06X}{'' if STAGE is None else f'_s{STAGE}'}_{name}.png"
             subprocess.run([sys.executable, __file__, "--record", str(p), "--frames", str(diff),
-                            "--png", str(png)], capture_output=True)
+                            "--png", str(png)] + stage_args(), capture_output=True)
             res[name + "_png"] = str(png.relative_to(ROOT))
-    (OUT / f"result_{args.at:06X}_{args.pad:X}.json").write_text(json.dumps(res, indent=1))
+    (OUT / f"result_{args.at:06X}_{args.pad:X}{'' if STAGE is None else f'_s{STAGE}'}.json").write_text(json.dumps(res, indent=1))
     print(json.dumps(res, indent=1))
     return 0 if diff is None else 1
 

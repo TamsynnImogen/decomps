@@ -82,6 +82,7 @@ class LibretroHost:
         self.frame = None            # (bytes, width, height, pitch)
         self.buttons: set[str] = set()   # Mega Drive button names held
         self.frame_number = 0
+        self.audio_capture = None   # list: collect raw stereo s16 samples
         self.audio_frames = 0
 
         # Keep callback objects referenced for the core's lifetime.
@@ -136,6 +137,8 @@ class LibretroHost:
 
     def _audio_batch(self, data, frames):
         self.audio_frames += frames
+        if self.audio_capture is not None and data:
+            self.audio_capture.append(C.string_at(data, frames * 4))
         return frames
 
     def _input(self, port, device, index, id_):
