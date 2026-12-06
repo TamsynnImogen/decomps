@@ -74,8 +74,12 @@ def _ext_expr(sym, raw: int, kind: str) -> str:
 
 
 class Emitter:
-    def __init__(self, a: Analysis, raw_insns=frozenset(), probe=False):
+    def __init__(self, a: Analysis, raw_insns=frozenset(), probe=False,
+                 pad_at=None, pad=0):
         self.a = a
+        # Shift test: insert `pad` zero bytes before ROM address `pad_at`
+        # (an instruction or table boundary). Not a matching build.
+        self.pad_at, self.pad = pad_at, pad
         self.L = Labeller(a)
         self.raw_insns = set(raw_insns)
         self.probe = probe
@@ -102,7 +106,21 @@ class Emitter:
             if s:
                 return _ext_expr(s, value, kind)
             return None
+        if kind == "imm_small":
+            # Byte/word immediates are symbolic only when declared as a
+            # label distance ([[imm_difference]]).
+            cur = getattr(self, "_cur", None)
+            if cur is not None and cur.addr in self.a.imm_diffs:
+                to, frm = self.a.imm_diffs[cur.addr]
+                return f"{self.L.name(to)}-{self.L.name(frm)}"
+            return None
         if kind == "imm":
+            cur = getattr(self, "_cur", None)
+            if cur is not None and self.a.pointer_imms.get(cur.addr) == value:
+                return self.L.name(value)
+            if cur is not None and cur.addr in self.a.imm_diffs:
+                to, frm = self.a.imm_diffs[cur.addr]
+                return f"{self.L.name(to)}-{self.L.name(frm)}"
             # Only explicitly declared symbols: an immediate that happens to
             # equal an address is not evidence that it is a pointer.
             s = self.a.symbols.get(value)
@@ -130,14 +148,33 @@ class Emitter:
         rom = a.rom
         table_at = {t.addr: t for t in a.tables.values()
                     if t.fmt not in ("bra", "bra_s")}
-        boundaries = set(a.instructions) | set(table_at)
+        boundaries = set(a.instructions) | set(table_at) | set(a.data_tables)
+        if self.pad_at is not None:
+            boundaries.add(self.pad_at)
         label_addrs = set(self.L.names)
 
         # Labels that do not land on an emitted boundary need .set
         pending_set = []
+        # Labels inside an instruction or table entry are defined relative to
+        # an anchor at the start of that instruction/table, so they stay
+        # correct if code moves.
+        anchors = {}
+        for b in label_addrs:
+            o = a.owner.get(b)
+            if o is not None and o != b:
+                anchors[b] = o
+                continue
+            for t in table_at.values():
+                if t.addr < b < t.end and (b - t.addr) % t.stride:
+                    anchors[b] = t.addr
+        anchor_at = set(anchors.values())
         addr = 0
         end = len(rom)
         while addr < end:
+            if self.pad_at is not None and addr == self.pad_at:
+                w(f"\t.space {self.pad}\t{COMMENT} shift test padding")
+            if addr in anchor_at:
+                w(f".Lanchor_{addr:06X}:")
             if addr in label_addrs:
                 self._label(w, addr)
             if addr in a.instructions:
@@ -151,6 +188,9 @@ class Emitter:
             if addr in table_at:
                 t = table_at[addr]
                 addr = self._table(w, t, label_addrs, pending_set)
+                continue
+            if addr in a.data_tables:
+                addr = self._data_table(w, a.data_tables[addr], label_addrs)
                 continue
             # Data run up to next boundary/label/16 bytes.
             stop = addr + 1
@@ -166,7 +206,16 @@ class Emitter:
             w("")
             w(f"{COMMENT} Labels inside instructions (overlapping references)")
             for b in sorted(set(pending_set)):
-                w(f"\t.set {self.L.name(b)}, rom_start+0x{b:x}")
+                o = anchors.get(b)
+                if o is None:
+                    w(f"\t.set {self.L.name(b)}, rom_start+0x{b:x}")
+                else:
+                    w(f"\t.set {self.L.name(b)}, .Lanchor_{o:06X}+{b - o}")
+        for to, frm, to2, frm2 in getattr(a, "same_distance", ()):
+            n = self.L.name
+            w(f"\t.if ({n(to)}-{n(frm)}) - ({n(to2)}-{n(frm2)})")
+            w(f'\t.error "{n(to)}-{n(frm)} must equal {n(to2)}-{n(frm2)}"')
+            w("\t.endif")
         return "\n".join(out) + "\n"
 
     def _label(self, w, addr):
@@ -179,7 +228,9 @@ class Emitter:
 
     def _insn(self, w, ins):
         self.stats["insn"] += 1
+        self._cur = ins
         text = m68k.render(ins, self.sym)
+        self._cur = None
         raw = self.a.rom[ins.addr:ins.end]
         if ins.addr in self.raw_insns:
             self.stats["insn_raw"] += 1
@@ -196,6 +247,43 @@ class Emitter:
             w("\t.endif")
         else:
             w(f"\t{text:<44}{COMMENT} {ins.addr:06X}")
+
+    def _data_table(self, w, t, label_addrs):
+        rom = self.a.rom
+        w(f"{COMMENT} data table: {' '.join(t.fields)} x{t.count} ({t.confidence})")
+        p = t.addr
+        for i in range(t.count):
+            parts = []
+            for f in t.fields:
+                n = {"u8": 1, "u16": 2, "off16": 2}.get(f, 4)
+                if p != t.addr and p in label_addrs:
+                    if parts:
+                        w("\t" + "; ".join(parts))
+                        parts = []
+                    self._label(w, p)
+                v = int.from_bytes(rom[p:p + n], "big")
+                d = {1: ".byte", 2: ".short", 4: ".long"}[n]
+                txt = None
+                if f == "off16":
+                    tn, bn = self.L.name(t.addr + v), self.L.name(t.addr)
+                    if tn and bn:
+                        txt = f"{d} {tn}-{bn}"
+                if f == "addr32" and v and v < len(rom):
+                    name = self.L.name(v)
+                    if name:
+                        txt = f"{d} {name}"
+                if f in ("ptr32", "ptr32_flag") and v:
+                    tgt = v & ~1 if f == "ptr32_flag" else v
+                    name = self.L.name(tgt)
+                    if name:
+                        txt = f"{d} {name}" + ("+1" if tgt != v else "")
+                if txt is None:
+                    txt = f"{d} 0x{v:0{2 * n}x}"
+                parts.append(txt)
+                p += n
+            self.stats["table_bytes"] += t.stride
+            w(f"\t{'; '.join(parts):<44}{COMMENT} {p - t.stride:06X}")
+        return t.end
 
     def _table(self, w, t, label_addrs, pending_set):
         rom = self.a.rom

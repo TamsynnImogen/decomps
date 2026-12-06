@@ -567,7 +567,7 @@ def render_operand(o: Operand, sym=None) -> str:
         s = name_for(o.value, "pc")
         return f"({s or '0x%x' % o.value},pc,{o.xreg}.{o.xsize})"
     if k == "imm":
-        s = name_for(o.value, "imm") if o.size == "l" else None
+        s = name_for(o.value, "imm" if o.size == "l" else "imm_small")
         return f"#{s or _hex(o.value)}"
     if k == "quick":
         return f"#{o.value}"

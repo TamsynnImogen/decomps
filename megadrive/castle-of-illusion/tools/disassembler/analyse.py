@@ -56,6 +56,29 @@ class JumpTable:
         return self.addr + self.count * self.stride
 
 
+FIELD_SIZE = {"u8": 1, "u16": 2, "u32": 4, "ptr32": 4, "ptr32_flag": 4, "addr32": 4, "off16": 2}
+
+
+@dataclass
+class DataTable:
+    """Declared data structure: `count` records of typed fields. ptr32 =
+    long ROM pointer (0 allowed); ptr32_flag = ROM pointer whose bit 0 is a
+    flag."""
+    addr: int
+    count: int
+    fields: tuple
+    confidence: str = "tentative"
+    note: str = ""
+
+    @property
+    def stride(self):
+        return sum(FIELD_SIZE[f] for f in self.fields)
+
+    @property
+    def end(self):
+        return self.addr + self.count * self.stride
+
+
 @dataclass
 class Analysis:
     rom: bytes
@@ -70,6 +93,9 @@ class Analysis:
     entry_points: set = field(default_factory=set)     # subroutine starts
     problems: list = field(default_factory=list)       # (addr, message)
     indirect: list = field(default_factory=list)       # unresolved ijump/icall
+    pointer_imms: dict = field(default_factory=dict)   # insn addr -> ROM target
+    data_tables: dict = field(default_factory=dict)    # addr -> DataTable
+    imm_diffs: dict = field(default_factory=dict)      # insn addr -> (to, from)
 
 
 def load_symbols(path: Path):
@@ -95,7 +121,23 @@ def load_symbols(path: Path):
                                 skip=tuple(t.get("skip", ())),
                                 base=t.get("base"),
                                 sites=tuple(t.get("site", ()))))
-    return syms, tables, mirrors, helpers
+    # Instruction patterns whose long immediate is a ROM pointer (declared
+    # with evidence): mnemonic + destination operand kind and displacement.
+    pointer_rules = []
+    for p in doc.get("pointer_operand", []):
+        pointer_rules.append((p["mnemonic"], p["dest_kind"], p.get("dest_disp")))
+    # Immediates that are the distance between two ROM labels.
+    for p in doc.get("imm_difference", []):
+        pointer_rules.append(("diff", p["insn"], p["to"], p["from"]))
+        if "same_as" in p:
+            pointer_rules.append(("same", p["to"], p["from"], *p["same_as"]))
+    data_tables = []
+    for t in doc.get("data_table", []):
+        data_tables.append(DataTable(addr=t["addr"], count=t["count"],
+                                     fields=tuple(t["fields"]),
+                                     confidence=t.get("confidence", "tentative"),
+                                     note=t.get("note", "")))
+    return syms, tables, mirrors, helpers, pointer_rules, data_tables
 
 
 def in_rom(a):
@@ -103,8 +145,11 @@ def in_rom(a):
 
 
 class Analyser:
-    def __init__(self, rom: bytes, symbols, tables, mirrors=(), helpers=None):
+    def __init__(self, rom: bytes, symbols, tables, mirrors=(), helpers=None,
+                 pointer_rules=(), data_tables=()):
         self.a = Analysis(rom=rom)
+        self.declared_data = list(data_tables)
+        self.pointer_rules = list(pointer_rules)
         # helper addr -> (table register, table format): routines that take
         # a jump table in a register and dispatch on object state.
         self.helpers = dict(helpers or {})
@@ -154,7 +199,44 @@ class Analyser:
         for t in self.manual_tables:
             self.add_table(t)
         self.drain()
+        self.add_data_tables()
+        # Distance assertions: (to, from) must equal (to2, from2).
+        self.a.same_distance = [r[1:] for r in self.pointer_rules if r[0] == "same"]
+        for to, frm, to2, frm2 in self.a.same_distance:
+            for t in (to, frm, to2, frm2):
+                self._ref(self.a.data_refs, t, 0)
+            if to - frm != to2 - frm2:
+                self.a.problems.append((to, "same_as distance differs"))
         return self.a
+
+    def add_data_tables(self):
+        a, rom = self.a, self.a.rom
+        for t in self.declared_data:
+            clash = next((b for b in range(t.addr, t.end) if b in a.owner), None)
+            if clash is not None or any(j.addr < t.end and t.addr < j.end
+                                        for j in a.tables.values()):
+                a.problems.append((t.addr, "data_table overlaps code or a jump table"))
+                continue
+            a.data_tables[t.addr] = t
+            p = t.addr
+            for _ in range(t.count):
+                for f in t.fields:
+                    n = FIELD_SIZE[f]
+                    v = int.from_bytes(rom[p:p + n], "big")
+                    if f == "off16":
+                        # Word offset from the table's first byte.
+                        self._ref(a.data_refs, t.addr + v, p)
+                        self._ref(a.data_refs, t.addr, p)
+                    elif f == "addr32" and v and in_rom(v) and v < len(rom):
+                        # ROM or RAM address: only ROM targets are pointers.
+                        self._ref(a.data_refs, v, p)
+                    elif f in ("ptr32", "ptr32_flag") and v:
+                        tgt = v & ~1 if f == "ptr32_flag" else v
+                        if in_rom(tgt):
+                            self._ref(a.data_refs, tgt, p)
+                        else:
+                            a.problems.append((p, f"data_table pointer ${v:X} outside ROM"))
+                    p += n
 
     def drain(self):
         while self.queue:
@@ -217,6 +299,29 @@ class Analyser:
             why = f"fallthrough ${prev.addr:06X}"
 
     def note_operand_refs(self, ins):
+        ops = ins.operands
+        for rule in self.pointer_rules:
+            if rule[0] == "diff" and rule[1] == ins.addr:
+                _, _, to, frm = rule
+                imm = [o for o in ops if o.kind == "imm"]
+                if not imm or (imm[0].value - (to - frm)) & 0xFFFF:
+                    self.a.problems.append((ins.addr, "imm_difference does not match"))
+                else:
+                    self.a.imm_diffs[ins.addr] = (to, frm)
+                    self._ref(self.a.data_refs, to, ins.addr)
+                    self._ref(self.a.data_refs, frm, ins.addr)
+        if len(ops) == 2 and ops[0].kind == "imm" and ops[0].size == "l":
+            for mn, dk, dd in (r for r in self.pointer_rules if r[0] not in ("diff", "same")):
+                if ins.mnemonic == mn and ops[1].kind == dk and \
+                        (dd is None or ops[1].value == dd):
+                    v = ops[0].value
+                    if in_rom(v):
+                        self.a.pointer_imms[ins.addr] = v
+                        self._ref(self.a.data_refs, v, ins.addr)
+                    else:
+                        self.a.problems.append(
+                            (ins.addr, f"pointer_operand immediate ${v:X} outside ROM"))
+                    break
         for o in ins.operands:
             if o.kind in ("pcd", "pcidx"):
                 self._ref(self.a.data_refs, o.value, ins.addr)

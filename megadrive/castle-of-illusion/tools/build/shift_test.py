@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""Shift test: is the disassembly relocatable?
+
+Builds the source with padding inserted before a ROM address, fixes the
+header's ROM-end field and checksum (the boot code verifies them at
+$00032A), then runs the original ROM and the shifted one in the emulator
+with the same input and compares every video frame.
+
+If any address is still hard-coded (a pointer stored as a plain number),
+the shifted game reads the wrong bytes and its picture diverges or it
+crashes. Identical video over the scenario means the code and data the
+scenario exercises are relocatable.
+
+    shift_test.py [--at 0x0004FA] [--pad 0x100] [--frames 12000]
+
+Outputs (git-ignored): build/shift/*.bin, build/shift/*.json and PNGs of
+the first differing frame.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools" / "disassembler"),
+                str(ROOT / "tools" / "build"), str(ROOT / "tools" / "trace_analyser")]
+
+OUT = ROOT / "build" / "shift"
+HDR_ROM_END, HDR_CHECKSUM = 0x1A4, 0x18E
+
+
+def fix_header(data: bytearray) -> None:
+    """ROM end and checksum as the boot code checks them: word sum of
+    $200..end."""
+    data[HDR_ROM_END:HDR_ROM_END + 4] = (len(data) - 1).to_bytes(4, "big")
+    s = sum(int.from_bytes(data[i:i + 2], "big") for i in range(0x200, len(data) - 1, 2))
+    data[HDR_CHECKSUM:HDR_CHECKSUM + 2] = (s & 0xFFFF).to_bytes(2, "big")
+
+
+def build_shifted(at: int, pad: int) -> Path:
+    from common.rom import load_rom
+    import analyse
+    from emit_gas import Emitter
+    from build import assemble, link_flat
+    rom = load_rom()
+    a = analyse.Analyser(rom.data, *analyse.load_symbols(ROOT / "analysis" / "symbols.toml")).run()
+    inside = any(i.addr < at < i.end for i in [a.instructions.get(a.owner.get(at))] if i) or \
+        any(t.addr < at < t.end for t in list(a.tables.values()) + list(a.data_tables.values()))
+    if at & 1 or inside:
+        raise SystemExit(f"${at:06X} is inside an instruction or table, or odd")
+    OUT.mkdir(parents=True, exist_ok=True)
+    src = OUT / f"shift_{at:06X}_{pad:X}.s"
+    src.write_text(Emitter(a, pad_at=at, pad=pad).emit())
+    obj, elf, out = src.with_suffix(".o"), src.with_suffix(".elf"), src.with_suffix(".bin")
+    for r in (assemble(src, obj), link_flat(obj, elf, out)):
+        if r.returncode:
+            raise SystemExit(r.stderr[-3000:])
+    data = bytearray(out.read_bytes())
+    if len(data) != len(rom.data) + pad:
+        raise SystemExit(f"size {len(data):#x}, expected {len(rom.data) + pad:#x}")
+    fix_header(data)
+    out.write_bytes(bytes(data))
+    return out
+
+
+def scenario(frame):
+    """Buttons for frame i: attract (title + demos), then a new game played
+    holding right with regular jumps and throws."""
+    if frame < 9000:
+        return set()
+    i = frame - 9000
+    if i < 1200:
+        return {"START"} if i % 300 < 4 else set()
+    keys = {"RIGHT"}
+    if i % 90 < 20:
+        keys.add("C")
+    if i % 200 < 3:
+        keys.add("A")
+    return keys
+
+
+def record(rom_path: str, frames: int, png_dir: str) -> None:
+    """Child process: run the scenario, print one hash per frame."""
+    from libretro_host import LibretroHost
+    h = LibretroHost(rom_path, workdir=str(ROOT / "build" / "emu"))
+    hashes = []
+    for i in range(frames):
+        h.run(1, scenario(i))
+        fb = h.frame[0] if h.frame else b""
+        hashes.append(hashlib.blake2b(fb, digest_size=8).hexdigest())
+    print(json.dumps(hashes))
+
+
+def first_png(rom_path, frame, path):
+    from libretro_host import LibretroHost
+    h = LibretroHost(rom_path, workdir=str(ROOT / "build" / "emu"))
+    for i in range(frame + 1):
+        h.run(1, scenario(i))
+    h.screenshot_png(path)
+
+
+def run_child(rom_path, frames):
+    r = subprocess.run([sys.executable, __file__, "--record", str(rom_path), "--frames", str(frames)],
+                       capture_output=True, text=True)
+    lines = [l for l in r.stdout.splitlines() if l.startswith("[")]
+    if not lines:
+        raise SystemExit(r.stderr[-3000:])
+    return json.loads(lines[-1])
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--at", type=lambda v: int(v, 0), default=0x0004FA)
+    ap.add_argument("--pad", type=lambda v: int(v, 0), default=4)
+    ap.add_argument("--frames", type=int, default=12000)
+    ap.add_argument("--record")
+    ap.add_argument("--png")
+    args = ap.parse_args(argv)
+    if args.record:
+        if args.png:
+            first_png(args.record, args.frames, args.png)
+        else:
+            record(args.record, args.frames, "")
+        return 0
+    from common.rom import load_rom
+    shifted = build_shifted(args.at, args.pad)
+    ref = run_child(load_rom().path, args.frames)
+    got = run_child(shifted, args.frames)
+    diff = next((i for i, (x, y) in enumerate(zip(ref, got)) if x != y), None)
+    res = {"at": f"${args.at:06X}", "pad": args.pad, "frames": args.frames,
+           "first_difference": diff, "rom": str(shifted.relative_to(ROOT))}
+    if diff is not None:
+        for name, p in (("ref", load_rom().path), ("shift", shifted)):
+            png = OUT / f"diff_{args.at:06X}_{name}.png"
+            subprocess.run([sys.executable, __file__, "--record", str(p), "--frames", str(diff),
+                            "--png", str(png)], capture_output=True)
+            res[name + "_png"] = str(png.relative_to(ROOT))
+    (OUT / f"result_{args.at:06X}_{args.pad:X}.json").write_text(json.dumps(res, indent=1))
+    print(json.dumps(res, indent=1))
+    return 0 if diff is None else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

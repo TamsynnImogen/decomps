@@ -1456,3 +1456,250 @@ name = "LineScrollAdd"
 kind = "code"
 confidence = "strong"
 note = "Add d0.hi to the HScrollBuffer entries of plane A (d0.lo = 0) or B (d0.lo != 0) for d1.hi+1 lines starting at line d1.lo."
+
+# ---------------------------------------------------------------- pointer immediates (shiftability)
+# A long immediate stored by one of these patterns is a ROM pointer and is
+# emitted as a label, so the source stays correct if code moves.
+[[pointer_operand]]
+mnemonic = "move.l"
+dest_kind = "d16"
+dest_disp = 6
+confidence = "confirmed"
+note = "Object +$06 = animation table pointer (BuildObjectSprites $001AB6; test_sprite_mappings_match_sprite_table)."
+
+# ---------------------------------------------------------------- data pointer tables (shiftability)
+[[data_table]]
+addr = 0x000000
+count = 1
+fields = ["u32"]
+confidence = "confirmed"
+note = "Vector 0: initial supervisor stack pointer (RAM)."
+
+[[data_table]]
+addr = 0x000004
+count = 63
+fields = ["ptr32"]
+confidence = "confirmed"
+note = "68000 exception vectors 1-63 (reset PC, exceptions, interrupts, traps)."
+
+[[data_table]]
+addr = 0x016B80
+count = 72
+fields = ["ptr32"]
+confidence = "strong"
+note = "PlayerArtTable: LoadPlayerArt ($00D486) copies 1 KiB from entry [+$30 - 1] to VRAM $0800. 72 entries: the table ends where the first block ($016CA0) starts."
+
+[[data_table]]
+addr = 0x068620
+count = 4
+fields = ["u8", "u8", "ptr32"]
+confidence = "confirmed"
+note = "SceneScripts: record count, byte -> $FFF418, script pointer (SelectSceneScript $00A254)."
+# ---------------------------------------------------------------- data pointer tables (generated from inventory.py decoders, 2026-12-06)
+
+[[data_table]]
+addr = 0x003D40
+count = 10
+fields = ["u32", "ptr32"]
+confidence = "confirmed"
+note = "ArtLists entry list: (VDP write command, Nemesis art pointer); decoded by tools/assets/inventory.py from_art_lists, verified by the round renderer."
+
+[[data_table]]
+addr = 0x003D98
+count = 3
+fields = ["u32", "ptr32"]
+confidence = "confirmed"
+note = "ArtLists entry list: (VDP write command, Nemesis art pointer); decoded by tools/assets/inventory.py from_art_lists, verified by the round renderer."
+
+[[data_table]]
+addr = 0x003DC0
+count = 14
+fields = ["u32", "ptr32"]
+confidence = "confirmed"
+note = "ArtLists entry list: (VDP write command, Nemesis art pointer); decoded by tools/assets/inventory.py from_art_lists, verified by the round renderer."
+
+[[data_table]]
+addr = 0x003E40
+count = 7
+fields = ["u32", "ptr32"]
+confidence = "confirmed"
+note = "ArtLists entry list: (VDP write command, Nemesis art pointer); decoded by tools/assets/inventory.py from_art_lists, verified by the round renderer."
+
+[[data_table]]
+addr = 0x003EA0
+count = 9
+fields = ["u32", "ptr32"]
+confidence = "confirmed"
+note = "ArtLists entry list: (VDP write command, Nemesis art pointer); decoded by tools/assets/inventory.py from_art_lists, verified by the round renderer."
+
+[[data_table]]
+addr = 0x003EF8
+count = 13
+fields = ["u32", "ptr32"]
+confidence = "confirmed"
+note = "ArtLists entry list: (VDP write command, Nemesis art pointer); decoded by tools/assets/inventory.py from_art_lists, verified by the round renderer."
+
+[[data_table]]
+addr = 0x003F64
+count = 5
+fields = ["u32", "ptr32"]
+confidence = "confirmed"
+note = "ArtLists entry list: (VDP write command, Nemesis art pointer); decoded by tools/assets/inventory.py from_art_lists, verified by the round renderer."
+
+[[data_table]]
+addr = 0x009942
+count = 3
+fields = ["ptr32"]
+confidence = "confirmed"
+note = "Demo input maps (Enigma pointers); inventory.py from_demo_maps."
+
+[[data_table]]
+addr = 0x00A950
+count = 96
+fields = ["u32", "ptr32"]
+confidence = "strong"
+note = "IndexedArtTable for LoadIndexedArt ($00A794, index d0 from 1): (VDP write command, Nemesis pointer). 96 entries: the table ends where code starts ($00AC50). Entry 20 points at the table itself (placeholder). Entry 30 = SEGA logo tiles."
+
+[[data_table]]
+addr = 0x00E55A
+count = 68
+fields = ["ptr32_flag", "u32", "u16"]
+confidence = "confirmed"
+note = "Level map table ($00E51E): (pointer, bit 0 = Nemesis else Enigma; RAM destination; word base); inventory.py from_level_maps."
+
+[[data_table]]
+addr = 0x00E4CE
+count = 4
+fields = ["ptr32", "u32"]
+confidence = "confirmed"
+note = "RAM art ($00E4AE): (Nemesis pointer, RAM destination); inventory.py from_indexed_art."
+
+[[data_table]]
+addr = 0x00E4FE
+count = 4
+fields = ["ptr32", "u32"]
+confidence = "confirmed"
+note = "RAM art ($00E4AE): (Nemesis pointer, RAM destination); inventory.py from_indexed_art."
+
+# RAM vector stubs ($FFFF60 block, copied from RamVectorStubs) that no code
+# calls through a decoded path; declared so their jmp targets are symbolic.
+[[symbol]]
+addr = 0x000464
+name = "RamVec_FillLongs32"
+kind = "code"
+confidence = "strong"
+note = "Stub at RAM $FFFF78: jmp FillLongs32."
+
+[[symbol]]
+addr = 0x00048E
+name = "RamVec_FillLongs8"
+kind = "code"
+confidence = "strong"
+note = "Stub at RAM $FFFFA2: jmp $0094B6 (FillLongs32, 8-long entry)."
+
+[[symbol]]
+addr = 0x0004B2
+name = "RamVec_EnigmaDec"
+kind = "code"
+confidence = "strong"
+note = "Stub at RAM $FFFFC6: jmp EnigmaDec."
+
+[[data_table]]
+addr = 0x0004C4
+count = 1
+fields = ["u16", "ptr32"]
+confidence = "tentative"
+note = "Last RAM vector stub ($FFFFD8): jmp opcode with target $0004CA, the end of the stub block; presumably rewritten at run time."
+
+# Pointer tables found by tools/build/find_ptr_tables.py (lea + indexed long load)
+[[data_table]]
+addr = 0x0064B6
+count = 7
+fields = ["ptr32", "u16", "u16", "u16"]
+confidence = "strong"
+note = "10-byte records read at $00648C-$00649E: source pointer, VDP address word, two counts."
+
+[[data_table]]
+addr = 0x00A52A
+count = 13
+fields = ["ptr32", "u32"]
+confidence = "strong"
+note = "Intro art: (Nemesis source, RAM destination) pairs; sub_00A50A ($00A50E) decompresses entry d7 to RAM."
+
+[[data_table]]
+addr = 0x00E8F2
+count = 6
+fields = ["ptr32"]
+confidence = "strong"
+note = "RoundHeaders per level, read by LoadRoundHeader $00E8A6."
+
+[[data_table]]
+addr = 0x04A2D0
+count = 8
+fields = ["ptr32"]
+confidence = "strong"
+note = "Nemesis sources decompressed to $FF0000 by sub_0073E2 ($0073EE); used by the intro scenes."
+
+[[data_table]]
+addr = 0x04A2F0
+count = 8
+fields = ["ptr32", "u16", "u16"]
+confidence = "strong"
+note = "8-byte records read by sub_058F84 ($058F8A-$058F98): pointer, word +4, word +6 (selects $FF1020 or $FF3020)."
+
+[[data_table]]
+addr = 0x057D76
+count = 35
+fields = ["ptr32"]
+confidence = "strong"
+note = "Pointer table indexed by d3 in sub_0590BC ($0590C4)."
+
+[[data_table]]
+addr = 0x07B01A
+count = 6
+fields = ["ptr32"]
+confidence = "strong"
+note = "Per-level pointers passed to the RAM vector $FFFF96 by sub_07B006 ($07B00E)."
+
+# Immediates that encode distances between ROM labels.
+[[imm_difference]]
+insn = 0x07FBD4
+to = 0x07FC7A
+from = 0x07FC70
+same_as = [0x07FC90, 0x07FC86]
+note = "adda.w #10,a3: Nemesis XOR flag switches the row writer to its XOR variant. The same distance must hold for NemWriteRowRAM_XOR - NemWriteRowRAM (asserted in the source)."
+
+[[data_table]]
+addr = 0x00A7B8
+count = 34
+fields = ["addr32", "u32", "u16", "u16"]
+confidence = "strong"
+note = "Plane map blits for sub_00A762 ($00A76A: record = dat+12*(index-1), index 1-based, read backwards): source (ROM map or RAM buffer), VDP target/flags, width-1, height-1, passed to sub_00ADD8. 34 records: ends at IndexedArtTable."
+
+[[data_table]]
+addr = 0x06D78E
+count = 6
+fields = ["off16"]
+confidence = "confirmed"
+note = "SpawnLists level index: word offsets from SpawnLists to each level's round pointers (LoadRoundObjects $06D6D4)."
+
+[[data_table]]
+addr = 0x06D79A
+count = 29
+fields = ["ptr32"]
+confidence = "confirmed"
+note = "SpawnLists round pointers ($06D6D8); 29 entries up to StartObjects."
+
+[[data_table]]
+addr = 0x06D80E
+count = 6
+fields = ["off16"]
+confidence = "confirmed"
+note = "StartObjects level index: word offsets from StartObjects ($06D6DC)."
+
+[[data_table]]
+addr = 0x06D81A
+count = 29
+fields = ["ptr32"]
+confidence = "confirmed"
+note = "StartObjects round pointers ($06D6E0); 29 entries, the first list starts at $06D88E."
