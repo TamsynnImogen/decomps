@@ -1,0 +1,62 @@
+# Roadmap
+
+Status keys: ✅ done · 🔶 in progress · ⬜ not started · ⛔ blocked here (see note)
+
+## M0 — Project foundation ✅
+Repository, toolchain, ROM validation, documentation, verification tooling.
+
+## M1 — Hardware and boot analysis ✅
+Vectors, reset, hardware init, VBlank, HBlank, main loop. Cold boot and
+frame-sync cadence confirmed in the emulator; the H-int raster scene
+(state `$10`) not yet reached in a run.
+
+## M2 — Core systems 🔶
+| Item | State | Depends on |
+|---|---|---|
+| Object management | 🔶 structure known; type 1 = player, others unnamed | — |
+| Game states | 🔶 9 of 24 states identified on screen (docs/hardware) | traces |
+| Timing | ✅ frame sync, lag frames | — |
+| Memory structures | 🔶 RAM map started | — |
+| Input | ⬜ | — |
+| Graphics interface (DMA queue, VRAM layout) | 🔶 | — |
+| Audio interface (68k → Z80 mailbox) | 🔶 addresses known | Z80 decoder |
+
+## M3 — Gameplay analysis 🔶
+Player slot, gravity, friction, jump and walk speeds done (docs/player.md).
+Player movement/physics, collision, camera, enemies, bosses, levels.
+Depends on M2 objects + input; strongly helped by M5 traces.
+
+## M4 — Asset pipeline ⬜
+Tiles → sprites/mappings → animations → tilemaps/levels → collision →
+palettes → audio → text. Depends on compression analysis (verify each
+decompressor by executing the ROM routine, as for the RNG). Output formats
+per the project brief (PNG/JSON/JSON5/WAV-FLAC-OGG), with ROM offsets,
+compression and ids recorded; deterministic, cache in `extracted/`.
+
+## M5 — Verification infrastructure 🔶
+| Item | State |
+|---|---|
+| Binary comparison | ✅ |
+| Routine verification (isolated CPU) | ✅ runner + first tests |
+| Emulator traces | ✅ per-frame (libretro host on Genesis Plus GX); ⬜ instruction-level (MAME/BlastEm debugger) |
+| Regression fixtures (per-frame reference states) | 🔶 first scenarios in tests/integration |
+| Coverage reporting | ✅ build report; ⬜ per-function understanding levels |
+| Z80 matching build | ⬜ needs Z80 decoder + assembler |
+
+## M6 — Native engine foundation 🔶
+| Item | State |
+|---|---|
+| Fixed-step simulation, fixed point, RNG, replay | ✅ |
+| Mod loading (manifests, order, overlay, profile) | ✅ directories; ⬜ zip |
+| Asset management / ROM cache | ⬜ depends on M4 |
+| Window + renderer | ⛔ SDL3 dev libs not installed (root) |
+| Input devices, audio output | ⛔ same |
+
+## M7 — Native gameplay ⬜
+Behavioural specs from M3, independent implementation, regression vs M5
+reference traces, classic presentation. Depends on M3, M4, M5, M6.
+
+## M8 — Modern enhancements ⬜
+Widescreen (design in docs/native-engine-architecture.md), HD
+replacements, audio replacements, modding tools, custom levels, Lua
+scripting, packaging for Linux/Windows/macOS/Steam Deck.

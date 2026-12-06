@@ -1,0 +1,28 @@
+# --- Proprietary content: never commit -------------------------------------
+# The original cartridge image. Note the ROM uses the ".md" extension, which
+# collides with Markdown, so it is ignored by exact name and by folder.
+/Castle of Illusion Starring Mickey Mouse (USA, Europe).md
+/rom/
+*.gen
+*.smd
+*.bin
+*.68k
+
+# Anything generated from the ROM: full disassembly listings (they embed the
+# ROM's data bytes), extracted assets, rebuilt images, traces of real runs.
+/disassembly/m68k/generated/
+/disassembly/z80/generated/
+/extracted/*
+!/extracted/README.md
+/build/
+/analysis/traces/*.log
+/analysis/traces/*.bin
+
+# --- Tooling noise ----------------------------------------------------------
+__pycache__/
+*.pyc
+.pytest_cache/
+/native/target/
+*.o
+*.elf
+*.lst

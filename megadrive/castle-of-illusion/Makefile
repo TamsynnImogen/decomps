@@ -1,0 +1,35 @@
+# Common entry points. Everything runs from the user's own ROM; see README.md.
+PY      ?= build/venv/bin/python
+ifeq ($(wildcard $(PY)),)
+PY      := python3
+endif
+
+.PHONY: help setup inspect disasm verify test native-test
+
+help:
+	@echo "make setup        - local toolchain + Python venv (no root needed)"
+	@echo "make inspect      - hashes, header, checksum, vectors of the ROM"
+	@echo "make disasm       - regenerate the disassembly, verify a matching rebuild"
+	@echo "make verify       - compare build/coi.bin with the ROM, per region"
+	@echo "make test         - run the Python test suite"
+	@echo "make native-test  - run the Rust engine tests"
+	@echo "Generated output lives in build/ and disassembly/*/generated/;"
+	@echo "delete those folders by hand to start clean."
+
+setup:
+	tools/build/setup_toolchain.sh
+
+inspect:
+	$(PY) tools/rom_inspector/rom_inspector.py
+
+disasm:
+	$(PY) tools/build/build.py
+
+verify:
+	$(PY) tools/binary_compare/compare.py "$$($(PY) tools/common/rom.py)" build/coi.bin --map build/coi.map.json
+
+test:
+	$(PY) -m pytest -q tests
+
+native-test:
+	cd native && cargo test --offline

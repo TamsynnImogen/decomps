@@ -1,0 +1,10 @@
+[package]
+name = "coi-gameplay"
+description = "Behavioural reimplementation of Castle of Illusion gameplay"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+coi-engine = { path = "../engine" }

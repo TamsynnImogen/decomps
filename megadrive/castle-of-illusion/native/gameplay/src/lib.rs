@@ -1,0 +1,4 @@
+//! Gameplay reimplemented from documented behaviour (docs/player.md,
+//! docs/objects.md). No Mega Drive hardware concepts here.
+
+pub mod player_physics;

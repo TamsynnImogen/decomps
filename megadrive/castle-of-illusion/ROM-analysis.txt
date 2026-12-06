@@ -1,0 +1,157 @@
+Castle of Illusion (USA, Europe) ROM analysis
+============================================
+
+Input image and verification
+----------------------------
+
+Input file   Castle of Illusion Starring Mickey Mouse (USA, Europe).md
+Size         524,288 bytes (512 KiB)
+Header ID    Gk 00001015-00
+Region field US
+ROM range    $000000–$07FFFF, inclusive
+SHA-256      2d535ff7eda650a64a9093ba6fabf8d5ac87801b898a76b591db41a1c8e47c4f
+Checksum     $4270 in the header and in the independently computed word sum
+
+ROM addresses below are file offsets. Work RAM and device addresses are
+24-bit CPU bus addresses. Names in the pseudocode describe observed behavior.
+The startup and interrupt paths were traced statically from the ROM bytes.
+
+68000 entry points
+------------------
+
+Vector offset   Value      Meaning
+$000000         $FFFF00    Initial supervisor stack pointer
+$000004         $000200    Reset entry
+$000070         $00D4C6    Level 4 autovector, horizontal interrupt
+$000078         $00CF92    Level 6 autovector, vertical interrupt
+
+Reset and ROM check
+-------------------
+
+    reset():                                      # $000200
+        if read32($A10008) == 0 and read16($A1000C) == 0:
+            initialize_console_hardware()         # $000212–$000299
+        enter_program()                           # $000300
+
+    enter_program():                              # $000300
+        hardware_version = read8($A10001)
+        write8($FFFF0C, hardware_version)
+        if hardware_version & $0F:
+            initialize_tmss_register()
+
+        if read8($A1000D) & $40:                  # Expansion-port TH direction
+            continue_at($00038A)
+
+        if calculate_rom_checksum() != read16($00018E):
+            continue_at($0004CE)                   # Error path ends at $0004EE
+
+        continue_at($000346)
+
+    calculate_rom_checksum():                     # $000324–$000340
+        rom_end = read32($0001A4)
+        checksum = 0
+        for address in [ $000200, $000202, ... ] while address <= rom_end:
+            checksum = (checksum + read16_be(address)) & $FFFF
+        return checksum
+
+The program treats nonzero controller I/O configuration as a reason to skip
+the initial hardware setup. On the setup path, code loads device addresses
+from $00029C, sends 24 VDP register values from $0002BC, initializes video
+memory, copies a 40-byte Z80 bootstrap from $0002D4 to Z80 RAM, and clears
+64 KiB of 68000 work RAM. The remainder of Z80 firmware and audio handling
+was outside this trace.
+
+The main dispatch loop begins at $0003C2. It uses the word at $FFF300 as
+a byte offset into the word table at $0003D8. It loads the selected word
+as a zero-extended address and calls it indirectly through A0 at $0003CE.
+This loop is a starting point for tracing game states.
+
+Vertical interrupt at $00CF92
+----------------------------
+
+    vertical_interrupt():
+        save_registers(D0–D7, A0–A6)
+
+        if read8($FFF400) == 0:
+            increment16($FFF370)                  # Idle path at $00D47C
+            restore_registers_and_return_from_interrupt()
+
+        write8($FFF400, 0)
+        read_vdp_status()
+        write_vsram_pair(0, read16($FFFA80), read16($FFFAC0))
+        write_vram_pair($AC00, -read16($FFFA84), -read16($FFFAC4))
+
+        if clear_and_test_bit($FFF403, 0):
+            transfer_palette_from_work_ram()      # $00CFE6–$00D01D
+        if clear_and_test_bit($FF982C, 0):
+            call($00F1F0)
+
+        dispatch_frame_work(read16($FFF302))       # $00D02A–$00D051
+
+    finish_frame_work():                          # Epilogue at $00D446
+        call($00D506)
+        call($00AE4E)
+        if read16($FFF304) != 0:
+            decrement16($FFF304)
+        increment16($FFF306)
+        restore_registers(D0–D7, A0–A6)
+        if read16($FFF300) == $0010 and read8($FF981C) != 0:
+            enable_horizontal_interrupt()         # VDP register 0 = $14
+        return_from_interrupt()
+
+The palette transfer programs 64 words of video DMA from $FFF780 to color
+RAM at $0000, with Z80 bus requests around the VDP writes. The frame work
+dispatcher scales its selector by four and jumps into a table of relative
+branches. Code selected by that table performs additional per-frame work.
+
+Horizontal interrupt at $00D4C6
+------------------------------
+
+At $00FC56–$00FC64, the setup path loads A4 with the VDP control port,
+A5 with the VDP data port and A3 with the two staged words at $FF9812.
+
+    horizontal_interrupt(staged_scroll, vdp_control, vdp_data):
+        select_vsram_write(vdp_control, 0)
+        write32(vdp_data, read32(staged_scroll))
+
+        cursor = read32($FF9816)
+        write16(staged_scroll + 2, read16(cursor + $0180))
+        write16(staged_scroll, read16(cursor))
+        write32($FF9816, cursor + 2)
+
+        count = (read16($FF9810) + 1) & $FFFF
+        write16($FF9810, count)
+        if count > $00C0:
+            disable_horizontal_interrupt()        # VDP register 0 = $04
+            write16($FF9810, 0)
+            write32($FF9816, $FF9000)
+
+        return_from_interrupt()
+
+The handler submits the staged values before reading the next two samples.
+The two read positions stay $0180 bytes apart as the cursor advances a word
+at a time. The counter threshold, read order and delayed submission matter
+when modeling the original raster effect.
+
+PC rendering and modding implications
+-------------------------------------
+
+The observed VBlank path combines frame work with video transfer. Preserve
+their ordering when studying game timing. The HBlank path feeds a pair of
+scroll values during scanout, so a renderer that applies one scroll offset
+for a whole frame would lose this effect. A PC renderer can represent the
+pair as per-scanline data in original pixel coordinates, then scale the
+rendered output or substitute high-resolution art separately. The SHA-256
+identifies the input image for repeatable analysis.
+
+Hardware references
+-------------------
+
+Sega Genesis Technical Overview, including VDP command codes and Z80 bus I/O
+https://segaretro.org/images/1/18/GenesisTechnicalOverview.pdf
+
+Motorola M68000 Family Programmer's Reference Manual, including addressing modes
+https://www.nxp.com/docs/en/reference-manual/M68000PRM.pdf
+
+Mega Drive system reference, including the cartridge checksum and TMSS register
+https://github.com/user-none/emmd/blob/main/docs/genesis_system_reference.md

@@ -1,0 +1,141 @@
+# Progress
+
+Last updated: 2026-12-06. Supported ROM: USA/Europe rev 00,
+SHA-256 `2d535ff7eda650a64a9093ba6fabf8d5ac87801b898a76b591db41a1c8e47c4f`.
+
+## Completed
+
+### Milestone 0 — foundation
+* Repository structure, `.gitignore` excluding ROM/derived content,
+  AGENTS.md / CLAUDE.md / README / ROADMAP / docs.
+* Root-free toolchain: GNU binutils m68k 2.46 unpacked locally; Python venv
+  with capstone 5.0.7, unicorn 2.1.4, pytest (`make setup`).
+* `tools/rom_inspector`: SHA-256/SHA-1/MD5/CRC32, header fields, checksum,
+  vectors.
+* `tools/disassembler`: own MC68000 decoder, recursive-traversal analyser
+  (jump tables, ROM→RAM mirrors, dispatch helpers), GNU as emitter.
+* `tools/build/build.py`: regenerate → probe → assemble → link → compare →
+  demote mismatches (none needed now).
+* `tools/binary_compare`: sizes, hashes, first difference, regions, match %,
+  region attribution via the label map.
+* `tools/trace_analyser/routine_runner.py`: run single ROM routines on an
+  emulated 68000.
+
+### Milestone 1 — hardware and boot (static analysis complete for the paths below)
+Documented in docs/hardware/boot-and-interrupts.md:
+reset (cold vs warm boot), checksum, RAM clearing, RAM vector install,
+VDP/port init, Z80 driver load, main loop + game-state table, frame
+synchronisation, VBlank (7 modes and their DMA sets), H-interrupt per-line
+V-scroll raster effect, RNG.
+
+### Dynamic analysis (M5) — added after RetroArch was installed
+* `tools/trace_analyser/libretro_host.py`: headless libretro frontend
+  (ctypes) driving RetroArch's Genesis Plus GX core: deterministic power-on
+  runs, scripted input, per-frame work RAM (byte-swap detected
+  automatically), PNG capture, save states. `frame_trace.py` CLI on top.
+* Confirmed in the emulator: cold-boot path values; RNG advances exactly
+  once per serviced VBlank and never on lag frames; game-state sequence and
+  screens (`$02` SEGA, `$06` intro, `$0A` options, `$2A` opening scene,
+  `$0E` in level); `$FFDC00` is the player (type 1).
+* Player physics: gravity (`$00BB2A`) and ground friction (`$00B53A`)
+  modelled, verified by ROM execution (~900 inputs each) and against
+  per-frame recordings; walk cap, jump take-off and variable jump measured.
+  docs/player.md.
+* Rust `coi-gameplay` crate: player physics, tested against the recorded
+  frames.
+
+### Milestone 2/6 starts
+* Object system structure (slots, type dispatch, state dispatch, fields):
+  docs/objects.md.
+* Native workspace: `coi-engine` (fixed point, RNG, timestep, input,
+  replay) and `coi-modding` (manifests, resolution, overlay, profile),
+  plus an example mod.
+
+## Current state of the 68000 disassembly
+
+| Measure | Value |
+|---|---|
+| Rebuild | **byte-identical** (SHA-256 matches) |
+| Instructions traced | 18,169, all emitted symbolically (0 raw) |
+| Code bytes | 73,930 (14.1% of ROM) |
+| Jump tables | 11 manual + 167 automatic |
+| Indirect jump/call sites | 17; 10 covered by known tables, 7 unresolved |
+| Analysis problems | 0 |
+| Named symbols | see `analysis/symbols.toml` (~80) |
+
+Levels of understanding (docs/methodology.md): almost all traced code is
+**disassembled** only. **Understood**: boot, main loop, frame sync,
+VBlank/HBlank, RNG, object dispatch helpers, Z80 load, player gravity and
+friction. **Verified by execution**: RNG, fill routines,
+`CopyLongsToPort32`, `ApplyGravity`, `ApplyGroundFriction`. **Confirmed in
+the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
+
+## Verified findings (with evidence)
+
+| Finding | Evidence |
+|---|---|
+| ROM identity, header checksum $4270 | `tests/regression/test_rom_identity.py` |
+| Vectors (all → $200 except HBlank $D4C6, VBlank $CF92) | same |
+| Decoder correct on every traced instruction | capstone agreement test; gas round-trip test |
+| Rebuild matches | `tests/regression/test_matching_build.py` |
+| RNG algorithm | ROM routine executed vs model, >1000 seeds per test run |
+| `$9486/$94A6/$94B6` fill 32/16/8 longs; `$954C` copies 32 longs | executed |
+| RNG steps once per serviced VBlank, never on lag frames | emulator, 3,600 frames; integration test |
+| `$FFDC00` is the player; +$10/+$14/+$18/+$1C are x/y/vx/vy | emulator with scripted input |
+| Gravity `$2A80`/`$2800`/`$1540`, cap `$60000`; friction `$1000`, cap `$16000` | ROM execution + recorded frames |
+
+## Unverified / inferred (needs dynamic evidence)
+
+* Game state `$10` relies on a3–a5 staying unchanged while H-int is on.
+* `$FFFF04` is a top score.
+* Meaning of the GameStateTable entries not yet reached (`$10`, `$12`–`$1E`,
+  `$24`, `$26`, `$2C`, `$2E`).
+* Where the jump take-off speed −`$2F580` and walk acceleration come from;
+  the vx quirk (`$7000`→`$9000`).
+* What sets `$FFF406` bit 3 (lower falling gravity).
+* Whether lag frames ever occur in normal play.
+
+## Known issues / open problems
+
+* 86% of the ROM is unclassified data; most is presumably assets, but some
+  code is still unreached. Indirect sites without a known table:
+  `$00BEDE`, `$00C906`, `$00CC10`, `$00F6FC`, `$00FB1E`, `$07C152`,
+  `$07FC38`. (`build/disasm_report.json` lists all 17 sites, including the
+  10 already covered by tables.)
+* Object type ids `$5C`, `$5E`, `$63` point at non-code (presumed unused).
+* Header region field is "US" ("S" is non-standard); serial prefix "Gk".
+* Emulator traces are per-frame only (libretro has no CPU trace API).
+* SDL3 dev packages not installed, so no window/renderer yet.
+* Z80 code not disassembled.
+
+## Test results (2026-12-06)
+
+* `make test`: **44 passed** (Python: unit, ROM identity, matching build,
+  capstone cross-check, routine execution, emulator integration).
+* `make native-test`: **33 passed** (engine 15, gameplay 3, modding 14,
+  example-mod integration 1).
+* `make disasm`: IDENTICAL, 0 raw instructions, 0 analysis problems.
+
+## Remaining tasks (next, in order)
+
+1. Use the emulator to name more game states and object types; find the
+   input routine and the controller RAM format.
+2. Resolve the remaining indirect jumps; identify further dispatch helpers.
+3. Input routine and controller RAM format; game-state names.
+4. Graphics: locate tile data, identify the compression routine(s) (start
+   with the bit-stream code near `$07FC00`), write the decompressor model and
+   verify it by executing the ROM routine.
+5. Z80: write a Z80 decoder, disassemble `$0784B0` (Z80 `$0000`), document
+   the mailbox protocol at Z80 `$1C00`.
+6. Rest of the player: walk acceleration routine, jump start, collision,
+   damage/health (POWER stars), lives (TRIES).
+7. Instruction-level traces when needed: MAME's debugger (RPM unpacked
+   locally) or BlastEm.
+
+## Relevant commits
+
+See `git log`. Milestone commits are prefixed `M0`, `M1`, ...
+
+Pending: the first milestone (M0/M1) is staged but not committed because
+git has no author identity configured on this machine. Message:
+`.git/MILESTONE_M0_M1_MSG` (`git commit -F .git/MILESTONE_M0_M1_MSG`).

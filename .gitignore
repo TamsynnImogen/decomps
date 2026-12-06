@@ -1,0 +1,30 @@
+# Repository-wide safety net. Each project also has its own .gitignore.
+# Game data must never be committed (see AGENTS.md); .md ROMs are caught by
+# tools/check_no_roms.py since the extension collides with Markdown.
+*.gen
+*.smd
+*.32x
+*.sms
+*.gg
+*.nes
+*.fds
+*.sfc
+*.smc
+*.gb
+*.gbc
+*.gba
+*.pce
+*.bin
+*.iso
+*.cue
+*.chd
+*.sav
+*.srm
+*.state
+
+# Generated / local
+build/
+target/
+__pycache__/
+.pytest_cache/
+*.pyc

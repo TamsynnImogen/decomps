@@ -1,0 +1,639 @@
+# Castle of Illusion (USA/Europe, rev 00) symbol database.
+#
+# This file is the single source of truth for names. The disassembler reads it
+# and emits these names; nothing else should hard-code addresses.
+#
+# Confidence levels (see docs/methodology.md):
+#   confirmed  - verified by reading the code path end-to-end and/or by a
+#                runtime trace; the name describes observed behaviour.
+#   strong     - strongly inferred from static evidence; one link unverified.
+#   tentative  - plausible guess; treat as a working label only.
+#   unknown    - placeholder; we know it exists, not what it does.
+#
+# kind: code | data | table (ROM), ram | hw (bus addresses outside ROM)
+# For RAM in $FF8000-$FFFFFF give the sign-extended form ($FFFFxxxx); that is
+# what (xxx).w addressing encodes. The emitter adjusts for .l references.
+
+# ---------------------------------------------------------------- vectors
+[[symbol]]
+addr = 0x000200
+name = "Reset"
+kind = "code"
+confidence = "confirmed"
+note = "Reset vector target; also the target of every unused exception vector."
+
+[[symbol]]
+addr = 0x00CF92
+name = "VBlankHandler"
+kind = "code"
+confidence = "confirmed"
+note = "Level 6 autovector (vector #30)."
+
+[[symbol]]
+addr = 0x00D4C6
+name = "HBlankHandler"
+kind = "code"
+confidence = "confirmed"
+note = "Level 4 autovector (vector #28)."
+
+# ---------------------------------------------------------------- boot / main
+[[symbol]]
+addr = 0x0003C2
+name = "MainLoop"
+kind = "code"
+confidence = "confirmed"
+note = "Endless loop: d0 = GameState; jsr GameStateTable[d0]; jsr $95B8; repeat."
+
+[[symbol]]
+addr = 0x0003D8
+name = "GameStateTable"
+kind = "table"
+confidence = "confirmed"
+note = "24 zero-extended word addresses indexed by the byte offset in GameState."
+
+[[jump_table]]
+addr = 0x0003D8
+format = "word_abs"
+count = 24
+confidence = "confirmed"
+note = "Bounded by the first trampoline at $000408 directly after the table."
+
+[[symbol]]
+addr = 0xFFFFF300
+name = "GameState"
+kind = "ram"
+confidence = "strong"
+note = "Word byte-offset into GameStateTable. Observed (Genesis Plus GX): $00 boot, $02 SEGA logo, $04 short black transition, $06 intro story, $08 transition after Start, $0A options screen, $28->$2A opening castle scene with story text, $20/$22 level load, $0C then $0E in-level."
+
+# ---------------------------------------------------------------- RAM vectors
+# At boot ($000438) the ROM block at $00044C is copied to RAM $FFFF60 with the
+# unrolled copier at $00953A/$00950A. The block holds 21 six-byte
+# "jmp (xxx).l" stubs; code calls the RAM copies (e.g. jsr ($FF6C).w).
+# Tracing treats a call into the mirror as a call to the ROM stub.
+[[ram_mirror]]
+ram = 0xFFFF60
+rom = 0x00044C
+size = 0x7E
+
+[[symbol]]
+addr = 0x00044C
+name = "RamVectorStubs"
+kind = "code"
+confidence = "confirmed"
+note = "Source of the RAM vector block at $FFFF60 (21 jmp stubs, 6 bytes each)."
+
+[[symbol]]
+addr = 0x000438
+name = "InstallRamVectors"
+kind = "code"
+confidence = "confirmed"
+note = "Copies $00044C.. to $FFFF60.. (8+32 longs = 160 bytes)."
+
+[[symbol]]
+addr = 0x00950A
+name = "CopyLongs32"
+kind = "code"
+confidence = "confirmed"
+note = "Unrolled move.l (a1)+,(a2)+ x32. Callers enter part-way in to copy fewer longs (e.g. $00953A copies 8)."
+
+[[symbol]]
+addr = 0xFFFFFF60
+name = "RamVectors"
+kind = "ram"
+confidence = "confirmed"
+note = "RAM copy of RamVectorStubs."
+
+# ---------------------------------------------------------------- dispatch
+# $001904: d0 = type id. id < $C8 -> word table $001D40[id];
+# id >= $C8 -> long table $001ED0[id-$C8]; then jsr (a1).
+# Entry 0 ($001D40) is never read as data: id 0 marks a free slot and is
+# skipped before dispatch. Its bytes ($60A6) are executed as "bra.s $001CE8",
+# the last instruction of the stub run $001D0A-$001D3E that falls into it.
+# So the data table is declared from $001D42 (id 1).
+[[jump_table]]
+addr = 0x001D42
+format = "word_abs"
+count = 199
+skip = [91, 93, 98]
+confidence = "confirmed"
+note = "ids 1..$C7. 200 words from $1D40 end exactly at $1ED0. ids $5C ($2156, mid-instruction in the handler at $214C), $5E ($27B8, not decodable) and $63 ($1D70, inside this table) are not code: presumably unused ids."
+
+[[jump_table]]
+addr = 0x001ED0
+format = "long_abs"
+count = 38
+confidence = "strong"
+note = "Indexed by id-$C8. Ends where code starts at $001F68 (rts), which several entries reference."
+
+[[symbol]]
+addr = 0x001D40
+name = "TypeHandlerTableW"
+kind = "table"
+confidence = "strong"
+note = "Handler addresses for type ids $00-$C7 (see $001904)."
+
+[[symbol]]
+addr = 0x001ED0
+name = "TypeHandlerTableL"
+kind = "table"
+confidence = "strong"
+note = "Handler addresses for type ids $C8-$ED."
+
+[[symbol]]
+addr = 0x001F68
+name = "NullHandler"
+kind = "code"
+confidence = "confirmed"
+note = "Bare rts used by several dispatch-table entries."
+
+# $00DC60: two-level dispatch, outer index ($FF44).w, inner ($FF46).w,
+# run with interrupts masked (sr=$2700).
+[[jump_table]]
+addr = 0x00DC92
+format = "word_abs"
+count = 6
+confidence = "strong"
+note = "Sub-table 0 of $00DC86."
+
+[[jump_table]]
+addr = 0x00DC9E
+format = "word_abs"
+count = 4
+confidence = "strong"
+note = "Sub-table 1 of $00DC86."
+
+[[jump_table]]
+addr = 0x00DCA6
+format = "word_abs"
+count = 4
+confidence = "strong"
+note = "Sub-table 2 of $00DC86."
+
+[[jump_table]]
+addr = 0x00DCAE
+format = "word_abs"
+count = 10
+confidence = "strong"
+note = "Sub-table 3 of $00DC86."
+
+[[jump_table]]
+addr = 0x00DCC2
+format = "word_abs"
+count = 4
+confidence = "strong"
+note = "Sub-table 4 of $00DC86."
+
+[[jump_table]]
+addr = 0x00DCCA
+format = "word_abs"
+count = 1
+confidence = "tentative"
+note = "Sub-table 5 of $00DC86; bounded by the first handler at $00DCCC."
+
+[[symbol]]
+addr = 0x00DC86
+name = "TwoLevelDispatchOuter"
+kind = "table"
+confidence = "strong"
+note = "6 word pointers to the sub-tables $00DC92..$00DCCA. Emitted as data; sub-tables declared as jump_table."
+
+[[jump_table]]
+addr = 0x00F390
+format = "word_rel"
+count = 3
+confidence = "strong"
+note = "lea ($F390).l,a3; adda.w (a3,d1.w),a3; jmp (a3). Index 0 is never used (d1=0 returns early)."
+
+[[jump_table]]
+addr = 0x07FD84
+format = "bra_s"
+count = 8
+confidence = "strong"
+note = "jmp ($07FD84,pc,d1.w) with d1 = 2*(n>>4); eight bra.s entries before code resumes at $07FD94."
+
+# ---------------------------------------------------------------- objects
+# Object slots are $40 bytes; word +0 is the type id (0 = free slot).
+# The two helpers below dispatch on the state byte at +3 using a table
+# whose address the caller loads into a1 (lea (tbl,pc),a1 ; bra.w helper).
+[[dispatch_helper]]
+addr = 0x001C74
+table_reg = "a1"
+format = "word_abs"
+
+[[dispatch_helper]]
+addr = 0x001C84
+table_reg = "a1"
+format = "word_rel_u"
+
+[[symbol]]
+addr = 0x001C74
+name = "ObjDispatchStateAbs"
+kind = "code"
+confidence = "confirmed"
+note = "d0 = (3,a0).b; jmp to word address a1[d0] (zero-extended)."
+
+[[symbol]]
+addr = 0x001C84
+name = "ObjDispatchStateRel"
+kind = "code"
+confidence = "confirmed"
+note = "d0 = (3,a0).b; jmp to a1 + a1[d0] (unsigned word offset)."
+
+[[symbol]]
+addr = 0x001904
+name = "RunObjectByType"
+kind = "code"
+confidence = "strong"
+note = "d0 = object type id, a0 = object slot. Dispatches through TypeHandlerTableW/L, then queues the slot for display depending on flag bits in (2,a0)."
+
+[[symbol]]
+addr = 0x0018EC
+name = "RunObjectSlots"
+kind = "code"
+confidence = "strong"
+note = "a0 = first slot, d7 = count-1. Runs every non-free $40-byte slot via RunObjectByType."
+
+[[symbol]]
+addr = 0x001CD2
+name = "ObjApplyVelocity"
+kind = "code"
+confidence = "confirmed"
+note = "(0x10,a0).l += (0x18,a0).l; (0x14,a0).l += (0x1C,a0).l. 16.16 fixed-point position += velocity."
+
+[[symbol]]
+addr = 0x001CE4
+name = "ObjNextStateSetAnim"
+kind = "code"
+confidence = "strong"
+note = "addq.b #1,(3,a0) then falls into ObjSetAnim."
+
+[[symbol]]
+addr = 0x001CE8
+name = "ObjSetAnim"
+kind = "code"
+confidence = "strong"
+note = "d0 = animation id (even byte offset): (0xA,a0)=d0, (0xB,a0)=0, first frame from table at (6,a0).l."
+
+# ---------------------------------------------------------------- frame sync
+[[symbol]]
+addr = 0x0095B8
+name = "WaitVBlank"
+kind = "code"
+confidence = "confirmed"
+note = "VBlankPending=1; sr=$2300 (levels 4 and 6 enabled); spin until VBlankHandler clears VBlankPending."
+
+[[symbol]]
+addr = 0xFFFFF400
+name = "VBlankPending"
+kind = "ram"
+confidence = "confirmed"
+note = "byte. Set by WaitVBlank when the main loop finishes a frame; VBlankHandler does frame work only if set, then clears it."
+
+[[symbol]]
+addr = 0xFFFFF370
+name = "LagFrameCount"
+kind = "ram"
+confidence = "strong"
+note = "word. Incremented by VBlankHandler when VBlankPending was clear (main loop overran a frame)."
+
+[[symbol]]
+addr = 0xFFFFF302
+name = "VBlankMode"
+kind = "ram"
+confidence = "confirmed"
+note = "word 0..6: selects the per-frame DMA/update branch in VBlankHandler (bra.w table at $00D036)."
+
+[[symbol]]
+addr = 0xFFFFF304
+name = "VBlankTimer"
+kind = "ram"
+confidence = "strong"
+note = "word. Decremented each serviced VBlank while nonzero (general-purpose countdown)."
+
+[[symbol]]
+addr = 0xFFFFF306
+name = "FrameCounter"
+kind = "ram"
+confidence = "strong"
+note = "word. Incremented each serviced VBlank."
+
+[[symbol]]
+addr = 0xFFFFF403
+name = "PaletteDirty"
+kind = "ram"
+confidence = "confirmed"
+note = "bit 0: VBlankHandler DMAs PaletteBuffer (64 words) to CRAM and clears the bit."
+
+[[symbol]]
+addr = 0xFFFFF780
+name = "PaletteBuffer"
+kind = "ram"
+confidence = "confirmed"
+note = "64 words: DMA source for CRAM $0000 (VDP regs $93/$94 = $0040 words; $95-$97 = source $FFF780>>1)."
+
+[[symbol]]
+addr = 0xFFFFF500
+name = "SpriteTableBuffer"
+kind = "ram"
+confidence = "confirmed"
+note = "$280 bytes (80 sprites x 8): DMA source for the sprite attribute table at VRAM $A800 (VBlankMode 0,1,4,5) or $B800 (modes 2,3)."
+
+[[symbol]]
+addr = 0xFFFFEC00
+name = "HScrollBuffer"
+kind = "ram"
+confidence = "strong"
+note = "DMA source for the H-scroll table: $400 bytes to VRAM $BC00 (modes 2,3) or $300 bytes to VRAM $AC00 (mode 4)."
+
+[[symbol]]
+addr = 0xFFFFFA80
+name = "PlaneA_VScroll"
+kind = "ram"
+confidence = "strong"
+note = "word written to VSRAM[0] each serviced VBlank."
+
+[[symbol]]
+addr = 0xFFFFFAC0
+name = "PlaneB_VScroll"
+kind = "ram"
+confidence = "strong"
+note = "word written to VSRAM[1] each serviced VBlank."
+
+[[symbol]]
+addr = 0xFFFFFA84
+name = "PlaneA_CameraX"
+kind = "ram"
+confidence = "strong"
+note = "word; negated and written as the plane A full-screen H-scroll at VRAM $AC00 each serviced VBlank."
+
+[[symbol]]
+addr = 0xFFFFFAC4
+name = "PlaneB_CameraX"
+kind = "ram"
+confidence = "strong"
+note = "word; negated and written as the plane B full-screen H-scroll at VRAM $AC02."
+
+[[symbol]]
+addr = 0x00D506
+name = "Random"
+kind = "code"
+confidence = "confirmed"
+note = "Advances RandomSeed and returns it in d0/d1. Model: tools/reference/rng.py; verified by executing this routine on an emulated 68000. In a full emulator run it advances exactly once per serviced VBlank and never on lag frames (no game-code calls during boot/intro)."
+
+[[symbol]]
+addr = 0xFFFFFF00
+name = "RandomSeed"
+kind = "ram"
+confidence = "confirmed"
+note = "long. Zero means 'use $2A6D3651'."
+
+[[symbol]]
+addr = 0x009486
+name = "FillLongs32"
+kind = "code"
+confidence = "confirmed"
+note = "Unrolled move.l d1,(a1)+ x32. Entry $0094A6 stores 16 longs, $0094B6 stores 8. Verified by execution."
+
+# ---------------------------------------------------------------- raster
+[[symbol]]
+addr = 0x00FC50
+name = "GameState10_RasterScene"
+kind = "code"
+confidence = "tentative"
+note = "GameStateTable[8] (GameState=$10). First call loads a3=$FF9812, a4=VDP ctrl, a5=VDP data for HBlankHandler and builds per-line VSRAM tables at $FF9000/$FF9180. The visible scene is not yet identified."
+
+[[symbol]]
+addr = 0xFFFF9810
+name = "HBlankLine"
+kind = "ram"
+confidence = "confirmed"
+note = "word. Lines serviced by HBlankHandler; when > $C0 the handler disables H-int (VDP reg 0 = $04) and resets the cursor."
+
+[[symbol]]
+addr = 0xFFFF9812
+name = "HBlankStagedVScroll"
+kind = "ram"
+confidence = "confirmed"
+note = "2 words written to VSRAM[0..1] on the next H-int; refilled from (cursor) and (cursor+$180)."
+
+[[symbol]]
+addr = 0xFFFF9816
+name = "HBlankCursor"
+kind = "ram"
+confidence = "confirmed"
+note = "long pointer into the per-line table at $FF9000 (plane A); plane B values are $180 bytes later."
+
+[[symbol]]
+addr = 0xFFFF981C
+name = "RasterSceneActive"
+kind = "ram"
+confidence = "strong"
+note = "byte. Nonzero (with GameState==$10) makes the VBlank epilogue enable H-int (VDP reg 0 = $14)."
+
+# ---------------------------------------------------------------- Z80
+[[symbol]]
+addr = 0x079EE0
+name = "LoadZ80Driver"
+kind = "code"
+confidence = "confirmed"
+note = "Bus-request Z80, copy $0784B0[$EF0]->Z80 $0000, $0793A0[$880]->$0F00, $079C20[$2C0]->$1900, $079F76[15]->$1C00, then pulse Z80 reset."
+
+[[symbol]]
+addr = 0x0784B0
+name = "Z80DriverImage"
+kind = "data"
+confidence = "confirmed"
+note = "$EF0 bytes loaded at Z80 $0000 (Z80 program). Disassembly of Z80 code is not yet done."
+
+[[symbol]]
+addr = 0x0793A0
+name = "Z80Block_0F00"
+kind = "data"
+confidence = "confirmed"
+note = "$880 bytes loaded at Z80 $0F00. Contents not yet identified (code or data)."
+
+[[symbol]]
+addr = 0x079C20
+name = "Z80Block_1900"
+kind = "data"
+confidence = "confirmed"
+note = "$2C0 bytes loaded at Z80 $1900. Contents not yet identified."
+
+[[symbol]]
+addr = 0x079F76
+name = "Z80MailboxInit"
+kind = "data"
+confidence = "confirmed"
+note = "15 bytes loaded at Z80 $1C00; the 68000 later writes command bytes at $A01C08..$A01C13."
+
+# ---------------------------------------------------------------- hardware
+[[symbol]]
+addr = 0xC00000
+name = "VDP_DATA"
+kind = "hw"
+confidence = "confirmed"
+
+[[symbol]]
+addr = 0xC00004
+name = "VDP_CTRL"
+kind = "hw"
+confidence = "confirmed"
+
+[[symbol]]
+addr = 0xA11100
+name = "Z80_BUSREQ"
+kind = "hw"
+confidence = "confirmed"
+
+[[symbol]]
+addr = 0xA11200
+name = "Z80_RESET"
+kind = "hw"
+confidence = "confirmed"
+
+[[symbol]]
+addr = 0xA10001
+name = "IO_VERSION"
+kind = "hw"
+confidence = "confirmed"
+
+[[symbol]]
+addr = 0xA14000
+name = "TMSS_SEGA"
+kind = "hw"
+confidence = "confirmed"
+
+# ---------------------------------------------------------------- boot extras
+[[symbol]]
+addr = 0x00AC50
+name = "InitVDPAndPorts"
+kind = "code"
+confidence = "confirmed"
+note = "DMA-fill VRAM with 0, set port control regs $A10009/B/D = $40 (TH output; marks 'booted' for warm-reset detection at $00031A), port 1 data = $C0, then VDP registers from $00ACC6 via $00ACAA."
+
+[[symbol]]
+addr = 0x00ACAA
+name = "LoadVDPRegisterTable"
+kind = "code"
+confidence = "confirmed"
+note = "Writes 19 VDP registers ($80xx..$92xx) from the byte table at $00ACC6."
+
+[[symbol]]
+addr = 0x00954C
+name = "CopyLongsToPort32"
+kind = "code"
+confidence = "confirmed"
+note = "move.l (a1)+,(a2) x32 (128 bytes to a fixed port, e.g. VDP_DATA). Verified by execution."
+
+[[symbol]]
+addr = 0x00D486
+name = "LoadPlayerArt"
+kind = "code"
+confidence = "strong"
+note = "If $FFF404 bit 0: copy 1 KiB of art for the object at $FFDC00 (frame +$30, pointer table $016B80, 1-based) to VRAM $0800."
+
+[[symbol]]
+addr = 0x0004CE
+name = "ChecksumFailed"
+kind = "code"
+confidence = "strong"
+note = "Reached when the ROM checksum does not match; re-inits the VDP and fills CRAM."
+
+[[symbol]]
+addr = 0xFFFFFF04
+name = "TopScoreMaybe"
+kind = "ram"
+confidence = "tentative"
+note = "long, set to 50000 on cold boot, compared/updated at $009858; survives warm resets."
+
+[[symbol]]
+addr = 0xFFFFFF08
+name = "VDPReg1DisplayOff"
+kind = "ram"
+confidence = "confirmed"
+note = "word VDP command: $8134 (NTSC) or $813C (PAL, V30)."
+
+[[symbol]]
+addr = 0xFFFFFF0A
+name = "VDPReg1DisplayOn"
+kind = "ram"
+confidence = "confirmed"
+note = "word VDP command: $8174 (NTSC) or $817C (PAL, V30)."
+
+[[symbol]]
+addr = 0xFFFFFF0C
+name = "HardwareVersion"
+kind = "ram"
+confidence = "confirmed"
+note = "byte copy of IO_VERSION ($A10001): bit 6 = PAL, bit 7 = overseas."
+
+[[symbol]]
+addr = 0xA1000D
+name = "IO_CTRL3"
+kind = "hw"
+confidence = "confirmed"
+
+# ---------------------------------------------------------------- object RAM
+[[symbol]]
+addr = 0xFFFFD000
+name = "ObjectSlots"
+kind = "ram"
+confidence = "strong"
+note = "48 slots x $40 bytes, run by RunObjectSlots from $0018BE."
+
+[[symbol]]
+addr = 0xFFFFDC00
+name = "PlayerObject"
+kind = "ram"
+confidence = "confirmed"
+note = "The player's $40-byte slot (type id 1). Confirmed in Genesis Plus GX: +$10 X grows while Right is held, +$1C goes negative on jump (tests/integration/test_emulator_frames.py). Run separately after ObjectSlots; art streamed by LoadPlayerArt."
+
+[[symbol]]
+addr = 0xFFFFDC40
+name = "ObjectSlotsB"
+kind = "ram"
+confidence = "strong"
+note = "15 slots x $40 bytes, run after ObjectSlotDC00."
+
+[[symbol]]
+addr = 0xFFFFF28A
+name = "DisplayQueueFlaggedPtr"
+kind = "ram"
+confidence = "strong"
+note = "word write pointer, reset to $E800 each frame; slots with (2,a0) bit 7 are appended."
+
+[[symbol]]
+addr = 0xFFFFF28E
+name = "DisplayQueuePtr"
+kind = "ram"
+confidence = "strong"
+note = "word write pointer, reset to $E882 each frame; other displayed slots are appended."
+
+# ---------------------------------------------------------------- player
+[[symbol]]
+addr = 0x00AEA2
+name = "PlayerHandler"
+kind = "code"
+confidence = "strong"
+note = "TypeHandlerTableW[1]: handler for object type 1, the player."
+
+[[symbol]]
+addr = 0x00BB2A
+name = "ApplyGravity"
+kind = "code"
+confidence = "confirmed"
+note = "vy<0: +$2A80; vy>=0: +$2800, or +$1540 if $FFF406 bit 3; cap $60000. Model tools/reference/player_physics.py, verified by ROM execution and by recorded jumps."
+
+[[symbol]]
+addr = 0x00B53A
+name = "ApplyGroundFriction"
+kind = "code"
+confidence = "confirmed"
+note = "|vx| -= $1000 (0 if <= $1000), cap $16000, keep sign. Verified by ROM execution and recorded slowdown."
+
+[[symbol]]
+addr = 0xFFFFF406
+name = "PlayerPhysicsFlags"
+kind = "ram"
+confidence = "tentative"
+note = "byte; bit 3 selects the lower falling gravity ($1540) in ApplyGravity. Meaning of the bit not yet observed."

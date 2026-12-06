@@ -1,0 +1,9 @@
+{
+  "id": "example.hello",
+  "name": "Example: Hello Mod",
+  "version": "0.1.0",
+  "engine": "^0.1",
+  "authors": ["Castle of Illusion port contributors"],
+  "description": "Minimal example package. Contains only original placeholder content, never game assets.",
+  "gameplay_affecting": false
+}
