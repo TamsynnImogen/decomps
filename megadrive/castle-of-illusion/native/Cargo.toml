@@ -1,6 +1,9 @@
 [workspace]
 resolver = "2"
-members = ["engine", "gameplay", "modding"]
+members = ["engine", "gameplay", "modding", "platform"]
+# Crates that need SDL3 (tools/build/setup_sdl3.sh) are not default members,
+# so `cargo test` works without it; `cargo test --workspace` builds all.
+default-members = ["engine", "gameplay", "modding"]
 
 [workspace.package]
 edition = "2021"

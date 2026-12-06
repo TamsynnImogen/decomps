@@ -4,7 +4,7 @@ ifeq ($(wildcard $(PY)),)
 PY      := python3
 endif
 
-.PHONY: extract help setup inspect disasm verify test native-test
+.PHONY: extract help setup inspect disasm verify test native-test native-test-all
 
 help:
 	@echo "make setup        - local toolchain + Python venv (no root needed)"
@@ -38,3 +38,6 @@ test:
 
 native-test:
 	cd native && cargo test --offline
+
+native-test-all:
+	cd native && cargo test --offline --workspace

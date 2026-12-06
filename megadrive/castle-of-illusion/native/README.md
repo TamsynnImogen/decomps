@@ -9,6 +9,13 @@ cargo test          # or: make native-test (from the project root)
 | `coi-engine` | `engine/` | fixed point, RNG, timestep, input, replay |
 | `coi-gameplay` | `gameplay/` | player physics (verified against recordings) |
 | `coi-modding` | `modding/` | manifests, versions, resolution, overlay, profile |
+| `coi-platform` | `platform/` | SDL3 window/framebuffer, keyboard + gamepad input, audio device |
+
+`coi-platform` needs SDL3: run `tools/build/setup_sdl3.sh` once (builds it
+into `build/sdl3` without root). It is not a default member, so plain
+`cargo test` does not need SDL; `cargo test --workspace` builds everything
+(its test runs headless: offscreen video, dummy audio).
+`cargo run -p coi-platform --example probe` reports the real drivers.
 
 Planned crates (gameplay, assets, render, audio, platform, frontend) and the
 reasons for their order are in `docs/native-engine-architecture.md`.

@@ -55,8 +55,8 @@ compression and ids recorded; deterministic, cache in `extracted/`.
 | Fixed-step simulation, fixed point, RNG, replay | ✅ |
 | Mod loading (manifests, order, overlay, profile) | ✅ directories; ⬜ zip |
 | Asset management / ROM cache | ⬜ depends on M4 |
-| Window + renderer | ⛔ SDL3 dev libs not installed (root) |
-| Input devices, audio output | ⛔ same |
+| Window + renderer | ✅ `coi-platform` on SDL3 built locally (`tools/build/setup_sdl3.sh`, no root); framebuffer presentation with integer/letterbox scaling |
+| Input devices, audio output | ✅ keyboard + gamepads → `Buttons`; audio stream (S16 stereo); headless test + real Wayland/PulseAudio probe |
 
 ## M7 — Native gameplay ⬜
 Behavioural specs from M3, independent implementation, regression vs M5

@@ -30,7 +30,7 @@ Status: design plus a first core crate. Nothing here renders yet.
 | `coi-assets` | planned | ROM validation (SHA-256), format decoders, asset cache build/validate/rebuild |
 | `coi-render` | planned | renderer abstraction + classic/enhanced/HD modes |
 | `coi-audio` | planned | music/SFX playback: original-driver-faithful synthesis or replacement streams |
-| `coi-platform` | planned | window, input devices, audio device, filesystem paths |
+| `coi-platform` (`native/platform`) | **started** | window, framebuffer presentation, input devices, audio device (SDL3, hand-declared FFI) |
 | `coi` (binary) | planned | frontend, configuration, mod manager UI |
 
 ```
@@ -73,7 +73,10 @@ mode working on weak GPUs.
 
 Limitation on the current machine: SDL3 development packages are in the
 distro repositories but not installed, and installing them needs root.
-The platform crate is therefore not started.
+SDL3 is built from source into `build/sdl3` by `tools/build/setup_sdl3.sh`
+(no root; ALSA/PulseAudio headers from the distribution's -devel packages
+unpacked locally). The first renderer presents a software-composed
+framebuffer through SDL_Renderer; wgpu stays the plan for shader modes.
 
 ## Rendering modes
 
