@@ -16,4 +16,4 @@ def test_no_hidden_pointers(rom):
         (0x06DC1E, 0x070000),   # words 7, 0 of the records at $06DC18
     ]
     undecoded = sum(1 for c in cls if c in (None, "ref_data?"))
-    assert undecoded <= 60
+    assert undecoded <= 40

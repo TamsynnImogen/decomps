@@ -242,10 +242,10 @@ V-scroll raster effect, RNG.
   | plane/byte maps, block defs, map blocks, frame lists, copy sources | 7,684 | sizes from the code that reads them |
   | unreferenced but decoded (Nemesis, Enigma, mappings, art, maps) | 6,290 | decode fills the gap exactly; `?` = probable |
   | filler (`fill`, `fill?`, `pad?`) | 4,412 | `.balign`; `?` = runs of $00/$FF (heuristic) |
-  | unreachable code (decodes, ends in rts/bra exactly at the gap end) | 78 | `coverage.py` exact fit |
+  | unreachable code (decodes, ends in rts/bra exactly at the gap end, or runs from after a jmp/rts into traced code) | 82 | `coverage.py` exact fit |
   | alignment pads (odd-address byte before data; zero word between Nemesis blocks) | 124 + 28 | `coverage.py` |
   | referenced, layout not read (`ref_data?`) | 0 | every referenced table is declared |
-  | **unreferenced, unknown** | 36 | 10 gaps of 2-10 bytes (record tails, e.g. a 6-byte EnemyGfxTable record after the last one counted) |
+  | **unreferenced, unknown** | 32 | 9 gaps of 2-10 bytes (record tails after 28-entry stage tables, a 6-byte EnemyGfxTable record no count reaches, zero pairs between maps) |
 * Findings with addresses: animation frame count (`$001ADA`, 0 = one
   static frame); round headers (`$2E` bytes); scene scripts; byte maps
   (`sub_00AE1E`); EnemyGfxTable structure (type, art, hit points, doubled
@@ -275,7 +275,7 @@ V-scroll raster effect, RNG.
 | Instructions traced | 20,121, all emitted symbolically (0 raw) |
 | Code bytes | 81,260 (15.5% of ROM) |
 | Jump-table bytes | 7,798 |
-| Data not yet decoded | 0 referenced + 36 unreferenced bytes (`coverage.py`) |
+| Data not yet decoded | 0 referenced + 32 unreferenced bytes (`coverage.py`) |
 | Relocatable | shift test passes (video + sound), see above |
 | Indirect jump/call sites | all resolved by a table or explained |
 | Analysis problems | 0 |
@@ -341,8 +341,8 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
   (`indirect_flow` in `build/disasm_report.json`; `make disasm` prints any
   unresolved one). Code only reachable through pointers stored in data
   (not via a jump table) may still be untraced.
-* 36 bytes of the ROM (0.007%) are not explained (`tools/assets/coverage.py`):
-  10 gaps of 2-10 bytes, none referenced. Every referenced table is now
+* 32 bytes of the ROM (0.006%) are not explained (`tools/assets/coverage.py`):
+  9 gaps of 2-10 bytes, none referenced. Every referenced table is now
   declared. About 42 inline tables were declared from their readers (record layout and count; counts taken from the extent are
   marked tentative). ArtLists per-round entries, the EnigmaDec bit masks
   (`$07FE3C`) and an unreferenced palette (`$06920E`) were declared;

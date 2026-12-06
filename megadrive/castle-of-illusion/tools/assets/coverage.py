@@ -392,7 +392,12 @@ def classify(rom: bytes):
                 ok = False
                 break
             last, p = ins, ins.end
-        if ok and p == hi and last.flow in ("return", "jump"):
+        prev = a.instructions.get(a.owner.get(lo - 2)) if lo >= 2 else None
+        falls_into_code = hi in a.instructions and prev is not None and prev.end == lo \
+            and prev.flow in ("return", "jump")
+        if ok and p == hi and (last.flow in ("return", "jump") or falls_into_code):
+            # second case: after an unconditional jump/return, running
+            # into traced code (an instruction no path reaches)
             mark(lo, hi, "code_unref")
     # Two zero bytes between two Nemesis blocks: a trailing word the decoder
     # never reads (the compressor's padding).
