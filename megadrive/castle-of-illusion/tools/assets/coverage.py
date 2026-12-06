@@ -13,10 +13,13 @@ inventory (tools/assets/inventory.py), each with its evidence:
   fill         [[fill_align]] filler, and runs of $FF/$00 >= 16 bytes
                (fill runs are "probable", listed separately)
   nemesis/enigma/palette   inventory blocks (packed size)
+  nemesis_unref  valid Nemesis blocks no pointer reaches (probably unused)
+  block_defs   16x16 block definitions for sub_058F84 ($04A2F0)
   sound        sound banks $070000-$0784AF (Z80 window data)
   z80_driver   Z80 driver images copied by the loader (symbol sizes)
   sprite_anim  animation tables and frame mappings (anim_extent.py)
   placement    object spawn lists and start lists (tools/assets/spawns.py)
+  plane_map    uncompressed plane maps copied by the map blit ($00ADD8)
   player_art   uncompressed player frames (PlayerArtTable $016B80)
 Anything else is "unclassified". For each unclassified gap the report gives
 the references into it (data_refs from code/tables) so the next step is
@@ -42,6 +45,11 @@ def classify(rom: bytes):
     from emit_gas import Labeller
     a = analyse.Analyser(rom, *analyse.load_symbols(ROOT / "analysis" / "symbols.toml")).run()
     cls = [None] * len(rom)
+
+    insns = sorted(a.instructions.values(), key=lambda x: x.addr)
+
+    def u16(x):
+        return rom[x] << 8 | rom[x + 1]
 
     def mark(lo, hi, c):
         for i in range(max(0, lo), min(hi, len(rom))):
@@ -90,6 +98,38 @@ def classify(rom: bytes):
                 mark(lo, hi, "sprite_anim")
         except ValueError:
             pass
+    # Plane maps copied by the map blit (sub_00ADD8 / loc_00ADDE: d1+1 words
+    # per row, d2+1 rows, from a1): the two record tables that feed it, and
+    # direct calls whose a1/d1/d2 are constants just before the call.
+    def plane(src, w1, h1):
+        if 0x200 <= src < len(rom):
+            mark(src, src + 2 * (w1 + 1) * (h1 + 1), "plane_map")
+    for i in range(34):                     # $00A7B8: src, cmd, d1, d2
+        r = 0x00A7B8 + 12 * i
+        plane(int.from_bytes(rom[r:r + 4], "big"), u16(r + 8), u16(r + 10))
+    for i in range(7):                      # $0064B6: src, cmd, d1, d2
+        r = 0x0064B6 + 10 * i
+        plane(int.from_bytes(rom[r:r + 4], "big"), u16(r + 6), u16(r + 8))
+    for k, ins in enumerate(insns):
+        if ins.mnemonic not in ("jsr", "bsr.w", "bsr.s", "jmp", "bra.w", "bra.s") or \
+                not ins.operands or ins.operands[0].value not in (0x00ADD8, 0x00ADDE):
+            continue
+        regs = {}
+        for prev in reversed(insns[max(0, k - 8):k]):
+            ops = prev.operands
+            if len(ops) != 2 or ops[1].kind not in ("an", "dn"):
+                continue
+            key = ("a" if ops[1].kind == "an" else "d") + str(ops[1].reg)
+            if key in regs:
+                continue
+            if prev.mnemonic == "lea" and ops[0].kind in ("absl", "pcd"):
+                regs[key] = ops[0].value & 0xFFFFFF
+            elif ops[0].kind in ("imm", "quick"):
+                regs[key] = ops[0].value
+            else:
+                regs[key] = None
+        if all(regs.get(r) is not None for r in ("a1", "d1", "d2")):
+            plane(regs["a1"], regs["d1"] & 0xFFFF, regs["d2"] & 0xFFFF)
     # Player art: LoadPlayerArt ($00D486) copies 1 KiB from PlayerArtTable
     # entry +$30; frames are stored back to back (most shorter than 1 KiB,
     # the copy reads on into the next), so a block runs to the next one.
@@ -102,6 +142,42 @@ def classify(rom: bytes):
     for s in z80:
         if s.size:
             mark(s.addr, s.addr + s.size, "z80_driver")
+    # Palettes (sparse format, assets/palette.py): stage palette offsets
+    # ($069004), level palette table ($07B016), and `lea X,a1` within 3
+    # instructions before a palette load (direct, sub_00A592, or the RAM
+    # vector $FFFF96 -> LoadPalette).
+    from assets.palette import decode_sparse
+    pals = {0x069004 + u16(0x069004 + 2 * i) for i in range(28)}
+    pals |= {int.from_bytes(rom[0x07B016 + 4 * i:0x07B01A + 4 * i], "big") for i in range(7)}
+    loads = {0x00CF3E, 0x00CF44, 0x00A592, 0xFFFF96, 0xFFFFFF96}
+    for k, ins in enumerate(insns):
+        if ins.mnemonic in ("jsr", "bsr.w", "bsr.s", "jmp", "bra.w") and ins.operands and \
+                (ins.operands[0].value & 0xFFFFFFFF) in loads | {s.addr for s in a.symbols.values()
+                                                                  if s.name in ("LoadPalette", "LoadPaletteTarget")}:
+            for prev in reversed(insns[max(0, k - 3):k]):
+                o = prev.operands
+                if prev.mnemonic == "lea" and len(o) == 2 and o[1].kind == "an" and o[1].reg == 1:
+                    if o[0].kind in ("absl", "pcd"):
+                        pals.add(o[0].value & 0xFFFFFF)
+                    break
+    for p in pals:
+        if 0x200 <= p < len(rom):
+            try:
+                _, used = decode_sparse(rom, p)
+                mark(p, p + used, "palette")
+            except Exception:
+                pass
+    # Block definitions for sub_058F84 ($04A2F0 records: pointer, count,
+    # plane flag): 8 bytes per 16x16 block, indexed by a decompressed map,
+    # so each table runs to the next table (the last to the next known
+    # object).
+    ptrs = sorted({int.from_bytes(rom[0x04A2F0 + 8 * i:0x04A2F4 + 8 * i], "big") for i in range(8)})
+    for lo, hi in zip(ptrs, ptrs[1:] + [None]):
+        if hi is None:
+            hi = lo
+            while hi < len(rom) and cls[hi] is None:
+                hi += 1
+        mark(lo, hi, "block_defs")
     # Probable fill: long runs of one byte value.
     i = 0
     while i < len(rom):
@@ -114,6 +190,21 @@ def classify(rom: bytes):
             i = j
         else:
             i += 1
+    # Nemesis blocks nothing points to: strict check at each gap start
+    # (also just after $FF/$00 filler). Probably unused content.
+    changed = True
+    while changed:
+        changed = False
+        for lo, hi in gaps(cls):
+            p = lo
+            while p < hi and rom[p] in (0x00, 0xFF):
+                p += 1
+            p += p & 1
+            if p + 4 < hi and inv.nemesis_valid(p):
+                from assets.compression import nemesis_decompress
+                _, used = nemesis_decompress(rom, p)
+                mark(p, p + used, "nemesis_unref")
+                changed = True
     return a, cls, Labeller(a).names
 
 

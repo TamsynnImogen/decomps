@@ -2205,3 +2205,217 @@ name = "SoundBank2"
 kind = "data"
 confidence = "tentative"
 note = "Data reached through the Z80 bank window ($078000-$0784AF): moving it changes the sound output. Selection mechanism not traced yet."
+
+# Round headers ($2E bytes): LoadRoundHeader $00E8B6-$00E8D8 reads 3 words
+# and 2 longs, sub_00EEAC ($00E8E0/$00E8E8) copies 16 bytes each for
+# plane A and plane B (first long -> +$14; bit 31 of the second flags +$22).
+
+[[data_table]]
+addr = 0x00E916
+count = 1
+fields = ["u16", "u16", "u16", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32"]
+confidence = "strong"
+note = "Round header: $FFFF9808, $FFFF9802, collision set (LoadCollisionTypes), $FFFF9820, $FFFF9824, plane A block, plane B block."
+
+[[data_table]]
+addr = 0x00E944
+count = 1
+fields = ["u16", "u16", "u16", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32"]
+confidence = "strong"
+note = "Round header: $FFFF9808, $FFFF9802, collision set (LoadCollisionTypes), $FFFF9820, $FFFF9824, plane A block, plane B block."
+
+[[data_table]]
+addr = 0x00E972
+count = 1
+fields = ["u16", "u16", "u16", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32"]
+confidence = "strong"
+note = "Round header: $FFFF9808, $FFFF9802, collision set (LoadCollisionTypes), $FFFF9820, $FFFF9824, plane A block, plane B block."
+
+[[data_table]]
+addr = 0x00E9A0
+count = 1
+fields = ["u16", "u16", "u16", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32"]
+confidence = "strong"
+note = "Round header: $FFFF9808, $FFFF9802, collision set (LoadCollisionTypes), $FFFF9820, $FFFF9824, plane A block, plane B block."
+
+[[data_table]]
+addr = 0x00E9CE
+count = 1
+fields = ["u16", "u16", "u16", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32"]
+confidence = "strong"
+note = "Round header: $FFFF9808, $FFFF9802, collision set (LoadCollisionTypes), $FFFF9820, $FFFF9824, plane A block, plane B block."
+
+[[data_table]]
+addr = 0x00EA04
+count = 1
+fields = ["u16", "u16", "u16", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32"]
+confidence = "strong"
+note = "Round header: $FFFF9808, $FFFF9802, collision set (LoadCollisionTypes), $FFFF9820, $FFFF9824, plane A block, plane B block."
+
+[[data_table]]
+addr = 0x00EA32
+count = 1
+fields = ["u16", "u16", "u16", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32"]
+confidence = "strong"
+note = "Round header: $FFFF9808, $FFFF9802, collision set (LoadCollisionTypes), $FFFF9820, $FFFF9824, plane A block, plane B block."
+
+[[data_table]]
+addr = 0x00EA60
+count = 1
+fields = ["u16", "u16", "u16", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32"]
+confidence = "strong"
+note = "Round header: $FFFF9808, $FFFF9802, collision set (LoadCollisionTypes), $FFFF9820, $FFFF9824, plane A block, plane B block."
+
+[[data_table]]
+addr = 0x00EA8E
+count = 1
+fields = ["u16", "u16", "u16", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32"]
+confidence = "strong"
+note = "Round header: $FFFF9808, $FFFF9802, collision set (LoadCollisionTypes), $FFFF9820, $FFFF9824, plane A block, plane B block."
+
+[[data_table]]
+addr = 0x00EAC4
+count = 1
+fields = ["u16", "u16", "u16", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32"]
+confidence = "strong"
+note = "Round header: $FFFF9808, $FFFF9802, collision set (LoadCollisionTypes), $FFFF9820, $FFFF9824, plane A block, plane B block."
+
+[[data_table]]
+addr = 0x00EAF2
+count = 1
+fields = ["u16", "u16", "u16", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32"]
+confidence = "strong"
+note = "Round header: $FFFF9808, $FFFF9802, collision set (LoadCollisionTypes), $FFFF9820, $FFFF9824, plane A block, plane B block."
+
+[[data_table]]
+addr = 0x00EB20
+count = 1
+fields = ["u16", "u16", "u16", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32"]
+confidence = "strong"
+note = "Round header: $FFFF9808, $FFFF9802, collision set (LoadCollisionTypes), $FFFF9820, $FFFF9824, plane A block, plane B block."
+
+[[data_table]]
+addr = 0x00EB4E
+count = 1
+fields = ["u16", "u16", "u16", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32"]
+confidence = "strong"
+note = "Round header: $FFFF9808, $FFFF9802, collision set (LoadCollisionTypes), $FFFF9820, $FFFF9824, plane A block, plane B block."
+
+[[data_table]]
+addr = 0x00EB90
+count = 1
+fields = ["u16", "u16", "u16", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32"]
+confidence = "strong"
+note = "Round header: $FFFF9808, $FFFF9802, collision set (LoadCollisionTypes), $FFFF9820, $FFFF9824, plane A block, plane B block."
+
+[[data_table]]
+addr = 0x00EBBE
+count = 1
+fields = ["u16", "u16", "u16", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32"]
+confidence = "strong"
+note = "Round header: $FFFF9808, $FFFF9802, collision set (LoadCollisionTypes), $FFFF9820, $FFFF9824, plane A block, plane B block."
+
+[[data_table]]
+addr = 0x00EBEC
+count = 1
+fields = ["u16", "u16", "u16", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32"]
+confidence = "strong"
+note = "Round header: $FFFF9808, $FFFF9802, collision set (LoadCollisionTypes), $FFFF9820, $FFFF9824, plane A block, plane B block."
+
+[[data_table]]
+addr = 0x00EC1A
+count = 1
+fields = ["u16", "u16", "u16", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32"]
+confidence = "strong"
+note = "Round header: $FFFF9808, $FFFF9802, collision set (LoadCollisionTypes), $FFFF9820, $FFFF9824, plane A block, plane B block."
+
+[[data_table]]
+addr = 0x00EC48
+count = 1
+fields = ["u16", "u16", "u16", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32"]
+confidence = "strong"
+note = "Round header: $FFFF9808, $FFFF9802, collision set (LoadCollisionTypes), $FFFF9820, $FFFF9824, plane A block, plane B block."
+
+[[data_table]]
+addr = 0x00EC76
+count = 1
+fields = ["u16", "u16", "u16", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32"]
+confidence = "strong"
+note = "Round header: $FFFF9808, $FFFF9802, collision set (LoadCollisionTypes), $FFFF9820, $FFFF9824, plane A block, plane B block."
+
+[[data_table]]
+addr = 0x00ECA4
+count = 1
+fields = ["u16", "u16", "u16", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32"]
+confidence = "strong"
+note = "Round header: $FFFF9808, $FFFF9802, collision set (LoadCollisionTypes), $FFFF9820, $FFFF9824, plane A block, plane B block."
+
+[[data_table]]
+addr = 0x00ECD2
+count = 1
+fields = ["u16", "u16", "u16", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32"]
+confidence = "strong"
+note = "Round header: $FFFF9808, $FFFF9802, collision set (LoadCollisionTypes), $FFFF9820, $FFFF9824, plane A block, plane B block."
+
+[[data_table]]
+addr = 0x00ED08
+count = 1
+fields = ["u16", "u16", "u16", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32"]
+confidence = "strong"
+note = "Round header: $FFFF9808, $FFFF9802, collision set (LoadCollisionTypes), $FFFF9820, $FFFF9824, plane A block, plane B block."
+
+[[data_table]]
+addr = 0x00ED36
+count = 1
+fields = ["u16", "u16", "u16", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32"]
+confidence = "strong"
+note = "Round header: $FFFF9808, $FFFF9802, collision set (LoadCollisionTypes), $FFFF9820, $FFFF9824, plane A block, plane B block."
+
+[[data_table]]
+addr = 0x00ED64
+count = 1
+fields = ["u16", "u16", "u16", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32"]
+confidence = "strong"
+note = "Round header: $FFFF9808, $FFFF9802, collision set (LoadCollisionTypes), $FFFF9820, $FFFF9824, plane A block, plane B block."
+
+[[data_table]]
+addr = 0x00ED92
+count = 1
+fields = ["u16", "u16", "u16", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32"]
+confidence = "strong"
+note = "Round header: $FFFF9808, $FFFF9802, collision set (LoadCollisionTypes), $FFFF9820, $FFFF9824, plane A block, plane B block."
+
+[[data_table]]
+addr = 0x00EDC2
+count = 1
+fields = ["u16", "u16", "u16", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32", "u32"]
+confidence = "strong"
+note = "Round header: $FFFF9808, $FFFF9802, collision set (LoadCollisionTypes), $FFFF9820, $FFFF9824, plane A block, plane B block."
+
+[[data_table]]
+addr = 0x068638
+count = 8
+fields = ["u16", "u16", "u16"]
+confidence = "strong"
+note = "Scene script: records of (object type, delay, param) words, read by SceneScriptStep ($00A290-$00A2BA: index * 6). Count from SceneScripts; the four scripts are contiguous."
+
+[[data_table]]
+addr = 0x068668
+count = 7
+fields = ["u16", "u16", "u16"]
+confidence = "strong"
+note = "Scene script: records of (object type, delay, param) words, read by SceneScriptStep ($00A290-$00A2BA: index * 6). Count from SceneScripts; the four scripts are contiguous."
+
+[[data_table]]
+addr = 0x068692
+count = 39
+fields = ["u16", "u16", "u16"]
+confidence = "strong"
+note = "Scene script: records of (object type, delay, param) words, read by SceneScriptStep ($00A290-$00A2BA: index * 6). Count from SceneScripts; the four scripts are contiguous."
+
+[[data_table]]
+addr = 0x06877C
+count = 31
+fields = ["u16", "u16", "u16"]
+confidence = "strong"
+note = "Scene script: records of (object type, delay, param) words, read by SceneScriptStep ($00A290-$00A2BA: index * 6). Count from SceneScripts; the four scripts are contiguous."
