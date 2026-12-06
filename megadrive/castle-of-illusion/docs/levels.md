@@ -111,10 +111,34 @@ during the ~70-frame fade-in, not from the data; it is gone.
 | +0 | word | → `$FFFF9808`: index into the 13-entry routine table `$00F6FE` (per-round scrolling/raster behaviour) | strong (max value 12 = table size) |
 | +2 | word | → `$FFFF9802`: index into the 12-entry routine table `$00FB20` | strong (max 11) |
 | +4 | word | collision table number for `LoadCollisionTypes` | strong |
-| +6 | long | → `$FFFF9820` (e.g. `$00C00080`): possibly camera dead-zone X bounds | tentative |
-| +10 | long | → `$FFFF9824` (e.g. `$00900038`): possibly dead-zone Y bounds | tentative |
-| +14 | 16 bytes | plane A: +8 long map pointer, +12 rows, +14 width (blocks); first 8 bytes read by `$00EEAC` (scroll setup, not decoded) | strong (map/size used by the renderer, matches RAM) |
+| +6 | long | → `CameraDeadZone` `$FFFF9820`: X high, X low edge (forest `$00C0`, `$0080`) | confirmed (see Camera) |
+| +10 | long | → `$FFFF9824`: Y high, Y low edge (forest `$0090`, `$0038`) | confirmed |
+| +14 | 16 bytes | plane A: +8 long map pointer, +12 rows, +14 width (blocks); first 8 bytes: start Y (word, +2 unused here), start X long (bit 31: also the minimum X), copied by `InitScrollPlane` (`$00EEAC`) | strong (map/size used by the renderer, matches RAM) |
 | +30 | 16 bytes | plane B, same layout | strong |
+
+## Camera — confirmed
+
+Plane A's state block at `$FFFA80`: +0 Y (`PlaneA_VScroll`), +4 X
+(`CameraX`), +8 map pointer, +`$C` rows, +`$E` width, +`$1C`/+`$1E` this
+frame's Y/X step, +`$20`/`$22`/`$24`/`$26` min Y, min X, max Y, max X.
+Plane B has the same layout at `$FFFAC0`.
+
+* `InitScrollPlane` (`$00EEAC`) sets the clamps from the header: min 0
+  (min X = start X when the start long has bit 31 set), max Y =
+  rows×16 − 224, max X = width×16 − 320.
+* `CameraDeadZoneStep` (`$00F762`): the player's screen position past an
+  edge of the window `CameraDeadZone` is the step; inside it the step is
+  0. No speed limit: the camera keeps the player exactly on the edge.
+* `ScrollPlaneApply` (`$00F872`): position += step, clamped; then queues
+  the newly exposed blocks when a 16-pixel boundary is crossed.
+
+Reference model `tools/reference/camera.py`: predicts the camera exactly
+on every frame of 1,200-frame runs (walking both ways, jumping) in stages
+0, 1, 5, 9 and 13 (6,000 frames); integration test
+`test_camera_follows_dead_zone_model`. Rounds with their own scroll
+routine (auto-scroll, the raster scene) are not modelled, and plane B's
+parallax rules (the per-round routine tables `$00F6FE`/`$00FB20`) are
+not yet analysed.
 
 ## Block map — confirmed
 

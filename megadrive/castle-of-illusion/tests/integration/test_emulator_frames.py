@@ -549,3 +549,22 @@ def test_song_90_control_track_stray_jump(emu):
     emu.run(60)
     p, timer_a = ptr()
     assert 0x80F2 <= p < 0x8108 and timer_a == 0x16B
+
+
+def test_camera_follows_dead_zone_model(emu):
+    """tools/reference/camera.py predicts plane A's camera every frame:
+    walking both ways and jumping in the forest (0-0) and stage 9
+    (level 2 round 0), where the dead zone and bounds differ."""
+    from reference.camera import follow
+    for stage in (0, 9):
+        _start_stage(emu, stage)
+        zone = [emu.u16(0x9820 + 2 * i) for i in range(4)]
+        bounds = [emu.u16(0xFAA0 + 2 * i) for i in range(4)]
+        for k in range(600):
+            cam = (emu.u16(0xFA84), emu.u16(0xFA80))
+            keys = {"RIGHT"} if (k // 300) % 2 == 0 else {"LEFT"}
+            if k % 50 < 15:
+                keys |= {"C"}
+            emu.run(1, keys)
+            want = follow(*cam, emu.u16(0xDC10), emu.u16(0xDC14), zone, bounds)
+            assert want == (emu.u16(0xFA84), emu.u16(0xFA80)), (stage, k)

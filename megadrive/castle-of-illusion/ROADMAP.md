@@ -25,6 +25,8 @@ frame-sync cadence confirmed in the emulator; the H-int raster scene
 Player slot, gravity, friction, jump and walk speeds done (docs/player.md).
 Level/round structure, block maps, collision-type lookup, stages and a
 static round renderer checked against the emulator (docs/levels.md).
+Camera dead zone and bounds: reference model exact on every frame
+(tools/reference/camera.py).
 Player movement/physics, collision, camera, enemies, bosses, levels.
 Depends on M2 objects + input; strongly helped by M5 traces.
 

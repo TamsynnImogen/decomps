@@ -5859,3 +5859,73 @@ name = "ObjCA_Boss"
 kind = "code"
 confidence = "strong"
 note = "Object handler for type $CA (docs/objects.md): 4-3 boss, upper part (placed record)"
+
+[[symbol]]
+addr = 0xFFFF9820
+name = "CameraDeadZone"
+kind = "ram"
+confidence = "confirmed"
+note = "4 words from the round header +6: X high, X low, Y high, Y low edges of the camera window in screen pixels (forest: $C0/$80/$90/$38). Read by CameraDeadZoneStep ($00F762). Emulator: tools/reference/camera.py predicts the camera every frame in five stages."
+
+[[symbol]]
+addr = 0xFFFFFA9C
+name = "CameraStepY"
+kind = "ram"
+confidence = "confirmed"
+note = "PlaneA block +$1C: this frame's camera Y step = how far the player is outside the window ($00F79E)."
+
+[[symbol]]
+addr = 0xFFFFFA9E
+name = "CameraStepX"
+kind = "ram"
+confidence = "confirmed"
+note = "PlaneA block +$1E: this frame's camera X step ($00F79A)."
+
+[[symbol]]
+addr = 0xFFFFFAA0
+name = "CameraMinY"
+kind = "ram"
+confidence = "confirmed"
+note = "PlaneA block +$20: camera Y lower clamp, 0 ($00EEB6)."
+
+[[symbol]]
+addr = 0xFFFFFAA2
+name = "CameraMinX"
+kind = "ram"
+confidence = "confirmed"
+note = "PlaneA block +$22: camera X lower clamp; 0, or the start X when the header's start long has bit 31 set ($00EECA)."
+
+[[symbol]]
+addr = 0xFFFFFAA4
+name = "CameraMaxY"
+kind = "ram"
+confidence = "confirmed"
+note = "PlaneA block +$24: rows*16 - 224 ($00EEDE)."
+
+[[symbol]]
+addr = 0xFFFFFAA6
+name = "CameraMaxX"
+kind = "ram"
+confidence = "confirmed"
+note = "PlaneA block +$26: width*16 - 320 ($00EEEC)."
+
+[[symbol]]
+addr = 0x00F762
+name = "CameraDeadZoneStep"
+kind = "code"
+confidence = "confirmed"
+note = "Player screen position against CameraDeadZone -> CameraStepX/Y (docs/levels.md, Camera; reference model tools/reference/camera.py)."
+
+[[symbol]]
+addr = 0x00F872
+name = "ScrollPlaneApply"
+kind = "code"
+confidence = "strong"
+note = "a6 = plane state block ($FFFA80 plane A, $FFFAC0 plane B): position += step, clamp to +$20..+$26, then queue the newly exposed row/column of blocks when a 16-pixel boundary is crossed (+$28 VDP command; buffers $FF1100/$FF1300). Clamp part confirmed by the camera model."
+
+[[symbol]]
+addr = 0x00EEAC
+name = "InitScrollPlane"
+kind = "code"
+confidence = "strong"
+note = "Copies 16 header bytes into a plane state block (a1) and sets the clamps: min 0 (min X = start X if bit 31 of the start long), max Y = rows*16-224, max X = width*16-320."
