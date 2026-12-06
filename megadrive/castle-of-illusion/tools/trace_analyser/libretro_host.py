@@ -200,6 +200,32 @@ class LibretroHost:
             raise RuntimeError("serialize failed")
         return buf.raw
 
+    # The core exposes no VRAM memory id, but VRAM sits at a fixed offset
+    # inside its save state (word-swapped like work RAM). The offset is found
+    # once by searching the state for bytes known to be at a VRAM address.
+    vram_state_offset = None
+
+    def calibrate_vram(self, known: bytes, vram_addr: int):
+        """`known` must currently be in VRAM at `vram_addr` (e.g. tiles our
+        Nemesis decoder produced for a set the game just loaded)."""
+        sw = bytes(known[i ^ 1] for i in range(len(known) & ~1))
+        st = self.save_state()
+        pos = st.find(sw)
+        if pos < 0:
+            raise RuntimeError("known bytes not found in the save state")
+        if st.find(sw, pos + 1) >= 0:
+            raise RuntimeError("known bytes are not unique in the save state")
+        self.vram_state_offset = pos - vram_addr
+
+    def vram(self) -> bytes:
+        """64 KiB VRAM, 68000 byte order. Needs calibrate_vram() first."""
+        if self.vram_state_offset is None:
+            raise RuntimeError("call calibrate_vram() first")
+        raw = self.save_state()[self.vram_state_offset:self.vram_state_offset + 0x10000]
+        b = bytearray(raw)
+        b[0::2], b[1::2] = raw[1::2], raw[0::2]
+        return bytes(b)
+
     def load_state(self, state: bytes):
         buf = C.create_string_buffer(state, len(state))
         if not self.lib.retro_unserialize(buf, C.c_size_t(len(state))):

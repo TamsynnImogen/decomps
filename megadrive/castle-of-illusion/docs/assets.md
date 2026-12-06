@@ -65,11 +65,11 @@ to be one:
 | Evidence | Meaning |
 |---|---|
 | `call` | loaded into a0/a1 by `lea` just before a call to the decoder |
-| `table` | listed in a table the game walks: `ArtLists` `$003D1C` (tile sets per level/round), the map table ending at `$00E55A`, `DemoMapPointers` `$009942` |
+| `table` | listed in a table the game walks: `ArtLists` `$003D1C` (tile sets per level/round), the map table ending at `$00E55A`, `DemoMapPointers` `$009942`, the `LoadIndexedArt` table (`$00A950`+8i, VDP) and the `LoadIndexedRamArt` table (`$00E4C6`+8i, RAM; zero entries are unused slots) |
 | `scan` | some pointer in the ROM targets it *and* it passes a strict Nemesis check (prefix-free code table, exact tile count). Enigma has no comparable check, so Enigma blocks are only listed with `call`/`table` evidence |
 
 Current result: **155 Nemesis blocks (242,793 bytes), 74 Enigma
-(51,698 bytes), 32 palettes**, no overlaps. With the 73,978 bytes of
+(51,698 bytes), 36 palettes**, no overlaps. With the 73,978 bytes of
 traced code, about 72% of the ROM is now classified.
 
 Not yet covered: uncompressed art (for example the player's frames,

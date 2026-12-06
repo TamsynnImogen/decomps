@@ -989,3 +989,81 @@ name = "LevelMapWidth"
 kind = "ram"
 confidence = "confirmed"
 note = "word; blocks per map row (240 in the forest round 0)."
+
+# ---------------------------------------------------------------- stages
+[[symbol]]
+addr = 0xFFFFFF42
+name = "Stage"
+kind = "ram"
+confidence = "strong"
+note = "Progression index 0..27; selects CurrentLevel/CurrentRound ($009FF0), stage art ($0099EE) and stage palette ($069004). Next stage from NextStage. docs/levels.md."
+
+[[symbol]]
+addr = 0x009FF0
+name = "SetLevelRoundFromStage"
+kind = "code"
+confidence = "confirmed"
+note = "CurrentLevel = StageLevel[Stage], CurrentRound = StageRound[Stage]."
+
+[[symbol]]
+addr = 0x00A008
+name = "StageLevel"
+kind = "data"
+confidence = "strong"
+note = "28 bytes: level per stage."
+
+[[symbol]]
+addr = 0x00A024
+name = "StageRound"
+kind = "data"
+confidence = "strong"
+note = "28 bytes: round per stage (data continues past it; extent of the table beyond 28 not established)."
+
+[[symbol]]
+addr = 0x0098BE
+name = "NextStage"
+kind = "data"
+confidence = "tentative"
+note = "Byte per stage: the Stage that follows (used at $0098B0 when a stage ends normally)."
+
+[[symbol]]
+addr = 0x00994E
+name = "DemoStages"
+kind = "data"
+confidence = "confirmed"
+note = "Word per attract demo: the Stage the demo plays (read at $009918). Values 2, 6, 25 = (0,2), (1,1), (4,2), the three demos seen in the emulator."
+
+[[symbol]]
+addr = 0x0099EE
+name = "StageArt"
+kind = "data"
+confidence = "strong"
+note = "Word per stage: packed LoadIndexedArt indices (0 = none), loaded at $0099E6."
+
+[[symbol]]
+addr = 0x00CF7C
+name = "LoadStagePalette"
+kind = "code"
+confidence = "confirmed"
+note = "LoadPalette of $069004 + word[$069004 + 2*Stage]. Confirmed: renderer palette equals the emulator's palette buffer in the forest."
+
+[[symbol]]
+addr = 0x00A78E
+name = "LoadIndexedArt"
+kind = "code"
+confidence = "strong"
+note = "d0 = up to 4 packed 1-based indices (low byte first) into 8-byte entries (VDP command, Nemesis pointer) ending at $00A950+8i."
+
+[[symbol]]
+addr = 0x00E4AE
+name = "LoadIndexedRamArt"
+kind = "code"
+confidence = "tentative"
+note = "d0 = index into 8-byte entries (Nemesis pointer, RAM destination) at $00E4C6+8i; destinations around $FF7020."
+
+[[symbol]]
+addr = 0x0095D2
+name = "LevelStart"
+kind = "code"
+confidence = "strong"
+note = "Game-state handler that loads a stage: common art and palette, SetLevelRoundFromStage, stage art, LoadArtList, LoadStagePalette, round setup ($00DC2A), LoadRoundHeader."

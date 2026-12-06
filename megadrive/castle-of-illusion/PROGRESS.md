@@ -91,6 +91,17 @@ V-scroll raster effect, RNG.
   block via `$FF1400` from Enigma `$00EF28`. Confirmed against RAM in the
   emulator (integration test). docs/levels.md.
 
+### Stages and round rendering (M3/M4) — 2026-12-06
+* `Stage` (`$FFFF42`, 28 stages) → level/round tables (`$00A008/$00A024`),
+  stage art and palette; demo stages 2/6/25 confirmed. Full stage-loading
+  sequence (`LevelStart` `$0095D2`) and the two indexed art loaders.
+* `tools/assets/render_round.py`: renders any round's planes from the ROM
+  alone. Forest 0/0 plane A is pixel-identical to the emulator (animated
+  tiles aside) with an exactly matching palette (integration test); the
+  three demo rounds differ only by animated tiles and setup-code patches,
+  plus an unexplained clock-tower palette difference.
+* Host: `calibrate_vram()`/`vram()` read VRAM out of the save state.
+
 ### Disassembly coverage — 2026-12-06
 * Resolved the last 6 unresolved indirect sites (new `byte_rel` table
   format; `DispatchByState` helper); the report now classifies every
@@ -110,10 +121,10 @@ V-scroll raster effect, RNG.
 | Measure | Value |
 |---|---|
 | Rebuild | **byte-identical** (SHA-256 matches) |
-| Instructions traced | 19,950 (80,672 bytes, 15.4%), all emitted symbolically (0 raw) |
+| Instructions traced | 19,950, all emitted symbolically (0 raw) |
 | Code bytes | 73,930 (14.1% of ROM) |
 | Jump tables | 11 manual + 167 automatic |
-| Indirect jump/call sites | 17; 10 covered by known tables, 7 unresolved |
+| Indirect jump/call sites | 18; all resolved by a table or explained |
 | Analysis problems | 0 |
 | Named symbols | see `analysis/symbols.toml` (~80) |
 
@@ -144,6 +155,8 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 | `$FFFF44` level, `$FFFF46` round | emulator, three demos + new game |
 | Z80 decoder; Z80 driver listing reassembles to ROM bytes | z80asm round trip; tests/regression/test_z80_driver.py |
 | Forest map = Nemesis `$022D0E` at `$FF2000`; collision table from `$00EF28` | emulator RAM vs decoder output |
+| Static round reconstruction (forest 0/0 plane A, palette) | renderer vs emulator RAM/VRAM/palette; integration test |
+| Demo stages 2, 6, 25 = rounds 0/2, 1/1, 4/2 | `DemoStages` vs emulator `CurrentLevel/Round` |
 
 ## Unverified / inferred (needs dynamic evidence)
 
@@ -175,7 +188,7 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 
 ## Test results (2026-12-06)
 
-* `make test`: **58 passed** (Python: unit, ROM identity, matching build,
+* `make test`: **59 passed** (Python: unit, ROM identity, matching build,
   capstone cross-check, routine execution, emulator integration).
 * `make native-test`: **35 passed** (engine 15, gameplay 5, modding 14,
   example-mod integration 1).
@@ -183,10 +196,9 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 
 ## Remaining tasks (next, in order)
 
-1. Assets, next layer: which palette goes with which tile set (from the
-   level loaders), sprite mappings and animations, uncompressed player art
-   (`$016B80`), level layout/collision, then a tilemap renderer to check
-   screens against emulator screenshots.
+1. Assets, next layer: replay setup-code patches and animated tiles in
+   the round renderer; sprite mappings and animations; uncompressed player
+   art (`$016B80`); object placement per round; collision type meanings.
 2. Name object types with frame_trace (slot type ids per screen).
 3. Sound: name track commands, decode note/instrument formats, map game
    events to sound ids.

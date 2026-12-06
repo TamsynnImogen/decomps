@@ -139,6 +139,37 @@ class Inventory:
                      dest=dest, base=basew)
             i += 1
 
+    def _indexed_pairs(self, first, table, to_vram):
+        """1-based tables of 8-byte entries (VDP command or RAM address,
+        Nemesis pointer). Ends at the first implausible entry."""
+        i, zeros = 1, 0
+        while True:
+            e = first + 8 * (i - 1)
+            a, b = self.u32(e), self.u32(e + 4)
+            if a == 0 and b == 0 and zeros < 2:     # unused slot
+                zeros += 1
+                i += 1
+                continue
+            zeros = 0
+            if to_vram:
+                cmd, ptr = a, b
+                ok = cmd & 0xC000FFFC == 0x40000000 and 0x200 <= ptr < len(self.d) and not ptr & 1
+            else:
+                ptr, dest = a, b
+                ok = 0x200 <= ptr < len(self.d) and not ptr & 1 and 0xFF0000 <= dest <= 0xFFFFFF
+            if not ok or not self.nemesis_valid(ptr):
+                break
+            extra = ({"vram": (cmd >> 16 & 0x3FFF) | (cmd & 3) << 14} if to_vram
+                     else {"dest": dest})
+            self.add(ptr, "nemesis", "table", e, table=table, index=i, **extra)
+            i += 1
+
+    def from_indexed_art(self):
+        # $00A794: entries ending at $00A950 + 8i (VDP command, pointer)
+        self._indexed_pairs(0x00A950, "indexed_art", True)
+        # $00E4AE: entries at $00E4C6 + 8i (pointer, RAM destination)
+        self._indexed_pairs(0x00E4CE, "ram_art", False)
+
     def from_demo_maps(self):
         for i in range(3):
             self.add(self.u32(DEMO_MAPS + 4 * i), "enigma", "table",
@@ -212,6 +243,7 @@ def build(rom_bytes):
     inv.from_art_lists()
     inv.from_level_maps()
     inv.from_demo_maps()
+    inv.from_indexed_art()
     inv.from_scan(code_ranges_from_build())
     return inv
 

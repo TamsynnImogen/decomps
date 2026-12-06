@@ -16,6 +16,60 @@ level, level 4 = clock-tower level (from the attract demos). "Round"
 here means an area slot of a level; boss rooms and repeated entries are
 likely among them (level 0's list uses the same header twice).
 
+## Stages — strong
+
+`Stage` (`$FFFF42`, 0–27) is the progression index. `SetLevelRoundFromStage`
+(`$009FF0`) sets `CurrentLevel`/`CurrentRound` from the byte tables
+`StageLevel` (`$00A008`) and `StageRound` (`$00A024`):
+
+| Stages | Level | Rounds |
+|---|---|---|
+| 0–4 | 0 | 0, 1, 2, 3, 5 (slot 4 shares round 2's setup and is not used by any stage) |
+| 5–8 | 1 | 0–3 |
+| 9–12 | 2 | 0–3 |
+| 13–22 | 3 | 0–9 |
+| 23–26 | 4 | 0–3 |
+| 27 | 5 | 0 |
+
+The attract demos play stages 2, 6 and 25 (`DemoStages`, `$00994E`) =
+(0,2), (1,1), (4,2): **confirmed**, those are the rounds the emulator shows.
+`NextStage` (`$0098BE`) gives the following stage; it is not sequential
+(forest 0 → 2 → 3 → 1 → 4; level 3 branches), consistent with rounds
+being areas rather than an ordered list (tentative).
+
+## Loading a stage — strong
+
+`LevelStart` (`$0095D2`) runs, in order: common indexed art
+(`$211F22`, and `$132B` except on one Practice-mode path), the base palette
+`$068D04`, `SetLevelRoundFromStage`, the stage's art (`StageArt`
+`$0099EE` → `LoadIndexedArt` `$00A78E`), `LoadArtList` (sprite tiles from
+VRAM `$7800`), `LoadStagePalette` (`$00CF7C`, table `$069004`), the round
+setup routine (`$00DC2A` → per-level tables `$00DC92`…), then
+`LoadRoundHeader`. Round setup routines call `LoadMapsByIndex` (block
+definitions, block maps), `LoadIndexedArt` (background tiles),
+`LoadPalette` and `LoadIndexedRamArt` (`$00E4AE`), and some patch the loaded
+data afterwards (priority bits over definitions at `$00DEF6`, map bytes at
+`$00DEB2`, `$FF5000` bytes at `$00DD20`).
+
+## Rendering from the ROM — confirmed (forest), strong (others)
+
+`tools/assets/render_round.py LEVEL ROUND [--plane a|b]` (or `--all`)
+replays the loads above statically (without the patches) and renders a
+whole plane: block map → 16×16 block definitions (`$FF0000` plane A,
+`$FF0800` plane B; four VDP name-table words each) → 8×8 tiles → palette.
+Plane fields come from the round header: map pointer at +22/+38, rows at
++26/+42, width at +28/+44.
+
+* Forest 0/0 plane A: **pixel-identical** to the same renderer fed the
+  emulator's RAM, VRAM and palette buffer, apart from animated tiles
+  (the flower sprouts at VRAM `$2DA0`); the whole 64-colour palette
+  matches (integration test).
+* Attract demos compared the same way: 0/2 plane A identical; 1/1 plane B
+  identical; the remaining differences (1–2% of pixels in 1/1 A and 4/2)
+  are animated tiles (VRAM `$4DA0`–`$5680` changes every few frames) and
+  block definitions patched by setup code. The clock tower (4/2) palette
+  still differs from ours in lines 1–2: not yet explained.
+
 ## Round header — strong (layout), tentative (some fields)
 
 `LoadRoundHeader` (`$00E896`) reads
@@ -28,7 +82,8 @@ likely among them (level 0's list uses the same header twice).
 | +4 | word | collision table number for `LoadCollisionTypes` | strong |
 | +6 | long | → `$FFFF9820` (e.g. `$00C00080`): possibly camera dead-zone X bounds | tentative |
 | +10 | long | → `$FFFF9824` (e.g. `$00900038`): possibly dead-zone Y bounds | tentative |
-| +14… | | vertical scroll setup for planes A and B (`$00EEAC`) | unknown |
+| +14 | 16 bytes | plane A: +8 long map pointer, +12 rows, +14 width (blocks); first 8 bytes read by `$00EEAC` (scroll setup, not decoded) | strong (map/size used by the renderer, matches RAM) |
+| +30 | 16 bytes | plane B, same layout | strong |
 
 ## Block map — confirmed
 
@@ -61,6 +116,7 @@ everything else as solid; which player state uses it is not yet known.
 
 * Walk through each type's floor handler and confirm in the emulator
   (stand the player on blocks of each type).
-* Map table entries for every round (which map, which layout), then a
-  renderer: blocks → 16×16 metatiles → 8×8 tiles, compared against
-  emulator screenshots.
+* Replay the setup routines' data patches (or run them in Unicorn) so
+  every round renders exactly; the animated-tile scripts (`$00F472`,
+  `$FFFF9806`).
+* Explain the clock-tower palette difference (palette cycling?).

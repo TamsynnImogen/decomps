@@ -246,3 +246,33 @@ def test_forest_map_and_collision(emu, rom):
     words, _ = enigma_decompress(d, 0x00EF28)
     off = int.from_bytes(words[2 * table_no:2 * table_no + 2], "big")
     assert r[0x1400:0x1500] == words[off:off + 256]
+
+
+def test_round_render_matches_emulator(emu, rom):
+    """Forest 0/0 plane A rendered from the ROM alone (render_round.py)
+    is pixel-identical to the same renderer fed the emulator's work RAM,
+    VRAM and palette buffer ($FFF780). Tiles the game animates at run
+    time (their VRAM changes within 64 frames) are taken from the emulator
+    for both; they must stay a small set."""
+    import analyse
+    from assets.compression import nemesis_decompress
+    from assets.render_round import build_state, render_plane, u16, u32, ART_LISTS
+    _reach_gameplay(emu)
+    d = rom.data
+    g = ART_LISTS + u16(d, ART_LISTS)
+    cmd, ptr = u32(d, g + u16(d, g + 2)), u32(d, g + u16(d, g + 2) + 4)
+    emu.calibrate_vram(nemesis_decompress(d, ptr)[0], (cmd >> 16 & 0x3FFF) | (cmd & 3) << 14)
+    r, v = emu.ram(), emu.vram()
+    animated = set()
+    for _ in range(16):
+        emu.run(4)
+        v2 = emu.vram()
+        animated |= {t for t in range(0x800) if v2[32 * t:32 * t + 32] != v[32 * t:32 * t + 32]}
+    assert len(animated) < 64
+    cram = [u16(r, 0xF780 + 2 * i) for i in range(64)]
+    a = analyse.Analyser(d, *analyse.load_symbols(ROOT / "analysis" / "symbols.toml")).run()
+    ram, vram, cr, _ = build_state(d, a, 0, 0)
+    for t in animated:
+        vram[32 * t:32 * t + 32] = v[32 * t:32 * t + 32]
+    assert cr == cram
+    assert render_plane(d, ram, vram, cr, 0, 0, "a") == render_plane(d, r, v, cram, 0, 0, "a")
