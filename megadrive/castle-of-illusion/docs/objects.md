@@ -118,7 +118,36 @@ the object's screen position (x − `CameraX`, y − camera Y):
 | `$3E` | the flower's seed projectile | spawned by `$3D` |
 | `$50` | mushroom | spawn list |
 
-Other levels: not yet done; `spawns.py` gives every placement per round.
+Other levels, by the same screenshot method but reaching each type by
+teleporting the player 300 pixels to one side of its first Normal
+placement (from `spawns.py`) and walking towards it, so that its cell is
+approached as in play:
+
+| Type | Object | Seen in (level-round, stage) |
+|---|---|---|
+| `$04` | checked toy block | 1-1 (stage 6) |
+| `$06` | spring | 1-1 (6) |
+| `$09` | key | 1-0 (5) |
+| `$32` | toy soldier | 1-0 (5) |
+| `$33` | toy plane with a bomb-throwing rider | 1-0 (5) |
+| `$38` | "?" item block | 1-1 (6) |
+| `$40` | caterpillar | 3-0 (13) |
+| `$45` | armoured knight | 4-0 (23) |
+| `$57` | giant apple | 3-1 (14) |
+| `$8C` | clock gear | 4-2 (25) |
+| `$90` | "EXIT" sign | 0-1 (1) |
+| `$91`, `$D9` | forest boss (tree face) and a part of it | 0-5 (4) |
+| `$DB` | level 2 boss (stone statue) | 2-3 (12) |
+| `$CA` | level 4 boss | 4-3 (26) |
+| `$E1` | final boss (hooded witch) | 5-0 (27) |
+
+Captured but not identifiable from a 64×64 crop (the object was off the
+crop, hidden, or ambiguous): `$07 $0A $0D $10 $41 $42 $43 $46 $4D $4E
+$4F $54 $56 $58 $8E $93 $94 $96 $97 $BF $C2 $CB $D2`; `$0C` with
+param 1 in the toy level did not show an apple. Not captured (never
+came on screen within 300 frames): `$0E $0F $37 $3F`(forest) `$48 $4C
+$51 $53 $55 $59 $65 $6A $8D $92 $BE`. Decoding sprite mappings would let
+these be identified from the ROM instead.
 
 ## Next steps
 
