@@ -406,6 +406,22 @@ def classify(rom: bytes):
     return a, cls, Labeller(a).names
 
 
+def pointer_like(rom, a, cls):
+    """Longs inside undecoded bytes (ref_data? and unclassified) whose value
+    is the address of a known instruction, label or table. Such a value
+    would be a raw pointer that padding does not move; an empty list means
+    the undecoded bytes cannot hide one of these."""
+    starts = set(a.instructions) | set(a.data_refs) | {t.addr for t in a.data_tables.values()} \
+        | {s.addr for s in a.symbols.values() if s.addr < len(rom)}
+    out = []
+    for p in range(0, len(rom) - 3, 2):
+        if cls[p] in (None, "ref_data?") and cls[p + 3] in (None, "ref_data?"):
+            v = int.from_bytes(rom[p:p + 4], "big")
+            if 0x200 <= v < len(rom) and v in starts:
+                out.append((p, v))
+    return out
+
+
 def gaps(cls):
     out, i = [], 0
     while i < len(cls):
@@ -433,6 +449,9 @@ def main(argv=None):
         totals[c or "unclassified"] = totals.get(c or "unclassified", 0) + 1
     for k, v in sorted(totals.items(), key=lambda kv: -kv[1]):
         print(f"{k:14s} {v:8,d}  {100 * v / len(rom):5.1f}%")
+    pl = pointer_like(rom, a, cls)
+    print(f"\npointer-like longs in undecoded bytes: {len(pl)}"
+          + "".join(f"\n  ${p:06X}: ${v:06X}" for p, v in pl))
     g = sorted(gaps(cls), key=lambda r: r[0] - r[1])
     refs = sorted(a.data_refs)
     print(f"\n{len(g)} unclassified gaps; largest {args.top}:")

@@ -338,6 +338,10 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
   of 1-10 bytes). ArtLists per-round entries, the EnigmaDec bit masks
   (`$07FE3C`) and an unreferenced palette (`$06920E`) were declared;
   78 bytes of unreachable code fragments are identified by exact fit.
+  No undecoded byte hides a raw ROM pointer: `coverage.py` lists every
+  long in undecoded bytes whose value is a known code/label address. The
+  four found are numbers (a word list, signed offsets, velocities, record
+  words) and are pinned by `tests/regression/test_coverage.py`.
   Sound data is parsed with the driver's formats (`sound.py`); what each
   command does at run time is read from the handlers, not yet compared
   with emulator audio. `fill?` (3,859 bytes of $00/$FF runs) is a
@@ -354,7 +358,7 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 
 ## Test results (2026-12-06)
 
-* `make test`: **75 passed** (Python: unit, ROM identity, matching build,
+* `make test`: **76 passed** (Python: unit, ROM identity, matching build,
   capstone cross-check, routine execution, emulator integration).
 * `make native-test`: **35 passed** (engine 15, gameplay 5, modding 14,
   example-mod integration 1).
