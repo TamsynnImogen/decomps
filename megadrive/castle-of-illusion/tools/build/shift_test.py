@@ -145,6 +145,8 @@ def drive(h, frame):
     playing = h.u16(0xFFF300) == 0x0E and h.u16(0xFFDC00) == 1 and h.u16(0xFFFF42) == STAGE
     if not playing and h.u16(0xFFF300) != 0x0E:
         h.write(0xFFFF42, STAGE.to_bytes(2, "big"))
+    if not playing and DIFFICULTY is not None:
+        h.write(0xFFFF0D, bytes([DIFFICULTY]))
     if not playing and frame < 6000:
         return {"START"} if (frame // 8) % 2 else set()
     h.write(0xFFF322, (3).to_bytes(2, "big"))      # POWER

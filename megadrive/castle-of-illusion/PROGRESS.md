@@ -340,7 +340,8 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
   and title) is identical with padding at `$0004FA` and `$079EE0`
   (13,000 frames), and so is the new game in Hard and Practice
   (`--difficulty 1/2`; observed starting POWER 3 Normal, 2 Hard, 5
-  Practice). Every referenced table is declared, and no undecoded
+  Practice); every forced stage (0-27) in Hard and in Practice with
+  padding at `$0004FA`: 56/56 identical. Every referenced table is declared, and no undecoded
   byte holds a pointer-like value (`coverage.py`). So any remaining raw
   pointer would have to be a constant inside code.
 
