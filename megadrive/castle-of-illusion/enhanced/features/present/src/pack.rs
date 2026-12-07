@@ -83,6 +83,12 @@ pub struct AssetEntry {
     /// Only outside levels (title, story, menus, intermissions).
     #[serde(default)]
     pub outside_levels: bool,
+    /// Sprites: the silhouette of the original frame the art was made for
+    /// (`sprites::silhouette`, 16 hex digits). When given, the art is only
+    /// used while the frame's art in VRAM has this silhouette: one mapping
+    /// can show different art (Mickey's title-screen frames use in-game
+    /// mappings with other tiles loaded).
+    pub silhouette: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -144,6 +150,7 @@ pub struct Asset {
     pub category: Category,
     pub clip: bool,
     pub outside_levels: bool,
+    pub silhouette: Option<u64>,
 }
 
 pub struct Section {
@@ -218,7 +225,7 @@ impl Packs {
                 ));
                 return None;
             }
-            Some(Asset { img, scale, stages: e.stages.clone(), category: default_cat(e.category, cat), clip: e.clip, outside_levels: e.outside_levels })
+            Some(Asset { img, scale, stages: e.stages.clone(), category: default_cat(e.category, cat), clip: e.clip, outside_levels: e.outside_levels, silhouette: e.silhouette.as_deref().and_then(|h| u64::from_str_radix(h, 16).ok()) })
         };
         for e in &m.tiles {
             if let Some(a) = load(e, Some(8), Category::Foreground, &mut self.problems) {
@@ -260,6 +267,7 @@ impl Packs {
                             category: s.category.unwrap_or(if s.plane == Plane::A { Category::Foreground } else { Category::Background }),
                             clip: s.clip,
                             outside_levels: false,
+                            silhouette: None,
                         },
                     },
                 ),

@@ -10,7 +10,12 @@ applies fades itself, so one capture per key is kept: the most-sighted,
 which is checked to also be the brightest (reported otherwise). PNGs are
 copied byte for byte.
 
-usage: sprite_pack_from_preview.py PREVIEW_DIR OUT_DIR [--name NAME]
+With --kit RAW_DIR (the artwork kit's raw output, holding player/frames
+and sprites/frames), each entry also gets the silhouette of the original
+frame it was made from, so the renderer uses it only while the game shows
+that art (present/src/sprites.rs `silhouette`).
+
+usage: sprite_pack_from_preview.py PREVIEW_DIR OUT_DIR [--name NAME] [--kit RAW_DIR]
 """
 import json, shutil, sys
 from pathlib import Path
@@ -23,6 +28,20 @@ def key(mapping, mirrored, base):
     return "m%06X%s%04X" % (int(mapping.strip("$"), 16), "h" if mirrored else "n", int(base.strip("$"), 16))
 
 
+def fnv64(bs):
+    h = 0xcbf29ce484222325
+    for b in bs:
+        h = ((h ^ b) * 0x100000001b3) & 0xFFFFFFFFFFFFFFFF
+    return h
+
+
+def silhouette(png):
+    im = Image.open(png).convert("RGBA")
+    w, h = im.size
+    a = im.tobytes()[3::4]
+    return "%016x" % fnv64(list(w.to_bytes(4, "big")) + list(h.to_bytes(4, "big")) + [1 if v else 0 for v in a])
+
+
 def brightness(p):
     b = Image.open(p).convert("RGBA").tobytes()
     px = [b[i] + b[i + 1] + b[i + 2] for i in range(0, len(b), 4) if b[i + 3]]
@@ -32,6 +51,7 @@ def brightness(p):
 def main():
     src, out = Path(sys.argv[1]), Path(sys.argv[2])
     name = sys.argv[sys.argv.index("--name") + 1] if "--name" in sys.argv else "Forest 0-0 sprites (4x enhanced preview)"
+    kit = Path(sys.argv[sys.argv.index("--kit") + 1]) if "--kit" in sys.argv else None
     cats = json.loads((HERE.parent / "data" / "object_categories.json").read_text())
     rep = json.loads((src / "metadata/replacements.json").read_text())
     objs = {f["file"]: f for f in json.loads(next((src / "metadata").glob("stage_*_objects.json")).read_text())["frames"]}
@@ -68,7 +88,14 @@ def main():
         dst = out / best[1]["path"]
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(src / best[1]["path"], dst)
-        entries.append({"key": k, "file": best[1]["path"], "category": best[2]})
+        e = {"key": k, "file": best[1]["path"], "category": best[2]}
+        if kit:
+            orig = kit / ("player" if best[2] == "player" else "sprites") / best[1]["source"]
+            if orig.exists():
+                e["silhouette"] = silhouette(orig)
+            else:
+                report["warnings"].append(f"{k}: no kit original {orig}; no silhouette")
+        entries.append(e)
     manifest = {"format": 1, "name": name, "author": "Immy / ChatGPT (art); converted by sprite_pack_from_preview.py",
                 "version": "0.1", "scale": rep["scale"], "sprites": entries}
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1))

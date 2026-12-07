@@ -124,6 +124,11 @@ tile, then the original. A good set-up is a generated Scale2x pack first
   its priority against the planes; it never moves or resizes it.
 * Draw inside the box. Transparent texels show what is behind, so the
   silhouette may be finer than the original's pixels.
+* `silhouette` (optional, written by the pack tools): the original
+  frame's drawn pixels as a hash. With it, the art is used only while the
+  game shows that same art for the key; otherwise the fallback is drawn.
+  One mapping can show different art: Mickey on the title screen uses
+  mapping `$04F422` with other tiles loaded than in the attract scene.
 * `h` frames are the `n` frame mirrored: one of the two is enough, the
   other is drawn flipped.
 * Paint at full brightness: the renderer follows the game's fades and

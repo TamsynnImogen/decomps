@@ -127,6 +127,15 @@ flip path), forest_run, forest_moves and boss_0_5: 0. `present/tests/sprites.rs`
 (the stage bot, jumps included) and checks that no drawn sprite pixel
 lacks an owner.
 
+**Same key, other art.** Mapping and base do not pin down the tiles'
+contents when art is loaded per scene: the title-screen Mickey (type $30,
+`m04F422n8090`) has the key of a frame captured in the attract scene with
+other art in VRAM, and the preview's texture drew scrambled tiles there.
+Sprite entries may carry the `silhouette` of the original they were made
+from; the renderer compares it with the frame's silhouette in VRAM now
+(colour-independent, so fades still match) and draws the fallback when
+they differ (`OtherArt`).
+
 **Not covered.** A replacement is drawn inside the original frame's box
 only (its own alpha decides inside it); a sprite cut mid-line by the
 320-dots-per-line limit is drawn whole; sprites from the sprite table

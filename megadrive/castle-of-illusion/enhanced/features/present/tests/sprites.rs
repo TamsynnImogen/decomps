@@ -39,7 +39,7 @@ fn objects_replaced_by_their_originals_give_the_classic_picture() {
                 if let Some((img, _, _)) = render_mapping(&m.vdp.vram[..], &pal, &mp, p.obj.base) {
                     let big = img.enlarge(4);
                     let hd = HdImage { w: big.w, h: big.h, px: big.px.iter().flatten().copied().collect() };
-                    packs.sprites.entry(p.key.clone()).or_default().push(Asset { img: hd, scale: 4, stages: None, category: Category::Objects, clip: false, outside_levels: false });
+                    packs.sprites.entry(p.key.clone()).or_default().push(Asset { img: hd, scale: 4, stages: None, category: Category::Objects, clip: false, outside_levels: false, silhouette: None });
                 }
             }
             let mut o = Options::new(4, Filter::Nearest, &|_| true);

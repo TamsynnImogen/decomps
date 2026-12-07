@@ -171,6 +171,24 @@ pub fn render_mapping(vram: &[u8], pal: &[u32; 64], mp: &Mapping, base: u16) -> 
 }
 
 
+/// Silhouette hash of a frame image (which pixels are drawn), independent
+/// of colours: FNV-1a 64 over width and height (32-bit big-endian) and one
+/// byte per pixel (1 drawn, 0 not), rows top to bottom.
+pub fn silhouette(w: usize, h: usize, drawn: impl Iterator<Item = bool>) -> u64 {
+    crate::pack::fnv64((w as u32).to_be_bytes().into_iter().chain((h as u32).to_be_bytes()).chain(drawn.map(|d| d as u8)))
+}
+
+/// The silhouette of a placed object's frame with the art now in VRAM,
+/// optionally mirrored left-right (to compare with the other mirror's art).
+pub fn placed_silhouette(m: &M, p: &Placed, mirror: bool) -> Option<u64> {
+    let mp = mapping(&m.rom, p.obj.table as usize, p.obj.anim, p.obj.frame)?;
+    let (img, _, _) = render_mapping(&m.vdp.vram[..], &[0; 64], &mp, p.obj.base)?;
+    Some(silhouette(img.w, img.h, (0..img.w * img.h).map(|i| {
+        let (x, y) = (i % img.w, i / img.w);
+        img.px[y * img.w + if mirror { img.w - 1 - x } else { x }][3] != 0
+    })))
+}
+
 /// Object slots: the player, 48 at $FFD000, 15 at $FFDC40 (docs/objects.md).
 pub fn slots() -> impl Iterator<Item = u16> {
     std::iter::once(0xDC00u16).chain((0..48).map(|k| 0xD000 + k * 0x40)).chain((0..15).map(|k| 0xDC40 + k * 0x40))

@@ -37,7 +37,7 @@ fn main() {
             }
             let hd = HdImage { w: big.w, h: big.h, px: big.px.iter().flatten().copied().collect() };
             let k = if flip { p.flip_key.clone() } else { p.key.clone() };
-            packs.sprites.entry(k).or_default().push(Asset { img: hd, scale: 4, stages: None, category: Category::Objects, clip: false, outside_levels: false });
+            packs.sprites.entry(k).or_default().push(Asset { img: hd, scale: 4, stages: None, category: Category::Objects, clip: false, outside_levels: false, silhouette: None });
         }
         let mut o = Options::new(4, Filter::Nearest, &|_| true);
         o.sprites = Some(&objs);

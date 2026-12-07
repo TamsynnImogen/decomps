@@ -73,6 +73,9 @@ pub enum SpriteStatus {
     Disabled,
     /// The asset's size is not the original's times its scale.
     WrongSize,
+    /// The asset was made for other art than VRAM holds for this frame
+    /// now (its silhouette differs).
+    OtherArt,
 }
 
 #[derive(Clone, Debug)]
@@ -241,6 +244,7 @@ pub fn render<'p>(m: &M, packs: &'p Packs, o: &Options, out: &mut Vec<u32>) -> (
             let (status, asset, category) = match find(&p.key).map(|a| (a, false)).or_else(|| find(&p.flip_key).map(|a| (a, true))) {
                 None => (SpriteStatus::Missing, None, None),
                 Some((a, _)) if a.img.w != p.w * a.scale || a.img.h != p.h * a.scale => (SpriteStatus::WrongSize, None, Some(a.category)),
+                Some((a, flip)) if a.silhouette.is_some_and(|s| crate::sprites::placed_silhouette(m, &p, flip) != Some(s)) => (SpriteStatus::OtherArt, None, Some(a.category)),
                 Some((a, _)) if !(o.enabled)(a.category) => (SpriteStatus::Disabled, None, Some(a.category)),
                 Some((a, flip)) => (if flip { SpriteStatus::Flipped } else { SpriteStatus::Replaced }, Some((a, flip)), Some(a.category)),
             };
