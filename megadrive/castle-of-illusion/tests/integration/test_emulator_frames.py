@@ -405,6 +405,24 @@ def test_collision_types(emu):
     assert min(s["vy"] for s in log) == -7.0
 
 
+def test_collision_types_more(emu):
+    """More types on real maps (positions from export_levels.py): 4 slides
+    (state $1E, stage 9), 7 sinks slowly (stage 6), 8 lands like solid
+    (stage 5), 10 is water (swim state $27, stage 24)."""
+    _start_stage(emu, 9)
+    log = _drop_player(emu, 234, 4)
+    assert 0x1E in {s["state"] for s in log}
+    _start_stage(emu, 6)
+    log = _drop_player(emu, 62, 24)
+    assert 384 < log[-1]["y"] < 400 and 0 < log[-1]["vy"] < 0.1 and log[-1]["tries"] == 3
+    _start_stage(emu, 5)
+    log = _drop_player(emu, 24, 180)
+    assert log[-1]["y"] == 2880 and log[-1]["vy"] == 0
+    _start_stage(emu, 24)
+    log = _drop_player(emu, 2, 18)
+    assert 0x27 in {s["state"] for s in log}
+
+
 def _start_game(h, difficulty=0):
     h.load_state(h.boot_state)
     h.run(400)

@@ -176,7 +176,7 @@ Levels are grids of 16×16-pixel blocks, one byte per block.
 block `$022D0E` (entry 9 of the map table used by `LoadMapsByIndex`):
 its decompressed bytes equal RAM `$FF2000`–`$FF2EFF` in a real run.
 
-## Collision — confirmed (types 1, 2, 5, 6, 9, 13, 14), strong (rest)
+## Collision — confirmed (types 1, 2, 4–10, 13, 14), strong (11, 12, 15), unused (3, 16, 17)
 
 `GetCollisionType` (`$009454`): position + offset → block →
 `CollisionTypes[block]` (`$FF1400`, 256 bytes). The type tables live in
@@ -201,16 +201,17 @@ the `jmp` at `$00BEDE` (floor `$00BEE2`, ceiling `$00BFA6`, left wall
 | Type | Floor | Ceiling | Walls | Meaning | Evidence |
 |---|---|---|---|---|---|
 | 0 | — | — | — | empty | |
-| 1, 8 | land: y snapped to the block top, vy = 0 | head bump (sound `$A7`) | solid | solid; 8 is breakable: a thrown item (`$02`) hitting it creates `$05` (table `$00CCF6`, `$00CD1A`) | emulator (1); code (8) |
+| 1, 8 | land: y snapped to the block top, vy = 0 | head bump (sound `$A7`) | solid | solid; 8 is breakable: a thrown item (`$02`) hitting it creates `$05` (table `$00CCF6`, `$00CD1A`) | emulator (1; 8 lands like 1, toy round 1-0); code (breaking) |
 | 2 | land only when falling and the feet were above the block last frame | — | — | jump-through platform | emulator: lands from above, the forest demo jumps up through it |
-| 3 | land at mid-block when the feet are in the lower half | head bump | solid in the upper half | half-height block | code only; no round uses it |
-| 4 / 5 | slide: x kept on the 45° diagonal, vy held at `$38000`, state `$1E`/`$1D`, `SlopeContact` 1/2 | — | right (4) / left (5) wall solid unless sliding or airborne | slide slope, down-left / down-right | emulator (5) |
+| 3 | land at mid-block when the feet are in the lower half | head bump | solid in the upper half | half-height block | code only; no round's map contains it (export_levels.py) |
+| 4 / 5 | slide: x kept on the 45° diagonal, vy held at `$38000`, state `$1E`/`$1D`, `SlopeContact` 1/2 | — | right (4) / left (5) wall solid unless sliding or airborne | slide slope, down-left / down-right | emulator (5; 4: state `$1E`, the single type-4 block of round 2-0) |
 | 6 | `PitContact` → `LoseLifeNow`: POWER 0, TRIES −1, state `$21`/`$22`, sound `$A6` | — | — | instant death (pit) | emulator |
-| 7 | — | kills if the block at y−40 is type 7 as well | vx/2, vy/4 | sinking (quicksand/mud?) | code only; no static map uses it |
-| 9–12 | — | 9: splash object `$93`, sound `$B0` (rounds 0–3) | — | water; the only passable types while swimming | emulator: state `$27` in type 9 |
+| 7 | — | kills if the block at y−40 is type 7 as well | vx/2, vy/4 | sinking: the player sinks in slowly (about 0.05 px/frame after 90 frames, 12 px deep) and dies when it closes over his head | emulator (toy round 1-1, its 168 blocks; the old static reconstruction had missed them) |
+| 9–12 | — | 9: splash object `$93`, sound `$B0` (rounds 0–3) | — | water; the only passable types while swimming. 11 and 12 are currents: while swimming (`$00BBF0`) type 12 adds `$600` to vx every frame and keeps vx ≥ −0.75 px/frame, type 11 the mirror (pushes left); bubbles/splashes `$93` drift 1.5 px/frame with them (`$00163E`) | emulator: state `$27` in types 9 and 10; code (currents, rounds 2-0 and 4-1) |
 | 13 | — | kills (death flag `$FFDC31` bit 2) | — | deadly at head height | emulator: state `$1F`, TRIES −1 (clock tower 4/0) |
 | 14 | `DamagePlayer` (POWER −1, 91 invincible frames, sound `$A3`), then vy = −7 px/frame | — | — | damaging floor (spikes) | emulator (stage 21) |
-| 15–17 | — | — | — | no map effect; 15 occurs 6 times in level 3, its use is unknown | |
+| 15 | — | — | — | nothing for the player; objects probing with `sub_003F8C` treat any non-zero type as solid, so 15 is a barrier only objects feel | code; it stands in single vertical columns (3 blocks) in castle rounds 3-0 to 3-4. Not yet observed in play |
+| 16, 17 | — | — | — | no effect; no round's map contains them | export_levels.py |
 
 Swimming (player states `$27`/`$28` → `$00B292` → `PlayerSwimMove`
 `$00B9FE`) uses different probes (`$00BB7E`): fall capped at `$14000`
