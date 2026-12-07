@@ -11,3 +11,4 @@ build = "build.rs"
 coi-gameplay = { path = "../gameplay" }
 coi-modding = { path = "../modding" }
 coi-assets = { path = "../assets" }
+coi-sound = { path = "../sound" }

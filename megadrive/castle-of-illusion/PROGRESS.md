@@ -3,6 +3,38 @@
 Last updated: 2026-12-07. Supported ROM: USA/Europe rev 00,
 SHA-256 `2d535ff7eda650a64a9093ba6fabf8d5ac87801b898a76b591db41a1c8e47c4f`.
 
+## M7 complete, 2026-12-07
+
+* The whole game runs natively: `make recomp` translates every routine
+  from the user's ROM into Rust (generated into build/, never
+  committed); the player is hand-translated; `coi` plays it in a window
+  with sound (native/frontend). ROADMAP M7 lists the results and what is
+  open.
+* Frame snapshots of the original at every WaitVBlank (`make
+  frame-snapshots`): all 33 recordings, 33,129 frames identical in
+  registers, RAM, VRAM, CRAM, VSRAM and VDP registers (generated and
+  hand-translated player); attract from power-on, 6,196 frames.
+* Pictures: 2,939 of 2,940 sampled frames identical.
+* Frames of time: a frame ends at WaitVBlank or after 14,360 translated
+  instructions (measured from the original's loads); VBlank stays
+  pending while masked. Loads now last 88/10/86/5 frames against the
+  original's 88/11/86/7, and the same scripted input from power-on gives
+  identical pictures at frames 2,000 and 3,900
+  (tools/trace_analyser/native_vs_reference.py).
+* Sound (`native/sound`): the game's Z80 driver on a Z80 interpreter
+  with T-state timing, YM2612 and PSG synthesis. Against the original's
+  recorded chip writes (attract, from power-on): YM2612 93.9% and PSG
+  98.6% of register writes matched in order, the rest reorderings
+  between the driver's two timer paths. Rendered sound against the
+  reference core over 4,000 frames of title, intro and play: loudness
+  envelope correlation 0.977, log-spectrum correlation median 0.873,
+  level 0.92. Not bit-exact; see docs/native-engine-architecture.md,
+  "Sound".
+* Found on the way: the original's loads run with VBlank masked for up
+  to 88 frames, at about 14,360 translated instructions a frame; the
+  driver writes only 0 to the YM2612's SSG-EG registers in every
+  recording.
+
 ## M7 started, 2026-12-07
 
 * Decision: the native game state is the original's work RAM image;
@@ -518,7 +550,8 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
 * Object type ids `$5C`, `$5E`, `$63` point at non-code (presumed unused).
 * Header region field is "US" ("S" is non-standard); serial prefix "Gk".
 * Emulator traces are per-frame only (libretro has no CPU trace API).
-* SDL3 dev packages not installed, so no window/renderer yet.
+* SDL3 dev packages are not installed system-wide; SDL3 is built
+  locally into build/sdl3 (tools/build/setup_sdl3.sh) for the window.
 * Z80: ~52% of loaded bytes are data (effect tables and sequences, song
   `$92`), now parsed by `sound.py`. `$E2` is used by no sequence;
   `$FC` (pause control) is confirmed by observing a pause. Z80 RAM can be read
@@ -541,8 +574,9 @@ the emulator**: frame sync/RNG cadence, cold boot, player slot, physics.
    type meanings.
 2. Unexamined functions: read the largest (`function_levels.py --list
    unexamined`) and the per-level `$FF98xx` effect work area.
-3. Sound: a converter to an intermediate
-   format and an offline renderer checked against emulator audio.
+3. Sound: compare the YM2612/PSG model sample by sample with an
+   accurate reference and measure the FM/PSG mix (the native driver
+   runs, ROADMAP M7); a converter to an intermediate format for mods.
 4. Rest of the player: walk acceleration routine, jump start, swimming,
    enemy contact (`$0092D2`).
 5. Use the instruction traces on the unexamined executed functions

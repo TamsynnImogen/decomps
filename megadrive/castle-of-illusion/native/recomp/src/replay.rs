@@ -114,6 +114,7 @@ pub fn replay_full(
                 }
             }
         }
+        Event::FrameEnd => {}
     }));
     if n > 0 {
         let pc = if power_on { m.reset() } else { 0x0095B8 };

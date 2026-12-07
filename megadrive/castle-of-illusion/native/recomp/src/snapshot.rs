@@ -117,6 +117,9 @@ pub fn load(m: &mut M, s: &Snapshot) {
     }
     m.vdp.reg.copy_from_slice(p.vdp_reg);
     m.zram.copy_from_slice(p.zram);
+    if let Some(s) = m.sound.as_mut() {
+        s.chips.ram.copy_from_slice(p.zram);
+    }
 }
 
 /// The machine's state in snapshot layout (registers as at WaitVBlank:
@@ -137,7 +140,10 @@ pub fn capture(m: &M) -> Vec<u8> {
         r.extend_from_slice(&v.to_be_bytes());
     }
     r.extend_from_slice(&m.vdp.reg);
-    r.extend_from_slice(&m.zram[..]);
+    match m.sound.as_ref() {
+        Some(s) => r.extend_from_slice(&s.chips.ram[..]),
+        None => r.extend_from_slice(&m.zram[..]),
+    }
     r
 }
 

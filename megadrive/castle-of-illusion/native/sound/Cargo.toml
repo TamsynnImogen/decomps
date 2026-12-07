@@ -1,0 +1,9 @@
+[package]
+name = "coi-sound"
+description = "Mega Drive sound: the game's Z80 driver on a Z80 interpreter, YM2612 and PSG"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]

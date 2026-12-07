@@ -12,3 +12,4 @@ coi-gameplay = { path = "../gameplay" }
 coi-assets = { path = "../assets" }
 coi-platform = { path = "../platform" }
 coi-recomp = { path = "../recomp" }
+coi-sound = { path = "../sound" }

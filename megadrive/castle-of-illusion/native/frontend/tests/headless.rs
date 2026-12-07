@@ -27,10 +27,11 @@ fn viewer_renders_a_round() {
     assert!(distinct.len() > 8, "only {} colours", distinct.len());
 }
 
-/// Play the translated game headless from power-on to the title screen
-/// (needs the ROM and the generated code; skips without either).
+/// Play the translated game headless from power-on to the intro's first
+/// story screen, frame 900 counting load frames (needs the ROM and the
+/// generated code; skips without either).
 #[test]
-fn game_reaches_the_title_screen() {
+fn game_reaches_the_intro_story() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     if coi_assets::rom::Rom::locate(None, &[&root]).is_err() || !coi_recomp::HAVE_TRANSLATION {
         eprintln!("skipped: no ROM or no translated code (make recomp)");
@@ -39,7 +40,7 @@ fn game_reaches_the_title_screen() {
     let shot = std::env::temp_dir().join(format!("coi-game-{}.ppm", std::process::id()));
     let st = Command::new(env!("CARGO_BIN_EXE_coi"))
         .current_dir(&root)
-        .args(["--headless", "--frames", "700", "--screenshot"])
+        .args(["--headless", "--frames", "900", "--screenshot"])
         .arg(&shot)
         .status()
         .expect("run coi");

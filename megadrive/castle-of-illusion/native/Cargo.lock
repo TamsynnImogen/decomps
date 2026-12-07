@@ -11,6 +11,7 @@ dependencies = [
  "coi-gameplay",
  "coi-platform",
  "coi-recomp",
+ "coi-sound",
 ]
 
 [[package]]
@@ -51,7 +52,12 @@ dependencies = [
  "coi-assets",
  "coi-gameplay",
  "coi-modding",
+ "coi-sound",
 ]
+
+[[package]]
+name = "coi-sound"
+version = "0.1.0"
 
 [[package]]
 name = "itoa"

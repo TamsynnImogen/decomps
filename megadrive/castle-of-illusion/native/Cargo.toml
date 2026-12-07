@@ -1,9 +1,9 @@
 [workspace]
 resolver = "2"
-members = ["engine", "gameplay", "modding", "platform", "assets", "frontend", "recomp"]
+members = ["engine", "gameplay", "modding", "platform", "assets", "frontend", "recomp", "sound"]
 # Crates that need SDL3 (tools/build/setup_sdl3.sh) are not default members,
 # so `cargo test` works without it; `cargo test --workspace` builds all.
-default-members = ["engine", "gameplay", "modding", "assets", "recomp"]
+default-members = ["engine", "gameplay", "modding", "assets", "recomp", "sound"]
 
 [workspace.package]
 edition = "2021"
@@ -22,4 +22,7 @@ opt-level = 2
 opt-level = 1
 # coi-modding's DEFLATE decoder unpacks the frame recordings in tests.
 [profile.dev.package.coi-modding]
+opt-level = 2
+
+[profile.dev.package.coi-sound]
 opt-level = 2

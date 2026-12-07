@@ -19,14 +19,22 @@ pub enum Event {
     /// A VBlank interrupt is about to be taken: the picture of this frame
     /// is what the VDP holds now; the joypad is read by the handler.
     VBlank,
+    /// A frame of time has passed (`M::frames` counts them), whether or not
+    /// the game took its VBlank interrupt (it masks it during loads). The
+    /// sound system has run up to this point.
+    FrameEnd,
 }
 
 pub type Hook = Box<dyn FnMut(&mut M, Event)>;
 pub type Dispatch = fn(&mut M, u32) -> u32;
 
-/// Steps (translated instructions) after which a wait loop other than
-/// WaitVBlank is interrupted by VBlank: about one frame of 68000 work.
-pub const STEPS_PER_FRAME: u64 = 20_000;
+/// Steps (translated instructions) in one frame of 68000 time. The
+/// translated code is not cycle-timed; this rate is measured from the
+/// original's loads (frames without a WaitVBlank): the attract recording's
+/// two long loads run 1,264,063 steps in 88 frames and 1,234,520 in 86
+/// (about 14,360 a frame). A frame ends when the game waits for VBlank
+/// (WaitVBlank) or after this many steps, whichever comes first.
+pub const STEPS_PER_FRAME: u64 = 14_360;
 
 pub struct M {
     pub d: [u32; 8],
@@ -56,6 +64,9 @@ pub struct M {
     /// Set by WaitVBlank: the next wait-loop iteration takes VBlank.
     pub vblank_due: bool,
     pub vblanks: u64,
+    /// Frames of time passed (`end_frame`), VBlank taken or not.
+    pub frames: u64,
+    vint_pending: bool,
     pub hook: Option<Hook>,
     pub dispatch: Dispatch,
     /// Runs the generated version of an overridden routine.
@@ -63,7 +74,15 @@ pub struct M {
     /// PlayerHandler ($00AEA2) runs the hand-translated player
     /// (coi_gameplay::player) instead of the generated code.
     pub native_player: bool,
+    /// The sound CPU and chips (coi_sound), when enabled. Z80 RAM is then
+    /// the sound system's (`zram_read`); see `sync_sound` for timing.
+    pub sound: Option<Box<coi_sound::Sound>>,
 }
+
+/// Master clocks per translated 68000 instruction, for placing the
+/// 68000's accesses to the Z80 within a frame (`sync_sound`): about 9
+/// 68000 cycles of 7 master clocks each.
+pub const MCLK_PER_STEP: u64 = 63;
 
 fn no_code(_: &mut M, pc: u32) -> u32 {
     panic!("no translated code (build/recomp/coi_recomp.rs missing) for ${pc:06X}")
@@ -103,6 +122,9 @@ impl M {
             steps_at_vblank: 0,
             vblank_due: false,
             vblanks: 0,
+            frames: 0,
+            vint_pending: false,
+            sound: None,
             hook: None,
             dispatch: no_code,
             original: no_code,
@@ -163,7 +185,7 @@ impl M {
 
     fn io_read8(&mut self, a: u32) -> u32 {
         match a {
-            0xA0_0000..=0xA0_3FFF => self.zram[(a & 0x1FFF) as usize] as u32,
+            0xA0_0000..=0xA0_3FFF => self.zram_read((a & 0x1FFF) as usize) as u32,
             0xA0_4000..=0xA0_5FFF => 0, // YM2612 status: not busy
             0xA1_0000 | 0xA1_0001 => 0xA0, // overseas, NTSC, no expansion
             0xA1_0002 | 0xA1_0003 => self.pad_read(),
@@ -189,11 +211,11 @@ impl M {
     }
     fn io_write8(&mut self, a: u32, v: u8) {
         match a {
-            0xA0_0000..=0xA0_3FFF => self.zram[(a & 0x1FFF) as usize] = v,
+            0xA0_0000..=0xA0_3FFF => self.zram_write((a & 0x1FFF) as usize, v),
             0xA1_0002 | 0xA1_0003 => self.pad_th = v & 0x40 != 0,
             0xA1_0008 | 0xA1_0009 => self.pad_ctrl = v,
-            0xA1_1100 => self.z80_busreq = v & 1 != 0,
-            0xA1_1200 => self.z80_reset = v & 1 == 0,
+            0xA1_1100 => self.set_busreq(v & 1 != 0),
+            0xA1_1200 => self.set_z80_reset(v & 1 == 0),
             0xC0_0000..=0xC0_0007 => self.io_write16(a & !1, u16::from_be_bytes([v, v])),
             _ => {}
         }
@@ -210,8 +232,8 @@ impl M {
                     self.run_dma(dma)
                 }
             }
-            0xA1_1100 => self.z80_busreq = v & 0x100 != 0,
-            0xA1_1200 => self.z80_reset = v & 0x100 == 0,
+            0xA1_1100 => self.set_busreq(v & 0x100 != 0),
+            0xA1_1200 => self.set_z80_reset(v & 0x100 == 0),
             0xA0_0000..=0xA1_FFFF => {
                 self.io_write8(a, (v >> 8) as u8);
             }
@@ -471,7 +493,69 @@ impl M {
     #[inline]
     pub fn backedge(&mut self, pc: u32) {
         if self.vblank_due || self.steps - self.steps_at_vblank > STEPS_PER_FRAME {
+            self.end_frame();
+        }
+        if self.vint_pending && (self.sr_hi & 7) < 6 {
+            self.vint_pending = false;
             self.interrupt(6, pc);
+        }
+    }
+
+    /// A frame of time has passed: the sound system runs to the VBlank and
+    /// the VBlank interrupt becomes pending (taken once the 68000's mask
+    /// allows it; during loads the game masks it, and the frames pass).
+    fn end_frame(&mut self) {
+        self.vblank_due = false;
+        self.steps_at_vblank = self.steps;
+        self.frames += 1;
+        self.vint_pending = true;
+        if let Some(s) = self.sound.as_mut() {
+            s.vblank();
+        }
+        self.event(Event::FrameEnd);
+    }
+
+    fn set_z80_reset(&mut self, held: bool) {
+        self.sync_sound();
+        self.z80_reset = held;
+        if let Some(s) = self.sound.as_mut() {
+            s.set_reset(held);
+        }
+    }
+
+    /// Brings the Z80 and sound chips up to the 68000's estimated time.
+    /// The translated code is not cycle-timed: time within the frame is
+    /// estimated from the instructions executed since VBlank
+    /// (`MCLK_PER_STEP`), capped at the frame's end. The Z80 only needs it
+    /// when the 68000 touches it (Z80 RAM, bus request, reset), which is
+    /// when this runs.
+    fn sync_sound(&mut self) {
+        let since = self.steps - self.steps_at_vblank;
+        if let Some(s) = self.sound.as_mut() {
+            let t = s.last_vblank() + (since * MCLK_PER_STEP).min(coi_sound::FRAME_MCLK - 1);
+            s.run_until(t);
+        }
+    }
+
+    pub fn zram_read(&mut self, i: usize) -> u8 {
+        self.sync_sound();
+        match self.sound.as_ref() {
+            Some(s) => s.chips.ram[i],
+            None => self.zram[i],
+        }
+    }
+    pub fn zram_write(&mut self, i: usize, v: u8) {
+        self.sync_sound();
+        match self.sound.as_mut() {
+            Some(s) => s.chips.ram[i] = v,
+            None => self.zram[i] = v,
+        }
+    }
+    fn set_busreq(&mut self, held: bool) {
+        self.sync_sound();
+        self.z80_busreq = held;
+        if let Some(s) = self.sound.as_mut() {
+            s.busreq = held;
         }
     }
 
@@ -483,8 +567,6 @@ impl M {
             return;
         }
         if level == 6 {
-            self.vblank_due = false;
-            self.steps_at_vblank = self.steps;
             self.vblanks += 1;
             self.vdp.in_vblank = true;
             self.event(Event::VBlank);

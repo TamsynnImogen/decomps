@@ -10,6 +10,7 @@ pub mod render;
 pub mod replay;
 pub mod rt;
 pub mod snapshot;
+pub mod sound_log;
 pub mod vdp;
 
 #[cfg(coi_recomp)]

@@ -1,6 +1,6 @@
 //! `coi` — native frontend.
 //!
-//!   coi [--rom PATH] [--scale N] [--generated-player]      play the game
+//!   coi [--rom PATH] [--scale N] [--generated-player] [--mute] [--wav OUT.wav]  play the game
 //!   coi --viewer [--level L --round R]                     round viewer
 //!   ... --headless --frames N --screenshot out.ppm         offscreen (tests)
 //!   ... --script "400+3:START,700+120:RIGHT" --shot 900:a.ppm  scripted input
@@ -44,12 +44,14 @@ struct Args {
     hold: Buttons,
     viewer: bool,
     generated_player: bool,
+    mute: bool,
+    wav: Option<PathBuf>,
     script: String,
     shots: Vec<(u64, PathBuf)>,
 }
 
 fn parse_args() -> Result<Args, String> {
-    let mut a = Args { rom: None, level: 0, round: 0, scale: 3, headless: false, frames: None, screenshot: None, hold: Buttons::NONE, viewer: false, generated_player: false, script: String::new(), shots: Vec::new() };
+    let mut a = Args { rom: None, level: 0, round: 0, scale: 3, headless: false, frames: None, screenshot: None, hold: Buttons::NONE, viewer: false, generated_player: false, mute: false, wav: None, script: String::new(), shots: Vec::new() };
     let mut it = std::env::args().skip(1);
     while let Some(k) = it.next() {
         let mut val = || it.next().ok_or(format!("{k} needs a value"));
@@ -71,7 +73,9 @@ fn parse_args() -> Result<Args, String> {
                 a.shots.push((f.parse().map_err(|e| format!("--shot: {e}"))?, p.into()));
             }
             "--generated-player" => a.generated_player = true,
-            "-h" | "--help" => return Err("usage: coi [--rom PATH] [--scale N] [--generated-player] | coi --viewer [--level L --round R]; [--headless --frames N --screenshot out.ppm]".into()),
+            "--mute" => a.mute = true,
+            "--wav" => a.wav = Some(val()?.into()),
+            "-h" | "--help" => return Err("usage: coi [--rom PATH] [--scale N] [--generated-player] [--mute] [--wav OUT.wav] | coi --viewer [--level L --round R]; [--headless --frames N --screenshot out.ppm]".into()),
             other => return Err(format!("unknown argument {other}")),
         }
     }
@@ -174,6 +178,8 @@ fn run() -> Result<(), String> {
                 screenshot: args.screenshot,
                 hold: args.hold,
                 generated_player: args.generated_player,
+                mute: args.mute,
+                wav: args.wav,
                 script: game::parse_script(&args.script)?,
                 shots: args.shots,
             },

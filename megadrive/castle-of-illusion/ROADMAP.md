@@ -82,21 +82,36 @@ whose art is supplied by other code are not drawn.
 | Input devices, audio output | ✅ keyboard + gamepads → `Buttons`; audio stream (S16 stereo); headless test + real Wayland/PulseAudio probe |
 | Frontend | ✅ `coi` round viewer: user's ROM → static round planes (matching the Python renderer for all 58 planes) in a window at the NTSC fixed step; headless screenshot test |
 
-## M7 — Native gameplay 🟡
-Game state as the original work RAM image, routines hand-translated from
-the disassembly and checked call for call against the ROM routines
-(docs/native-engine-architecture.md, "Game state"), then regression vs
-the M5 reference runs, classic presentation. Depends on M3, M4, M5, M6.
+## M7 — Native gameplay ✅
+The whole game running natively, checked frame by frame against the
+original. Decision (2026-12-07, the user's choice of the hybrid
+approach): every routine is translated to Rust from the user's ROM by
+`make recomp` (generated, never committed); hand-written Rust replaces
+generated routines over time, starting with the player; the original's
+own sound driver runs on a Z80 interpreter
+(docs/native-engine-architecture.md, "Translated code", "Sound"). Depends
+on M3, M4, M5, M6.
 
 | Item | State |
 |---|---|
 | Game state (RAM image, ROM tables), per-call ROM comparison (`make routine-cases`, recorded + fuzzed cases, coverage report) | ✅ |
-| Player object (PlayerHandler $00AEA2 and everything it calls, without the camera) | ✅ translated; 67,477 cases identical; 93% of its statically reachable instructions executed by the cases. Not yet exercised: type-4 slope continuation, slide-to-fall, end of a scripted route, floor type 3, ceiling type 7, wall types 3/4/5/7 |
-| Camera and scrolling ($00F6E4: clamps, dead zone, plane scroll, parallax, per-round scroll routines) | ⬜ |
-| Object runner and object types (enemies, items, platforms, bosses) | ⬜ |
-| Round flow (game states, spawning, round start/end, HUD, score) | ⬜ |
-| End-to-end: reproduce the reference runs from their start RAM (`reference_diff.py`) | ⬜ |
-| Classic presentation (sprites, planes, palettes from the RAM image) and audio | ⬜ |
+| Player object (PlayerHandler $00AEA2 and everything it calls, without the camera) | ✅ hand-translated; 67,477 cases identical; 93% of its statically reachable instructions executed by the cases. Not yet exercised: type-4 slope continuation, slide-to-fall, end of a scripted route, floor type 3, ceiling type 7, wall types 3/4/5/7 |
+| All other game code (camera, objects, round flow, HUD, menus, attract, ending) | ✅ translated from the ROM (1,680 routines, `tools/recomp/gen_rust.py`); hand translation of these is later work |
+| End-to-end against the original (frame snapshots: registers, RAM, VRAM, CRAM, VSRAM, VDP registers at every WaitVBlank) | ✅ 33 recordings, 33,129 frames identical (also with the hand-translated player); attract from power-on: 6,196 frames |
+| Classic presentation (planes, window, sprites, priorities, line interrupts) | ✅ 2,939 of 2,940 sampled pictures identical; the exception (attract frame 4879) is a tile updated mid-display |
+| Sound (the game's Z80 driver on a Z80 interpreter, YM2612, PSG) | ✅ register writes 93.9% (YM2612) / 98.6% (PSG) matched in order, 100 of ~291,700 differ as sets; sound compared by measure with the reference core (not bit-exact) |
+| Playable frontend (`coi`: window, pad, audio, WAV export, scripted headless runs) | ✅ same input from power-on gives identical pictures at frames 2,000 and 3,900 |
+
+Open at the end of M7 (none blocks M8):
+
+* Load durations are estimated from instruction counts (two of the four
+  attract loads are 1-2 frames short), so LagFrameCount and dead stack
+  bytes are not reproduced; they are excluded from the comparison.
+* Line-interrupt (raster) scenes are drawn but no recording covers them.
+* Sound commands reach the driver at an estimated point in the frame, so
+  the driver's two timer paths sometimes interleave differently; the
+  YM2612/PSG model is not bit-exact and the FM/PSG mix level is chosen.
+* Coverage is that of the 33 recorded scenarios plus the scripted runs.
 
 ## M8 — Modern enhancements ⬜
 Widescreen (design in docs/native-engine-architecture.md), HD

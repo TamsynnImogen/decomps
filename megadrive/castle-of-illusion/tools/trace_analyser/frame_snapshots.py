@@ -59,6 +59,7 @@ from insn_trace import TRACE_CORE  # noqa: E402
 WAIT_VBLANK = 0x0095B8
 RECORD = 18 * 4 + 0x10000 + 0x10000 + 128 + 80 + 32 + 0x2000
 BREAK_CB = C.CFUNCTYPE(None)
+SOUND_CB = C.CFUNCTYPE(None, C.c_int, C.c_uint, C.c_uint)
 
 
 def swap16(b: bytes) -> bytes:
@@ -79,8 +80,14 @@ class Snapshotter:
         self.zram = (C.c_uint8 * 0x2000).in_dll(lib, "zram")
         self.pc = C.c_uint.in_dll(lib, "coi_break_pc")
         self.cbp = C.c_void_p.in_dll(lib, "coi_break_cb")
+        self.scb = C.c_void_p.in_dll(lib, "coi_sound_cb")
         self._cb = BREAK_CB(self._hit)
+        self._scb = SOUND_CB(self._sound)
         self.records = []      # (retro frame, bytes)
+        self.sound = []        # (retro frame, port, clock, value)
+
+    def _sound(self, port, clock, value):
+        self.sound.append((self.h.frame_number, port, clock, value & 0xFF))
 
     def _hit(self):
         self.records.append((self.h.frame_number, self.snapshot()))
@@ -99,6 +106,7 @@ class Snapshotter:
     def enable(self):
         self.pc.value = WAIT_VBLANK
         self.cbp.value = C.cast(self._cb, C.c_void_p).value
+        self.scb.value = C.cast(self._scb, C.c_void_p).value
         self.h.lib.set_cpu_hook(C.cast(self.h.lib.coi_break_hook, C.c_void_p))
 
     def disable(self):
@@ -161,7 +169,18 @@ def record(h, sc, frames=None, video_every=0):
     # (the callback runs inside retro_run, before frame_number advances)
     recs = [(fn - first, r) for fn, r in s.records]
     header = {"scenario": sc, "frames": frame_log, "wait_vblank": WAIT_VBLANK}
+    record.sound = [(fn - first, p, c, v) for fn, p, c, v in s.sound]
     return header, recs, video
+
+
+def write_sound(path, writes):
+    """NAME.sound: "COIW", then per sound-chip write i32 libretro frame,
+    u16 port ($100 | YM2612 port 0-3, $200 PSG), u32 master clock within
+    the core's frame (see sound_log.py on its offset), u8 value."""
+    with open(path, "wb") as f:
+        f.write(b"COIW")
+        for fn, p, c, v in writes:
+            f.write(struct.pack(">iHIB", fn, p, c, v))
 
 
 def write_video(path, video):
@@ -238,6 +257,7 @@ def main(argv=None):
         write(out / f"{sc['name']}.snap", header, recs)
         if args.video:
             write_video(out / f"{sc['name']}.video", video)
+        write_sound(out / f"{sc['name']}.sound", record.sound)
         frames = [fn for fn, _ in recs]
         lag = sum(1 for a, b in zip(frames, frames[1:]) if b - a > 1)
         multi = len(frames) - len(set(frames))
