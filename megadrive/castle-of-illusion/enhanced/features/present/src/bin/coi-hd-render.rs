@@ -4,7 +4,7 @@
 //!
 //! usage: coi-hd-render ROM OUT_PREFIX [--pack DIR ...] [--scale K]
 //!        [--filter nearest|bilinear] [--frame N] [--script S]
-//!        [--only CATEGORY,...] [--expect-classic]
+//!        [--only CATEGORY,...] [--expect-classic] [--snap REC.snap [--index N]]
 //!
 //! --expect-classic: exit 1 unless the HD picture equals the classic one
 //! (true for an untouched template pack: checks geometry end to end).
@@ -43,7 +43,16 @@ fn main() {
     let frame: u64 = opt("--frame").map_or(3000, |v| v.parse().unwrap());
     let script = coi_present::play::parse_script(&opt("--script").unwrap_or(coi_present::play::FOREST_SCRIPT.into()));
 
-    let m = coi_present::play::play_to(rom, frame, &script);
+    // --snap REC.snap --index N: a recorded snapshot instead of playing
+    let m = match opt("--snap") {
+        Some(p) => {
+            let rec = coi_recomp::snapshot::Recording::load(p.as_ref()).expect("recording");
+            let mut m = coi_recomp::machine(rom);
+            coi_recomp::snapshot::load(&mut m, &rec.snapshots[opt("--index").map_or(150, |v| v.parse().unwrap())]);
+            m
+        }
+        None => coi_present::play::play_to(rom, frame, &script),
+    };
     let t = Instant::now();
     let packs = Packs::load(&packs_dirs);
     let load_ms = t.elapsed().as_secs_f64() * 1e3;
@@ -77,7 +86,8 @@ fn main() {
     write_png(&format!("{out}_hd_x{scale}.png"), w, h, &hd);
     let total = (st.section_px + st.block_px + st.tile_px + st.original_px).max(1) as f64;
     println!(
-        "frame {frame} at {scale}x ({w}x{h}): rendered in {ms:.0} ms (CPU); plane samples from sections {:.1}%, blocks {:.1}%, tiles {:.1}%, original {:.1}%",
+        "{} at {scale}x ({w}x{h}): rendered in {ms:.0} ms (CPU); plane samples from sections {:.1}%, blocks {:.1}%, tiles {:.1}%, original {:.1}%",
+        opt("--snap").map_or(format!("frame {frame}"), |p| format!("{} snapshot {}", p.rsplit('/').next().unwrap_or(""), opt("--index").unwrap_or("150".into()))),
         100.0 * st.section_px as f64 / total, 100.0 * st.block_px as f64 / total, 100.0 * st.tile_px as f64 / total, 100.0 * st.original_px as f64 / total
     );
     let differ = hd.iter().zip(&classic).filter(|(a, b)| a != b).count();

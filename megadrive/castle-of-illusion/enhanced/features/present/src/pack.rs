@@ -80,6 +80,9 @@ pub struct AssetEntry {
     /// original's opacity).
     #[serde(default)]
     pub clip: bool,
+    /// Only outside levels (title, story, menus, intermissions).
+    #[serde(default)]
+    pub outside_levels: bool,
 }
 
 #[derive(Deserialize)]
@@ -134,6 +137,7 @@ pub struct Asset {
     pub stages: Option<Vec<u16>>,
     pub category: Category,
     pub clip: bool,
+    pub outside_levels: bool,
 }
 
 pub struct Section {
@@ -207,7 +211,7 @@ impl Packs {
                 ));
                 return None;
             }
-            Some(Asset { img, scale, stages: e.stages.clone(), category: default_cat(e.category, cat), clip: e.clip })
+            Some(Asset { img, scale, stages: e.stages.clone(), category: default_cat(e.category, cat), clip: e.clip, outside_levels: e.outside_levels })
         };
         for e in &m.tiles {
             if let Some(a) = load(e, 8, Category::Foreground, &mut self.problems) {
@@ -239,6 +243,7 @@ impl Packs {
                             stages: None,
                             category: s.category.unwrap_or(if s.plane == Plane::A { Category::Foreground } else { Category::Background }),
                             clip: s.clip,
+                            outside_levels: false,
                         },
                     },
                 ),
@@ -266,7 +271,7 @@ impl Packs {
 
     /// The first (highest-priority) asset usable in `stage`.
     pub fn pick<'a>(list: Option<&'a Vec<Asset>>, stage: Option<u16>, enabled: &dyn Fn(Category) -> bool) -> Option<&'a Asset> {
-        list?.iter().find(|a| enabled(a.category) && a.stages.as_ref().is_none_or(|s| stage.is_some_and(|st| s.contains(&st))))
+        list?.iter().find(|a| enabled(a.category) && !(a.outside_levels && stage.is_some()) && a.stages.as_ref().is_none_or(|s| stage.is_some_and(|st| s.contains(&st))))
     }
 }
 

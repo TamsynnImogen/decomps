@@ -23,10 +23,10 @@ pub struct Img {
 }
 
 impl Img {
-    fn new(w: usize, h: usize) -> Img {
+    pub fn new(w: usize, h: usize) -> Img {
         Img { w, h, px: vec![[0; 4]; w * h] }
     }
-    fn enlarge(&self, k: usize) -> Img {
+    pub fn enlarge(&self, k: usize) -> Img {
         let mut o = Img::new(self.w * k, self.h * k);
         for y in 0..o.h {
             for x in 0..o.w {
@@ -70,13 +70,13 @@ pub fn planes(m: &M) -> Vec<PlaneData> {
     out
 }
 
-fn pattern(m: &M, e: u16) -> &[u8] {
+pub fn pattern(m: &M, e: u16) -> &[u8] {
     &m.vdp.vram[((e as usize & 0x7FF) * 32) & 0xFFFF..][..32]
 }
 
 /// A cell (8x8) drawn into `img` at (ox, oy), flips applied, colour 0
 /// transparent.
-fn draw_cell(m: &M, pal: &[u32; 64], e: u16, img: &mut Img, ox: usize, oy: usize) {
+pub fn draw_cell(m: &M, pal: &[u32; 64], e: u16, img: &mut Img, ox: usize, oy: usize) {
     let p = pattern(m, e);
     for row in 0..8 {
         for col in 0..8 {

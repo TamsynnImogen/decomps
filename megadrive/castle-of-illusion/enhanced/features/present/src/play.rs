@@ -131,3 +131,31 @@ pub fn watch(rom: Vec<u8>, from: u64, to: u64, script: &[(u64, u64, u8)]) -> Cha
     let c = state.borrow().0.clone();
     c
 }
+
+/// Plays from power-on, calling `step(machine, frame)` at the end of each
+/// frame's logic (WaitVBlank). `step` may write RAM (as the shift test's
+/// drivers do on the reference core) and returns the buttons for the next
+/// frame (JoyHeld bits), or None to stop.
+pub fn drive(rom: Vec<u8>, mut step: impl FnMut(&mut M, u64) -> Option<u8> + 'static) -> M {
+    let mut m = coi_recomp::machine(rom);
+    m.native_player = true;
+    let fr = Rc::new(Cell::new(0u64));
+    let pad = Rc::new(Cell::new(0u8));
+    let (f2, p2) = (fr.clone(), pad.clone());
+    m.hook = Some(Box::new(move |m, e| match e {
+        Event::FrameEnd => f2.set(m.frames),
+        Event::VBlank => m.pad = p2.get(),
+        Event::FrameLogicDone => match step(m, f2.get() + 1) {
+            Some(p) => p2.set(p),
+            None => std::panic::resume_unwind(Box::new(Stop)),
+        },
+    }));
+    let pc = m.reset();
+    if let Err(p) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| m.run_from(pc))) {
+        if !p.is::<Stop>() {
+            std::panic::resume_unwind(p);
+        }
+    }
+    m.hook = None;
+    m
+}
