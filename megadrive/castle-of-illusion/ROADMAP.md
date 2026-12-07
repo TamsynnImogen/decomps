@@ -62,13 +62,13 @@ Open: loop points for the WAVs; volumes/envelopes/voices in the
 sequencer model (needed for a native renderer, M7); 4 enemy animations
 whose art is supplied by other code are not drawn.
 
-## M5 — Verification infrastructure 🔶
+## M5 — Verification infrastructure ✅
 | Item | State |
 |---|---|
 | Binary comparison | ✅ |
 | Routine verification (isolated CPU) | ✅ runner + first tests |
 | Emulator traces | ✅ per-frame (libretro host on Genesis Plus GX); ✅ instruction-level (hooked Genesis Plus GX build, `insn_trace.py`; checked identical to the reference core) |
-| Regression fixtures (per-frame reference states) | 🔶 first scenarios in tests/integration |
+| Regression fixtures (per-frame reference states) | ✅ 33 reference runs (attract, forest play, moves, two bosses, every stage) recorded from the user's ROM, digests committed, `make reference-check`, `reference_diff.py` for the native engine (docs/build-and-verify.md) |
 | Coverage reporting | ✅ build report; ✅ dynamic coverage (58% of code bytes executed over all stages, none outside the static analysis); ✅ per-function understanding levels (`function_levels` in build/disasm_report.json, tools/disassembler/function_levels.py) |
 | Z80 matching build | ✅ per-block reassembly with GNU z80asm |
 

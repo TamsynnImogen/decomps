@@ -132,3 +132,49 @@ Result (scenario + stages 0–27, 3,000 frames each): 12,096 of the 20,121
 statically traced instructions (58% of code bytes, 957 of 1,613
 functions) executed; **no** executed ROM instruction is missing from the
 static analysis.
+
+## Reference runs
+
+Recordings of the original game for the native engine to be compared
+against (M7), frame by frame.
+
+* **Scenarios** (`tests/fixtures/reference_scenarios.json`, committed):
+  - the attract mode from power-on (6,400 frames);
+  - a forest run, walking and jumping right until the player dies
+    (2,400 frames);
+  - a forest move set: walk, turn, crouch, throws, jumps, the bounce
+    stance (900 frames);
+  - the forest boss fought by the `boss_fight.py` driver up to the round
+    end (4,000 frames);
+  - the final boss with the player standing still (3,000 frames);
+  - every stage's first 600 frames with no input (28 runs).
+
+  A scenario gives its start (power-on, or a stage started the way
+  `boss_fight.reach` does) and its input, as runs of frames and buttons.
+  It can also ask for keep-alive writes or a driver.
+* **Recordings** (`make reference` → `build/reference/NAME.jsonl.gz`,
+  never committed). One JSON line per frame with:
+  - the buttons held and the RAM writes made before the frame (driver
+    teleports and keep-alive values, so a replay needs no driver);
+  - the game state, stage, frame counter, RNG seed and camera;
+  - score, POWER, tries, items and the invincibility timer;
+  - the player slot and every live object slot (type, flags, state,
+    animation, 16.16 position and velocity).
+
+  The format is described in `reference_runs.py`.
+* **Digests** (`tests/fixtures/reference_hashes.json`, committed): the
+  SHA-256 of each recording. They depend on the ROM and on the reference
+  core. `make reference-check` re-records everything (about 20 s) and
+  compares. `tests/integration/test_reference_runs.py` re-records three
+  scenarios and tests the comparison tool. Recording twice in fresh
+  processes gave identical digests for all 33 runs.
+* **Comparing** (`tools/trace_analyser/reference_diff.py REF OTHER`): for
+  each field, the first frame where another run (e.g. the native engine
+  replaying the same input and writes) differs, and how many frames
+  differ.
+
+Limits: the recordings sample RAM once per frame, after the frame. They
+hold no VDP state (VRAM, sprites, scroll tables) and no audio; those are
+compared with the existing frame and sound tools. A different emulator
+core or core version can change the digests even when the game is the
+same.

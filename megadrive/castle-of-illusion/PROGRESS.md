@@ -3,6 +3,15 @@
 Last updated: 2026-12-07. Supported ROM: USA/Europe rev 00,
 SHA-256 `2d535ff7eda650a64a9093ba6fabf8d5ac87801b898a76b591db41a1c8e47c4f`.
 
+## M5 complete, 2026-12-07
+
+* Reference runs: 33 scenarios (attract, forest run and move set, the
+  forest boss fight, the final boss, every stage idle) are recorded per
+  frame from the user's ROM into build/reference; digests are committed.
+  `make reference-check` re-records and compares (deterministic across
+  runs). `reference_diff.py` compares another run field by field: the
+  harness for the native gameplay work (M7).
+
 ## M3 and M4 complete, 2026-12-07
 
 * M4 complete: `make extract` exports every round (maps, collision,

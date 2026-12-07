@@ -4,7 +4,7 @@ ifeq ($(wildcard $(PY)),)
 PY      := python3
 endif
 
-.PHONY: extract help setup inspect disasm verify test native-test native-test-all
+.PHONY: extract help setup inspect disasm verify test native-test native-test-all reference reference-check
 
 help:
 	@echo "make setup        - local toolchain + Python venv (no root needed)"
@@ -14,6 +14,8 @@ help:
 	@echo "make verify       - compare build/coi.bin with the ROM, per region"
 	@echo "make test         - run the Python test suite"
 	@echo "make native-test  - run the Rust engine tests"
+	@echo "make reference   - record the reference runs into build/reference (local only)"
+	@echo "make reference-check - re-record them and compare with the committed digests"
 	@echo "Generated output lives in build/ and disassembly/*/generated/;"
 	@echo "delete those folders by hand to start clean."
 
@@ -45,3 +47,9 @@ native-test:
 
 native-test-all:
 	cd native && cargo test --offline --workspace
+
+reference:
+	$(PY) tools/trace_analyser/reference_runs.py record
+
+reference-check:
+	$(PY) tools/trace_analyser/reference_runs.py check

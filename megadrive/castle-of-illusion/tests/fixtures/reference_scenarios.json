@@ -1,0 +1,18 @@
+{
+ "about": "Reference runs (docs/verification.md, 'Reference runs'). Each scenario starts from 'power_on' (the host's state after RAM-order calibration) or 'stage:N' (boss_fight.reach: a new game with Stage forced to N, Normal difficulty, recording starts when the round runs). 'input' entries are [first frame, frame count, buttons joined by '+']; 'keep_alive' rewrites POWER, tries, invincibility and items before every frame; 'driver' names an adaptive script whose RAM writes are logged in the recording. Recordings are generated from the user's ROM into build/reference/ and never committed; their SHA-256 digests are in reference_hashes.json.",
+ "scenarios": [
+  {"name": "attract", "start": "power_on", "frames": 6400, "input": []},
+  {"name": "forest_run", "start": "stage:0", "frames": 2400,
+   "input": [[0, 2400, "RIGHT"], [60, 20, "C+RIGHT"], [200, 30, "C+RIGHT"], [400, 6, "C+RIGHT"], [520, 3, "A+RIGHT"],
+             [700, 40, "C+RIGHT"], [900, 8, "C+RIGHT"], [1100, 30, "C+RIGHT"], [1300, 3, "B+RIGHT"],
+             [1500, 25, "C+RIGHT"], [1700, 12, "C+RIGHT"], [1900, 38, "C+RIGHT"], [2100, 20, "C+RIGHT"]]},
+  {"name": "forest_moves", "start": "stage:0", "frames": 900,
+   "input": [[0, 120, ""], [120, 60, "RIGHT"], [180, 40, ""], [220, 60, "LEFT"], [280, 30, "DOWN"],
+             [310, 3, "A"], [340, 3, "DOWN+A"], [360, 20, "DOWN"], [400, 45, "C"], [460, 3, "C"], [463, 60, "DOWN"],
+             [540, 3, "C+RIGHT"], [543, 10, "RIGHT"], [553, 3, "A+RIGHT"], [600, 40, "UP"], [640, 100, "LEFT"],
+             [740, 3, "C+LEFT"], [743, 60, "LEFT"]]},
+  {"name": "boss_0_5", "start": "stage:4", "frames": 4000, "driver": "boss_fight"},
+  {"name": "boss_5_0", "start": "stage:27", "frames": 3000, "keep_alive": true, "input": []},
+  {"name": "stages_idle", "start": "stages", "frames": 600, "input": []}
+ ]
+}

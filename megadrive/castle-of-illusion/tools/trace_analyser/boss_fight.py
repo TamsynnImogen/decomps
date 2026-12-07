@@ -63,50 +63,73 @@ def reach(h, stage, difficulty=0):
     return False
 
 
-def fight(h, stage, frames=40000, difficulty=0):
-    assert reach(h, stage, difficulty), stage
-    typ, off = WATCH[stage]
-    seq, k, cooldown, end = [], 0, 0, None
-    for i in range(frames):
-        oc.keep_alive(h)
+class Driver:
+    """The fight loop one frame at a time: step(h, i) makes this frame's
+    RAM writes (keep-alive, teleports) and returns the buttons to hold.
+    Also used by reference_runs.py, which logs the writes."""
+
+    def __init__(self, stage):
+        self.stage = stage
+        self.typ, self.off = WATCH.get(stage, (None, None))
+        self.seq, self.k, self.cooldown = [], 0, 0
+
+    def done(self, h, i):
         if h.u16(0xF300) != 0x0E:
-            end = f"game state ${h.u16(0xF300):02X} at frame {i}"
-            break
+            return f"game state ${h.u16(0xF300):02X} at frame {i}"
         if h.u8(PLAYER + 3) >= 0x2C:
-            end = f"player state ${h.u8(PLAYER + 3):02X} (final walk) at frame {i}"
-            break
+            return f"player state ${h.u8(PLAYER + 3):02X} (final walk) at frame {i}"
+        return None
+
+    def step(self, h, i):
+        oc.keep_alive(h)
         r = h.ram()
         keys = set()
-        if stage == 26 and seq and seq[-1] == "gone":
+        if self.stage == 26 and self.seq and self.seq[-1] == "gone":
             gems = [s for s in oc.SLOTS if oc.u16(r, s) == 0x4D]
             if gems and i % 30 == 0:
                 oc.teleport(h, oc.s32(r[gems[0] + 0x10:gems[0] + 0x12]), oc.s32(r[gems[0] + 0x14:gems[0] + 0x16]))
-        elif stage == 26:
-            if cooldown == 0 and oc.u16(r, 0xD440) == 0xC9 and r[0xD443] == 4 and r[0xD466] not in (1, 2):
+        elif self.stage == 26:
+            if self.cooldown == 0 and oc.u16(r, 0xD440) == 0xC9 and r[0xD443] == 4 and r[0xD466] not in (1, 2):
                 oc.teleport(h, oc.s32(r[0xD450:0xD452]), oc.s32(r[0xD454:0xD456]) - 40)
-                cooldown = 60
-            if cooldown:
-                cooldown -= 1
-                keys = {"C"} if cooldown > 57 else {"DOWN"}
-                if cooldown == 0:
+                self.cooldown = 60
+            if self.cooldown:
+                self.cooldown -= 1
+                keys = {"C"} if self.cooldown > 57 else {"DOWN"}
+                if self.cooldown == 0:
                     bx = oc.s32(h.ram()[0xD490:0xD492])
                     oc.teleport(h, bx + 150 if bx < 250 else bx - 150, 440)
         else:
             if i % 90 == 0:
                 objs = [s for s in oc.SLOTS if s != PLAYER and oc.u16(r, s) and not r[s + 2] & 4]
                 if objs:
-                    s = objs[k % len(objs)]
-                    k += 1
+                    s = objs[self.k % len(objs)]
+                    self.k += 1
                     oc.teleport(h, max(16, oc.s32(r[s + 0x10:s + 0x12])), max(16, oc.s32(r[s + 0x14:s + 0x16]) - 72))
             j = i % 90
             keys = {"C"} if j < 2 else {"DOWN"} if j < 60 else set()
-        h.run(1, keys)
-        v = field_value(h.ram(), typ, off)
-        if v is None and seq and seq[-1] != "gone":
-            seq.append("gone")
-        elif v is not None and (not seq or seq[-1] != v):
-            seq.append(v)
-    return seq, end
+        return keys
+
+    def observe(self, h):
+        if self.typ is None:
+            return
+        v = field_value(h.ram(), self.typ, self.off)
+        if v is None and self.seq and self.seq[-1] != "gone":
+            self.seq.append("gone")
+        elif v is not None and (not self.seq or self.seq[-1] != v):
+            self.seq.append(v)
+
+
+def fight(h, stage, frames=40000, difficulty=0):
+    assert reach(h, stage, difficulty), stage
+    drv, end = Driver(stage), None
+    for i in range(frames):
+        oc.keep_alive(h)
+        end = drv.done(h, i)
+        if end:
+            break
+        h.run(1, drv.step(h, i))
+        drv.observe(h)
+    return drv.seq, end
 
 
 def main(argv=None):
