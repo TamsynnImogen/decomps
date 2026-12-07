@@ -69,3 +69,20 @@ fn translated_game_matches_every_recorded_frame() {
 fn native_player_matches_every_recorded_frame() {
     check(true, false);
 }
+
+/// The attract recording starts at power-on: run the translated game from
+/// reset (boot, SEGA screen, intro, demos) and compare every snapshot,
+/// including the first.
+#[test]
+fn power_on_reproduces_the_attract_recording() {
+    let Some((rom, files)) = setup() else { return };
+    let Some(f) = files.iter().find(|p| p.file_stem().is_some_and(|s| s == "attract")) else {
+        eprintln!("skipped: no attract.snap");
+        return;
+    };
+    let rec = Recording::load(f).unwrap();
+    let o = coi_recomp::replay::replay_full(&rom, &rec, 0, None, false, true, true);
+    assert!(o.error.is_none(), "{:?}", o.error);
+    assert!(o.first_diff.is_none(), "{:?}", o.first_diff);
+    assert_eq!(o.matched, rec.snapshots.len());
+}

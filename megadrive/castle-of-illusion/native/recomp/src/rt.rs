@@ -526,6 +526,14 @@ impl M {
         panic!("halted")
     }
 
+    /// Power-on: supervisor mode, interrupts masked, SSP and PC from the
+    /// ROM's vectors. Returns the PC to `run_from`.
+    pub fn reset(&mut self) -> u32 {
+        self.set_sr(0x2700);
+        self.a[7] = self.rl(0);
+        self.rl(4) & 0xFF_FFFF
+    }
+
     /// Runs from `pc` forever (returns only by panic/unwind from a hook).
     pub fn run_from(&mut self, mut pc: u32) -> ! {
         loop {

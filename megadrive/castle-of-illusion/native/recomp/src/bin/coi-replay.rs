@@ -7,7 +7,7 @@ use std::path::PathBuf;
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut path = None;
-    let (mut from, mut frames, mut native, mut regs) = (0usize, None, false, true);
+    let (mut from, mut frames, mut native, mut regs, mut power_on) = (0usize, None, false, true, false);
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
@@ -21,6 +21,7 @@ fn main() {
             }
             "--native-player" => native = true,
             "--no-regs" => regs = false,
+            "--power-on" => power_on = true,
             p => path = Some(PathBuf::from(p)),
         }
         i += 1;
@@ -30,7 +31,7 @@ fn main() {
     let rom = coi_assets_rom(&root);
     let rec = coi_recomp::snapshot::Recording::load(&path).unwrap();
     let t = std::time::Instant::now();
-    let o = coi_recomp::replay::replay_with(&rom, &rec, from, frames, native, regs);
+    let o = coi_recomp::replay::replay_full(&rom, &rec, from, frames, native, regs, power_on);
     println!(
         "{}: {}/{} frames identical ({} compared, {} with timing-only differences) in {:.2?}",
         rec.name, o.matched, o.total, o.compared, o.timing_only_frames, t.elapsed()

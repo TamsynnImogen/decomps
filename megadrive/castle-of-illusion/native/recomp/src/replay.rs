@@ -36,12 +36,31 @@ pub fn replay(rom: &[u8], rec: &Recording, from: usize, max: Option<usize>, nati
 /// `replay`; with `regs` false the CPU registers are not compared (a
 /// hand-translated routine does not reproduce the registers it leaves).
 pub fn replay_with(rom: &[u8], rec: &Recording, from: usize, max: Option<usize>, native_player: bool, regs: bool) -> Outcome {
-    let total = rec.snapshots.len().saturating_sub(from + 1);
-    let n = max.map_or(total, |m| m.min(total));
+    replay_full(rom, rec, from, max, native_player, regs, false)
+}
+
+/// `replay_with`; with `power_on` the machine starts from reset instead of
+/// the first snapshot (for recordings that start at power-on), and the
+/// first snapshot is compared too.
+pub fn replay_full(
+    rom: &[u8],
+    rec: &Recording,
+    from: usize,
+    max: Option<usize>,
+    native_player: bool,
+    regs: bool,
+    power_on: bool,
+) -> Outcome {
+    let after_first = rec.snapshots.len().saturating_sub(from + 1);
+    let n = max.map_or(after_first, |m| m.min(after_first));
+    // from power-on the first snapshot is compared as well
+    let total = after_first + usize::from(power_on);
     let state = Rc::new(RefCell::new(Outcome { matched: 0, compared: 0, total, first_diff: None, error: None, timing_only_frames: 0 }));
     let mut m = crate::machine(rom.to_vec());
     m.native_player = native_player;
-    snapshot::load(&mut m, &rec.snapshots[from]);
+    if !power_on {
+        snapshot::load(&mut m, &rec.snapshots[from]);
+    }
     let st = state.clone();
     let snaps: Vec<(i32, &[u8])> = rec.snapshots.iter().map(|s| (s.frame, &s.data[..])).collect();
     // the hook needs 'static data: copy what it uses
@@ -49,14 +68,19 @@ pub fn replay_with(rom: &[u8], rec: &Recording, from: usize, max: Option<usize>,
     let pads = rec.pads.clone();
     let pokes = rec.pokes.clone();
     let mut k = 0usize; // index of the last snapshot reached
-    let mut first = true;
+    let mut first = !power_on;
+    let mut k_start_done = power_on;
     m.hook = Some(Box::new(move |m, e| match e {
         Event::FrameLogicDone => {
             if first {
                 first = false;
                 return;
             }
-            k += 1;
+            if k_start_done {
+                k_start_done = false;
+            } else {
+                k += 1;
+            }
             let got = snapshot::capture(m);
             let d = snapshot::diff_with(&got, &snaps[k].1, 12, regs);
             let mut s = st.borrow_mut();
@@ -92,7 +116,8 @@ pub fn replay_with(rom: &[u8], rec: &Recording, from: usize, max: Option<usize>,
         }
     }));
     if n > 0 {
-        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| m.run_from(0x0095B8)));
+        let pc = if power_on { m.reset() } else { 0x0095B8 };
+        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| m.run_from(pc)));
         if let Err(p) = r {
             if !p.is::<Stop>() {
                 let msg = p

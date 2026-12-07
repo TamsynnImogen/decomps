@@ -219,3 +219,42 @@ pub fn diff_with(native: &[u8], original: &[u8], limit: usize, regs: bool) -> Ve
 fn hex(b: &[u8]) -> String {
     b.iter().map(|x| format!("{x:02X}")).collect()
 }
+
+/// Pictures of the original (NAME.video, frame_snapshots.py --video):
+/// (libretro frame, width, height, RGB565 pixels).
+pub fn load_video(path: &Path) -> Result<Vec<(i32, usize, usize, Vec<u16>)>, String> {
+    let data = std::fs::read(path).map_err(|e| e.to_string())?;
+    let mut out = Vec::new();
+    let mut pos = 0;
+    while pos < data.len() {
+        let f = be32(&data[pos..]) as i32;
+        let w = u16::from_be_bytes([data[pos + 4], data[pos + 5]]) as usize;
+        let h = u16::from_be_bytes([data[pos + 6], data[pos + 7]]) as usize;
+        let zl = be32(&data[pos + 8..]) as usize;
+        let raw = coi_modding::zip::inflate(&data[pos + 12 + 2..pos + 12 + zl - 4])
+            .map_err(|e| format!("{}: {e}", path.display()))?;
+        let px = raw.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
+        out.push((f, w, h, px));
+        pos += 12 + zl;
+    }
+    Ok(out)
+}
+
+/// Compares a rendered frame (0x00RRGGBB, `render::MAX_W` wide) with the
+/// original's RGB565 picture at the MD's 3-bit colour levels. Returns the
+/// number of differing pixels.
+pub fn picture_diff(native: &[u32], w: usize, h: usize, original: &[u16]) -> usize {
+    let mut n = 0;
+    for y in 0..h {
+        for x in 0..w {
+            let c = native[y * crate::render::MAX_W + x];
+            let a = ((c >> 21) & 7, (c >> 13) & 7, (c >> 5) & 7);
+            let o = original[y * w + x] as u32;
+            let b = ((o >> 13) & 7, (o >> 8) & 7, (o >> 2) & 7);
+            if a != b {
+                n += 1;
+            }
+        }
+    }
+    n
+}

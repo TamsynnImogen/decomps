@@ -1,16 +1,26 @@
-//! `coi` — native frontend. For now a round viewer: it loads the user's
-//! ROM, rebuilds a round's planes (coi_assets::rounds, static
+//! `coi` — native frontend.
+//!
+//!   coi [--rom PATH] [--scale N] [--generated-player]      play the game
+//!   coi --viewer [--level L --round R]                     round viewer
+//!   ... --headless --frames N --screenshot out.ppm         offscreen (tests)
+//!   ... --script "400+3:START,700+120:RIGHT" --shot 900:a.ppm  scripted input
+//!
+//! The game is the original's code translated from the user's ROM
+//! (coi-recomp; `make recomp` before building), with the hand-translated
+//! player (coi-gameplay) unless --generated-player. Controls: arrows,
+//! A/S/D (or Z/X/C) = A/B/C, Enter = Start, Esc quits; gamepads as in
+//! coi-platform. No sound yet (the Z80 sound driver is not run).
+//!
+//! The round viewer rebuilds a round's planes (coi_assets::rounds, static
 //! reconstruction) and shows them in a 320x224 window with the fixed-step
-//! loop at the console's NTSC rate. Gameplay is M7.
-//!
-//!   coi [--rom PATH] [--level L --round R] [--scale N]
-//!   coi --headless --frames N --screenshot out.ppm   (offscreen, for tests)
-//!
-//! Controls: D-pad / arrows scroll, START / Enter next round, Esc quits.
+//! loop at the console's NTSC rate. Viewer controls: D-pad / arrows
+//! scroll, START / Enter next round, Esc quits.
 //! Plane B follows the round's parallax routine (header +2, table
 //! $00FB20; coi_gameplay::camera), from the viewer's free camera. The
 //! viewer wraps plane B instead of clamping it, and rounds whose own
 //! scroll routine moves the planes are not reproduced.
+
+mod game;
 
 use coi_assets::rom::Rom;
 use coi_assets::rounds::{self, Plane, PlaneImage};
@@ -32,10 +42,14 @@ struct Args {
     frames: Option<u64>,
     screenshot: Option<PathBuf>,
     hold: Buttons,
+    viewer: bool,
+    generated_player: bool,
+    script: String,
+    shots: Vec<(u64, PathBuf)>,
 }
 
 fn parse_args() -> Result<Args, String> {
-    let mut a = Args { rom: None, level: 0, round: 0, scale: 3, headless: false, frames: None, screenshot: None, hold: Buttons::NONE };
+    let mut a = Args { rom: None, level: 0, round: 0, scale: 3, headless: false, frames: None, screenshot: None, hold: Buttons::NONE, viewer: false, generated_player: false, script: String::new(), shots: Vec::new() };
     let mut it = std::env::args().skip(1);
     while let Some(k) = it.next() {
         let mut val = || it.next().ok_or(format!("{k} needs a value"));
@@ -48,7 +62,16 @@ fn parse_args() -> Result<Args, String> {
             "--screenshot" => a.screenshot = Some(val()?.into()),
             "--hold-right" => a.hold = a.hold.union(Buttons::RIGHT),
             "--headless" => a.headless = true,
-            "-h" | "--help" => return Err("usage: coi [--rom PATH] [--level L --round R] [--scale N] [--headless --frames N --screenshot out.ppm]".into()),
+            "--hold-start" => a.hold = a.hold.union(Buttons::START),
+            "--viewer" => a.viewer = true,
+            "--script" => a.script = val()?,
+            "--shot" => {
+                let v = val()?;
+                let (f, p) = v.split_once(':').ok_or("--shot FRAME:PATH")?;
+                a.shots.push((f.parse().map_err(|e| format!("--shot: {e}"))?, p.into()));
+            }
+            "--generated-player" => a.generated_player = true,
+            "-h" | "--help" => return Err("usage: coi [--rom PATH] [--scale N] [--generated-player] | coi --viewer [--level L --round R]; [--headless --frames N --screenshot out.ppm]".into()),
             other => return Err(format!("unknown argument {other}")),
         }
     }
@@ -141,6 +164,21 @@ fn run() -> Result<(), String> {
     }
     let exe_dir = std::env::current_dir().map_err(|e| e.to_string())?;
     let rom = Rom::locate(args.rom.as_deref(), &[&exe_dir]).map_err(|e| e.to_string())?;
+    if !args.viewer {
+        return game::play(
+            rom.data,
+            game::Options {
+                scale: args.scale,
+                headless: args.headless,
+                frames: args.frames,
+                screenshot: args.screenshot,
+                hold: args.hold,
+                generated_player: args.generated_player,
+                script: game::parse_script(&args.script)?,
+                shots: args.shots,
+            },
+        );
+    }
     let mut viewer = Viewer::load(&rom, args.level, args.round)?;
     let mut platform = Platform::init().map_err(|e| e.to_string())?;
     let mut video = Video::open(&platform, "Castle of Illusion (native) — round viewer", W, H, args.scale, Scaling::Integer)

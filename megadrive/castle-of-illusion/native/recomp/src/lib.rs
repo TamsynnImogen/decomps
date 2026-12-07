@@ -6,6 +6,7 @@
 //! "Translated code".
 
 pub mod overrides;
+pub mod render;
 pub mod replay;
 pub mod rt;
 pub mod snapshot;

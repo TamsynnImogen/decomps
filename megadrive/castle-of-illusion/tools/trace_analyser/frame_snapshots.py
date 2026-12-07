@@ -30,6 +30,12 @@ File NAME.snap (git-ignored, derived from the user's ROM):
     (----BBB-GGG-RRR-).
 The JSON header holds the scenario and per snapshot the keys of the frame
 and the RAM writes (pokes) the scenario made before the frame.
+
+With --video N, NAME.video holds the core's picture of every Nth
+libretro frame: per frame i32 frame, u16 width, u16 height, u32 length,
+zlib of the RGB565 pixels (little-endian, no padding). The native
+renderer must draw the same picture from the snapshot taken in the frame
+before (native/recomp/tests/video.rs).
 """
 
 from __future__ import annotations
@@ -109,9 +115,9 @@ def host():
     return h
 
 
-def record(h, sc, frames=None):
+def record(h, sc, frames=None, video_every=0):
     """Drives the scenario like reference_runs.record; returns (header,
-    records)."""
+    records, video frames)."""
     start = sc["start"]
     if start == "power_on":
         h.load_state(h.boot_state)
@@ -125,6 +131,7 @@ def record(h, sc, frames=None):
     s.enable()
     driver_end = None
     frame_log = []
+    video = []
     first = h.frame_number
     try:
         for f in range(n):
@@ -141,6 +148,11 @@ def record(h, sc, frames=None):
                 pressed = {b for b in k.split("+") if b}
             frame_log.append({"keys": k, "pokes": lh.log})
             h.run(1, pressed)
+            if video_every and f % video_every == 0 and h.frame:
+                data, w, ht, pitch = h.frame
+                assert h.pixel_format != 1, "expects RGB565/XRGB1555 frames"
+                px = b"".join(data[y * pitch:y * pitch + w * 2] for y in range(ht))
+                video.append((f, w, ht, px))
             if driver:
                 driver.observe(h)
     finally:
@@ -149,7 +161,14 @@ def record(h, sc, frames=None):
     # (the callback runs inside retro_run, before frame_number advances)
     recs = [(fn - first, r) for fn, r in s.records]
     header = {"scenario": sc, "frames": frame_log, "wait_vblank": WAIT_VBLANK}
-    return header, recs
+    return header, recs, video
+
+
+def write_video(path, video):
+    with open(path, "wb") as f:
+        for fn, w, ht, px in video:
+            z = zlib.compress(px, 1)
+            f.write(struct.pack(">iHHI", fn, w, ht, len(z)) + z)
 
 
 PAD_BITS = {"UP": 0, "DOWN": 1, "LEFT": 2, "RIGHT": 3, "B": 4, "C": 5, "A": 6, "START": 7}
@@ -206,6 +225,8 @@ def main(argv=None):
     ap.add_argument("names", nargs="*")
     ap.add_argument("--out", default=str(ROOT / "build" / "m7" / "frames"))
     ap.add_argument("--frames", type=int, help="record at most N frames per scenario")
+    ap.add_argument("--video", type=int, default=0, metavar="N",
+                    help="also store the core's picture of every Nth frame (NAME.video)")
     args = ap.parse_args(argv)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -213,8 +234,10 @@ def main(argv=None):
     for sc in rr.scenarios():
         if args.names and sc["name"] not in args.names:
             continue
-        header, recs = record(h, sc, args.frames)
+        header, recs, video = record(h, sc, args.frames, args.video)
         write(out / f"{sc['name']}.snap", header, recs)
+        if args.video:
+            write_video(out / f"{sc['name']}.video", video)
         frames = [fn for fn, _ in recs]
         lag = sum(1 for a, b in zip(frames, frames[1:]) if b - a > 1)
         multi = len(frames) - len(set(frames))

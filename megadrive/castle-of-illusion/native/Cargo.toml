@@ -20,3 +20,6 @@ opt-level = 2
 # recordings in tests; it is too slow unoptimised.
 [profile.dev.package.coi-recomp]
 opt-level = 1
+# coi-modding's DEFLATE decoder unpacks the frame recordings in tests.
+[profile.dev.package.coi-modding]
+opt-level = 2

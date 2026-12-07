@@ -13,7 +13,7 @@ fn viewer_renders_a_round() {
     let shot = std::env::temp_dir().join(format!("coi-viewer-{}.ppm", std::process::id()));
     let st = Command::new(env!("CARGO_BIN_EXE_coi"))
         .current_dir(&root)
-        .args(["--headless", "--level", "1", "--round", "0", "--frames", "120", "--hold-right", "--screenshot"])
+        .args(["--viewer", "--headless", "--level", "1", "--round", "0", "--frames", "120", "--hold-right", "--screenshot"])
         .arg(&shot)
         .status()
         .expect("run coi");
@@ -25,4 +25,29 @@ fn viewer_renders_a_round() {
     assert_eq!(px.len(), 320 * 224 * 3);
     let distinct: std::collections::HashSet<&[u8]> = px.chunks(3).collect();
     assert!(distinct.len() > 8, "only {} colours", distinct.len());
+}
+
+/// Play the translated game headless from power-on to the title screen
+/// (needs the ROM and the generated code; skips without either).
+#[test]
+fn game_reaches_the_title_screen() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    if coi_assets::rom::Rom::locate(None, &[&root]).is_err() || !coi_recomp::HAVE_TRANSLATION {
+        eprintln!("skipped: no ROM or no translated code (make recomp)");
+        return;
+    }
+    let shot = std::env::temp_dir().join(format!("coi-game-{}.ppm", std::process::id()));
+    let st = Command::new(env!("CARGO_BIN_EXE_coi"))
+        .current_dir(&root)
+        .args(["--headless", "--frames", "700", "--screenshot"])
+        .arg(&shot)
+        .status()
+        .expect("run coi");
+    assert!(st.success());
+    let d = std::fs::read(&shot).unwrap();
+    std::fs::remove_file(&shot).ok();
+    let px = &d[15..];
+    assert_eq!(px.len(), 320 * 224 * 3);
+    let distinct: std::collections::HashSet<&[u8]> = px.chunks(3).collect();
+    assert!(distinct.len() > 16, "only {} colours", distinct.len());
 }
