@@ -12,7 +12,7 @@ assets locally; all of that is git-ignored and blocked by CI
 
 | Platform | Project | Status |
 |---|---|---|
-| Sega Mega Drive / Genesis | [Castle of Illusion Starring Mickey Mouse](megadrive/castle-of-illusion/) | byte-matching 68000 rebuild, boot/interrupt analysis, emulator-verified player physics, Rust engine core |
+| Sega Mega Drive / Genesis | [Castle of Illusion Starring Mickey Mouse](megadrive/castle-of-illusion/) | byte-matching 68000 rebuild, boot/interrupt analysis, emulator-verified gameplay analysis (physics, collision, enemies, bosses), asset pipeline from the user's ROM, Rust engine core |
 
 ## Layout
 

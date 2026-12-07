@@ -21,22 +21,27 @@ frame-sync cadence confirmed in the emulator; the H-int raster scene
 | Graphics interface (DMA queue, VRAM layout) | ✅ both register sets, VRAM map (planes checked in the emulator), DMA paths (docs/memory-map.md) | — |
 | Audio interface (68k → Z80 mailbox) | ✅ commands, tables, timing (docs/sound.md) | — |
 
-## M3 — Gameplay analysis 🔶
-Player slot, gravity, friction, jump and walk speeds done (docs/player.md).
-Level/round structure, block maps, collision-type lookup, stages and a
-static round renderer checked against the emulator (docs/levels.md).
-Camera dead zone and bounds: reference model exact on every frame
-(tools/reference/camera.py).
-Collision: all 18 types confirmed in the emulator or explained from the
-code, with per-round usage from the exported maps (docs/levels.md).
-Player/enemy interaction: hit boxes, bounce, touch damage, defeat and
-points, emulator-tested (docs/combat.md). Bosses: health, hit weights and
-end condition for all six, each beaten in the emulator (docs/bosses.md,
-boss_fight.py).
-Boss patterns and timings observed with the player idle (boss_pattern.py).
-Open: the code meaning of each boss state; regular enemies are characterised by
-points, reachable hit checks and census speeds (docs/enemies.md), but
-their movement patterns are not described one by one.
+## M3 — Gameplay analysis ✅
+* Player: physics (walk, friction, jump, gravity) modelled and matched
+  frame by frame; the 51-entry state table mapped to actions, mostly
+  seen in the emulator (docs/player.md).
+* Levels: stage/round structure, block maps, static renderer and export
+  checked against the emulator (docs/levels.md). Camera dead zone and
+  bounds exact on every frame (tools/reference/camera.py).
+* Collision: all 18 types confirmed in the emulator or explained from the
+  code, with per-round usage (docs/levels.md).
+* Player/enemy interaction: hit boxes, bounce, thrown items, touch
+  damage, defeat and points, emulator-tested (docs/combat.md).
+* Enemies: 31 regular types with points, reachable hit checks and census
+  speeds (docs/enemies.md).
+* Bosses: health, hit weights (Normal and Hard) and end condition for
+  all six, each beaten in the emulator. The 2-3 frog-kicking mechanism
+  is traced. Patterns and timings observed (docs/bosses.md;
+  boss_fight.py, boss_pattern.py).
+
+Open: the code meaning of each boss state, and patterns while the
+player moves; per-enemy movement descriptions; player states `$2D`/`$2E`
+(setter not traced).
 
 ## M4 — Asset pipeline ✅
 `make extract` produces, from the user's ROM, into the git-ignored

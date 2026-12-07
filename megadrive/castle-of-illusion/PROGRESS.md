@@ -3,7 +3,7 @@
 Last updated: 2026-12-07. Supported ROM: USA/Europe rev 00,
 SHA-256 `2d535ff7eda650a64a9093ba6fabf8d5ac87801b898a76b591db41a1c8e47c4f`.
 
-## M3 gameplay and M4 assets, 2026-12-07
+## M3 and M4 complete, 2026-12-07
 
 * M4 complete: `make extract` exports every round (maps, collision,
   objects, palettes, art loads, plane PNGs), enemy, boss and player
@@ -19,6 +19,9 @@ SHA-256 `2d535ff7eda650a64a9093ba6fabf8d5ac87801b898a76b591db41a1c8e47c4f`.
   all six. `boss_fight.py` beats each one in the emulator.
   Normal and Hard both checked.
   The 2-3 statue is beaten by kicking its frogs into it.
+* Player states (docs/player.md): the 51-entry table mapped; trigger
+  zones `$0F` (2-0 water) and `$8F` (3-1) transport the player
+  (emulator).
 * Regular enemies (docs/enemies.md): 31 types with rounds, points, the
   hit checks their code reaches and census speeds; bounce confirmed in
   the emulator for 8 of them.
