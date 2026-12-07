@@ -27,6 +27,11 @@ The SHA-256 of the uncompressed JSON lines identifies a recording; the
 digests depend on the ROM and on the emulator core (the reference core:
 Genesis Plus GX as found by libretro_host.find_core). Recordings are
 derived from the user's ROM and stay in build/ (git-ignored).
+
+Beside each recording: NAME.ram0, the 64 KiB work RAM ($FF0000-$FFFFFF,
+68000 byte order) before the first frame, which the native engine loads
+its start state from; with --ram-log, NAME.ram.gz holds the RAM after
+every frame. Neither is part of the digest.
 """
 
 from __future__ import annotations
@@ -103,8 +108,10 @@ def sample(r):
                      if s != PLAYER and w(s)]}
 
 
-def record(h, sc):
-    """Returns the recording as JSON lines (str)."""
+def record(h, sc, ram_log=None):
+    """Returns the recording as JSON lines (str). The work RAM before the
+    first frame is kept in record.ram0; with
+    ram_log (a list) every frame's RAM after the frame is appended."""
     start = sc["start"]
     if start == "power_on":
         h.load_state(h.boot_state)
@@ -115,6 +122,7 @@ def record(h, sc):
     driver = boss_fight.Driver(int(start[6:])) if sc.get("driver") == "boss_fight" else None
     lh = LoggingHost(h)
     driver_end = None
+    record.ram0 = h.ram()
     lines = [json.dumps({"scenario": sc, "start_state": {"gs": h.u16(0xF300), "stage": h.u16(0xFF42)}},
                         sort_keys=True, separators=(",", ":"))]
     for f in range(sc["frames"]):
@@ -135,7 +143,10 @@ def record(h, sc):
         if driver:
             driver.observe(h)
         rec = {"f": f, "keys": k, "pokes": lh.log}
-        rec.update(sample(h.ram()))
+        r = h.ram()
+        if ram_log is not None:
+            ram_log.append(r)
+        rec.update(sample(r))
         lines.append(json.dumps(rec, sort_keys=True, separators=(",", ":")))
     return "\n".join(lines) + "\n"
 
@@ -165,6 +176,8 @@ def main(argv=None):
     ap.add_argument("command", choices=["record", "check", "hashes"])
     ap.add_argument("names", nargs="*")
     ap.add_argument("--out", default=str(ROOT / "build" / "reference"))
+    ap.add_argument("--ram-log", action="store_true",
+                    help="also write NAME.ram.gz: every frame's 64 KiB work RAM (debugging divergences)")
     args = ap.parse_args(argv)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -173,8 +186,14 @@ def main(argv=None):
     known = json.loads(HASHES.read_text()) if HASHES.exists() else {}
     digests, bad = {}, []
     for sc in chosen:
-        text = record(h, sc)
+        log = [] if args.ram_log else None
+        text = record(h, sc, log)
         d = digest(text)
+        if args.command in ("record", "hashes"):
+            (out / f"{sc['name']}.ram0").write_bytes(record.ram0)
+            if log is not None:
+                with gzip.open(out / f"{sc['name']}.ram.gz", "wb", compresslevel=3) as fh:
+                    fh.write(b"".join(log))
         digests[sc["name"]] = d
         if args.command in ("record", "hashes"):
             with gzip.open(out / f"{sc['name']}.jsonl.gz", "wt", compresslevel=6) as fh:

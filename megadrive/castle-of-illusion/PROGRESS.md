@@ -3,6 +3,28 @@
 Last updated: 2026-12-07. Supported ROM: USA/Europe rev 00,
 SHA-256 `2d535ff7eda650a64a9093ba6fabf8d5ac87801b898a76b591db41a1c8e47c4f`.
 
+## M7 started, 2026-12-07
+
+* Decision: the native game state is the original's work RAM image;
+  routines are hand-translated from the disassembly (no CPU/VDP
+  emulation) and compared byte for byte with the ROM routine executed on
+  the same RAM (docs/native-engine-architecture.md, "Game state",
+  "Verifying translated routines").
+* `make routine-cases` builds the cases: every in-round frame of the 33
+  reference scenarios (27,477) plus 40,000 fuzzed states; the expected
+  RAM comes from the ROM routine in Unicorn. Coverage of the ROM
+  routine's reachable instructions is reported (build/m7/*.coverage.json).
+* Player object (`native/gameplay/src/player.rs`: PlayerHandler and all
+  it calls except the camera): 67,477/67,477 cases identical, none
+  reaching an untranslated path; 2,201 of 2,361 reachable instructions
+  executed (the rest: listed in ROADMAP M7; part of it is a static
+  over-approximation through the shared jump at $00BEDE).
+* Found on the way: Unicorn mis-decodes memory-form ASx/LSx (the one use
+  in the ROM, $00BD7A, is now executed by routine_runner itself; test
+  pins the bug); the animation compares at $00C4D6/$00C522 read stale
+  bits of d1, which the translation models.
+* Next: the camera ($00F6E4), then the object runner and object types.
+
 ## M5 complete, 2026-12-07
 
 * Reference runs: 33 scenarios (attract, forest run and move set, the

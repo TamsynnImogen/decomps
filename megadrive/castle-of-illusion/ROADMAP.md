@@ -82,9 +82,21 @@ whose art is supplied by other code are not drawn.
 | Input devices, audio output | ✅ keyboard + gamepads → `Buttons`; audio stream (S16 stereo); headless test + real Wayland/PulseAudio probe |
 | Frontend | ✅ `coi` round viewer: user's ROM → static round planes (matching the Python renderer for all 58 planes) in a window at the NTSC fixed step; headless screenshot test |
 
-## M7 — Native gameplay ⬜
-Behavioural specs from M3, independent implementation, regression vs M5
-reference traces, classic presentation. Depends on M3, M4, M5, M6.
+## M7 — Native gameplay 🟡
+Game state as the original work RAM image, routines hand-translated from
+the disassembly and checked call for call against the ROM routines
+(docs/native-engine-architecture.md, "Game state"), then regression vs
+the M5 reference runs, classic presentation. Depends on M3, M4, M5, M6.
+
+| Item | State |
+|---|---|
+| Game state (RAM image, ROM tables), per-call ROM comparison (`make routine-cases`, recorded + fuzzed cases, coverage report) | ✅ |
+| Player object (PlayerHandler $00AEA2 and everything it calls, without the camera) | ✅ translated; 67,477 cases identical; 93% of its statically reachable instructions executed by the cases. Not yet exercised: type-4 slope continuation, slide-to-fall, end of a scripted route, floor type 3, ceiling type 7, wall types 3/4/5/7 |
+| Camera and scrolling ($00F6E4: clamps, dead zone, plane scroll, parallax, per-round scroll routines) | ⬜ |
+| Object runner and object types (enemies, items, platforms, bosses) | ⬜ |
+| Round flow (game states, spawning, round start/end, HUD, score) | ⬜ |
+| End-to-end: reproduce the reference runs from their start RAM (`reference_diff.py`) | ⬜ |
+| Classic presentation (sprites, planes, palettes from the RAM image) and audio | ⬜ |
 
 ## M8 — Modern enhancements ⬜
 Widescreen (design in docs/native-engine-architecture.md), HD

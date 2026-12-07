@@ -4,7 +4,7 @@ ifeq ($(wildcard $(PY)),)
 PY      := python3
 endif
 
-.PHONY: extract help setup inspect disasm verify test native-test native-test-all reference reference-check
+.PHONY: extract help setup inspect disasm verify test native-test native-test-all reference reference-check routine-cases
 
 help:
 	@echo "make setup        - local toolchain + Python venv (no root needed)"
@@ -16,6 +16,7 @@ help:
 	@echo "make native-test  - run the Rust engine tests"
 	@echo "make reference   - record the reference runs into build/reference (local only)"
 	@echo "make reference-check - re-record them and compare with the committed digests"
+	@echo "make routine-cases - ROM-routine test cases for the native port into build/m7 (local only)"
 	@echo "Generated output lives in build/ and disassembly/*/generated/;"
 	@echo "delete those folders by hand to start clean."
 
@@ -53,3 +54,7 @@ reference:
 
 reference-check:
 	$(PY) tools/trace_analyser/reference_runs.py check
+
+routine-cases:
+	$(PY) tools/trace_analyser/routine_cases.py
+	$(PY) tools/trace_analyser/routine_cases.py --fuzz 40000

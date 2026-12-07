@@ -1,7 +1,10 @@
 # Native engine architecture
 
 Status: foundation in place (engine, assets, modding, platform, frontend).
-The `coi` binary shows rounds rebuilt from the user's ROM; gameplay is M7.
+The `coi` binary shows rounds rebuilt from the user's ROM. Gameplay (M7)
+has started: the player object up to the camera is translated and
+matches the ROM call for call (below, "Game state" and "Verifying
+translated routines").
 
 ## Principles
 
@@ -27,7 +30,7 @@ The `coi` binary shows rounds rebuilt from the user's ROM; gameplay is M7.
 |---|---|---|
 | `coi-engine` (`native/engine`) | **started** | fixed point, RNG, timestep, input, replay/divergence. No dependencies. |
 | `coi-modding` (`native/modding`) | **started** | manifests, versions, dependency resolution, load order, asset overlay, profile |
-| `coi-gameplay` | planned | player, objects, collision, camera, levels; depends only on `coi-engine` + definitions |
+| `coi-gameplay` (`native/gameplay`) | **started** | game state (work RAM image), player (translated), collision, camera, objects, levels; depends only on `coi-engine` (tests also use `coi-assets` to find the ROM) |
 | `coi-assets` (`native/assets`) | **started** | ROM validation (SHA-256), format decoders, asset cache build/validate/rebuild |
 | `coi-render` | planned | renderer abstraction + classic/enhanced/HD modes |
 | `coi-audio` | planned | music/SFX playback: original-driver-faithful synthesis or replacement streams |
@@ -39,6 +42,65 @@ platform ──► render, audio ──► gameplay ──► engine
      │                              ▲
      └──────────► assets ◄── modding┘
 ```
+
+## Game state
+
+Decision (M7): the simulation state **is the original's 64 KiB work RAM
+image** (`coi_gameplay::state::Ram`, $FF0000-$FFFFFF in 68000 byte
+order) with named accessors (`state::addr`, `state::obj`), and gameplay
+routines are **hand-translated from the disassembly** into ordinary Rust
+functions, one per ROM routine, named after it. Tables (animations, hit
+boxes, start positions, palettes) are read from the user's ROM at run
+time, never copied into the repository.
+
+Why: it keeps principle 2 exact by construction (every field has the
+original's width, wrapping and layout), lets any recorded or saved RAM
+state of the original be loaded and stepped, and makes every routine
+testable byte for byte against the ROM (next section). It is still not
+an emulator: there is no CPU, VDP, DMA or interrupt model, and the
+translated code is structured Rust (loops, matches, named fields), not
+an instruction interpreter.
+
+Where the original's result depends on stale register contents the
+translation models just that register. The only such place so far:
+the player animation compares at $00C4D6 and $00C522 compare a word of
+d1 after loading only a byte into it, so bits 8-15 are left over from
+earlier code (usually a platform box coordinate from $0091A6).
+`Game::d1` follows d1 through the routines that can run before those
+compares in the same call; the fuzzed cases include states where it
+matters (removing it makes 117 recorded cases differ).
+
+Paths not translated yet call `Game::untranslated(name)`; the caller can
+see that the call is incomplete.
+
+## Verifying translated routines
+
+`make routine-cases` (tools/trace_analyser/routine_cases.py) builds test
+cases for a routine:
+
+* **Recorded**: every reference scenario is replayed in the emulator; for
+  each in-round frame, the RAM after the previous frame (with that
+  frame's joypad bytes) is an input state.
+* **Fuzzed**: recorded inputs with the fields the routine reads
+  perturbed (state, animation, velocities, input, flags), the player put
+  on map blocks of the rarer collision types and on platform objects.
+
+The expected output of each case is the RAM the **ROM routine** leaves
+when executed on that input in Unicorn (routine_runner.py; PlaySound
+and, for `player_body`, the camera are stubbed). `native/gameplay/tests/
+routine_cases.rs` runs the translation on every case and requires
+identical RAM. The generator also writes `build/m7/ROUTINE.coverage.json`:
+which statically reachable ROM instructions the cases executed, so the
+paths that are *not* yet compared are known.
+
+Unicorn decodes memory-form ASL/ASR/LSL/LSR wrongly (arithmetic vs
+logical taken from the addressing-mode bits); routine_runner executes the
+one such instruction in the ROM, $00BD7A, itself (tests/unit/
+test_routine_runner.py). It was found because the fuzzed cases disagreed
+with the translation there.
+
+Status (2026-12-07), routine `player_body` (PlayerHandler $00AEA2 without
+the camera $00F6E4): see PROGRESS.md for the current counts.
 
 ## Frame model
 

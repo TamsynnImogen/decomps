@@ -8,3 +8,6 @@ publish.workspace = true
 
 [dependencies]
 coi-engine = { path = "../engine" }
+
+[dev-dependencies]
+coi-assets = { path = "../assets" }

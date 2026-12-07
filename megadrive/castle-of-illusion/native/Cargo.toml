@@ -10,3 +10,8 @@ edition = "2021"
 license = "MIT OR Apache-2.0"
 version = "0.1.0"
 publish = false
+
+# tests/routine_cases.rs replays ~70k cases of 64 KiB RAM; optimise the
+# gameplay crate even in test builds.
+[profile.dev.package.coi-gameplay]
+opt-level = 2

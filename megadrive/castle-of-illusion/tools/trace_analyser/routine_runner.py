@@ -25,6 +25,14 @@ import unicorn as uc
 from unicorn import m68k_const as m
 
 RAM_SIZE = 0x10000
+# Unicorn (QEMU) decodes memory-form ASL/ASR/LSL/LSR wrongly: it takes the
+# arithmetic/logical choice from opcode bit 3 (part of the addressing
+# mode) instead of bits 9-10, so e.g. asr.w (d16,An) shifts logically and
+# lsr.w (An) arithmetically (shown by tests/unit/test_routine_runner.py).
+# These are all such instructions in the ROM (test_memory_shift_list
+# checks the list against the disassembly); the runner executes them
+# itself.
+MEMORY_SHIFTS = (0x00BD7A,)   # asr.w (0x18,a0) in PlayerMoveAndCollide
 BOOT_VDP_REGS = 0x00ACC6
 RETURN_SENTINEL = 0x000100   # inside the ROM header: never executed
 STACK_TOP = 0xFFFFFE00
@@ -152,6 +160,29 @@ class RoutineRunner:
                              self._on_io, begin=start, end=end)
         self.mu.hook_add(uc.UC_HOOK_CODE, self._on_code)
         self.vdp = MiniVdp(self) if vdp else None
+        for a in MEMORY_SHIFTS:
+            self.mu.hook_add(uc.UC_HOOK_CODE, self._memory_shift, begin=a, end=a)
+
+    def _memory_shift(self, mu, addr, size, _):
+        """ASx/LSx.w by one on (d16,An), as a 68000 does it."""
+        op = int.from_bytes(mu.mem_read(addr, 2), "big")
+        kind, left, mode, reg = op >> 9 & 3, op >> 8 & 1, op >> 3 & 7, op & 7
+        if op & 0xF0C0 != 0xE0C0 or kind > 1 or mode != 5:
+            raise RuntimeError(f"${addr:06X}: memory shift form ${op:04X} not handled")
+        disp = int.from_bytes(mu.mem_read(addr + 2, 2), "big", signed=True)
+        ea = (mu.reg_read(_AREGS[reg]) + disp) & 0xFFFFFFFF
+        v = int.from_bytes(mu.mem_read(ea, 2), "big")
+        if left:
+            out, carry = v << 1 & 0xFFFF, v >> 15
+            overflow = kind == 0 and (v ^ out) & 0x8000 != 0
+        else:
+            out = (v >> 1) | (v & 0x8000 if kind == 0 else 0)
+            carry, overflow = v & 1, False
+        mu.mem_write(ea, out.to_bytes(2, "big"))
+        sr = mu.reg_read(m.UC_M68K_REG_SR) & ~0x1F
+        sr |= (0x11 if carry else 0) | (8 if out & 0x8000 else 0) | (4 if out == 0 else 0) | (2 if overflow else 0)
+        mu.reg_write(m.UC_M68K_REG_SR, sr)
+        mu.reg_write(m.UC_M68K_REG_PC, addr + 4)
 
     def _on_io(self, mu, access, addr, size, value, _):
         pc = mu.reg_read(m.UC_M68K_REG_PC)
