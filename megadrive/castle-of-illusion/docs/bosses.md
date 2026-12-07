@@ -1,4 +1,4 @@
-# Bosses — confirmed (health, how hits count, end), not yet done (attack patterns)
+# Bosses — confirmed (health, how hits count, end), observed (patterns)
 
 Each boss keeps its health, or a hit count, in one byte of its slot.
 `tools/trace_analyser/boss_fight.py` fights every boss in the emulator and
@@ -71,7 +71,51 @@ px/frame toward the player's side (`$0119B4`). On Hard the counter
 restarts at 1–4 (`$011A3A`). A bounce or item on a frog in state 7 also makes every
 minion jump (state 4, `$011AA2`) before the frog flips over as above.
 
+## Patterns — observed (emulator), not yet tied to the code state by state
+
+`tools/trace_analyser/boss_pattern.py` runs each boss round for 3,000
+frames with the player standing at the start, kept alive, with no input.
+It logs the boss slot's state changes and every object created. Bosses
+that react to the player's position were seen from that one position
+only. Durations are in frames.
+
+* **0-5 `$D9` tree face.** After a short intro it repeats a cycle of
+  about 424 frames: states 3 (20), 4 (20), 5 (62), 6 (71, moves left to
+  x ≈ 176), 7 (111, back at x ≈ 383), 8 (20), 9 (120). At the start of
+  state 7, five acorns (`$DA`) fall from the top of the screen at
+  different x. They burst on the ground (`$03`) about 104 frames later.
+* **1-3 `$D2` spring legs with `$D3`/`$D4`.** The intro takes 453 frames
+  (states 1–3). The boss then hops: state 4 (81), 5 (6), 6 (6), moving
+  between x 258 and 271. After two or three hops it enters 7 (66), 8 (4),
+  9 (284). Boxing gloves (`$D5`) appear at the screen sides (x 160 and
+  544, y 188) and throw a stream of rings (`$D6`), one every 4 frames,
+  15 per glove. Sixteen spring-stack objects (`$D7`) were created during
+  the run.
+* **2-3 `$DB` statue.** With nobody kicking frogs the statue stays in
+  state 3 (see above). A frog (`$DD`) appears at frame 328. Every 332
+  frames it spawns three minions (`$CE`), 48 px further left each time
+  as it hops toward the player.
+* **3-9 `$CB`.** The cycle is about 700 frames and moves between x ≈ 3,505
+  and 3,780: states 1 (64), 2 (54, rises), 4–6 (25), 7 (78–120),
+  8 (1), 9 (32–96), then sometimes 11 (51) and 12 (40) before 7 again.
+  Striped shots (`$CD`) come in bursts of 16, one every 7–8 frames
+  (130 in 3,000 frames).
+* **4-3 `$CA`/`$C9`/`$C8`.** The upper part alternates between states 1
+  and 3 on a 129-frame cycle (101–154). The whole boss walks toward the
+  player (x 320 → 48, where the player stands) and stays there. Nothing
+  is spawned; its danger is contact. The head can be hit only in its
+  state 4 (above).
+* **5-0 `$E1` witch.** Intro: states 1 (161), 2 (30), 3 (60), 4 (30).
+  Then a cycle of about 604 frames: 5 (80), 6 (96), 7 (24), 8 (140),
+  10 (120), 11 (120), 12 (24). In state 12 she moves to another of
+  three places: (352, 272), (240, 336), (464, 336). As state 5 starts,
+  four green skull ghosts of each type (`$E3`, `$E6`, `$E7`) appear at
+  four points around her, and the palette flashes (`$ED`). The flash
+  comes again at state 8.
+
 ## Not yet done
 
-* Attack patterns and phases (the state tables are listed in
-  `docs/objects.md`; timings not measured).
+* The meaning of each boss state in the code (the timings above are
+  observed, not read from the state routines).
+* Patterns while the player moves or attacks (the bosses that aim at
+  the player were only seen with him standing at the start).

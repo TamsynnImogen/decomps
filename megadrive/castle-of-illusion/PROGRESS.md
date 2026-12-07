@@ -22,7 +22,7 @@ SHA-256 `2d535ff7eda650a64a9093ba6fabf8d5ac87801b898a76b591db41a1c8e47c4f`.
 * Regular enemies (docs/enemies.md): 31 types with rounds, points, the
   hit checks their code reaches and census speeds; bounce confirmed in
   the emulator for 8 of them.
-  Open: attack patterns.
+  Patterns (state timings, projectiles) recorded with the player idle.
 
 ## M2 complete, 2026-12-07
 
