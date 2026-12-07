@@ -148,8 +148,9 @@ have no creator; they are listed under [Not seen in play](#not-seen-in-play).
   handler is shared with a named type.
 * **tentative**: the name is a judgement from a small or unclear sprite or
   from behaviour.
-* **unknown**: nothing drawn and no behaviour that identifies it (6
-  types, 5 of them unused).
+* **unknown**: nothing drawn and no behaviour that identifies it. No
+  type is left in this class: the last six were resolved by reading
+  their handlers and, for `$A9`, watching it on screen.
 
 Most scene-script objects are invisible controllers built on three
 helpers (static read):
@@ -261,12 +262,12 @@ lifetime.
 | `$59` | `$0024A8` | no sprite; creates `$5A`/`$5B` (2-1) | placed 2-1; play: 2-1 | — | strong |
 | `$5A` | `$0023A0` | falling water column (short) | play: 2-1 | `$59` | strong |
 | `$5B` | `$002444` | falling water column (tall) | play: 2-1 | `$59` | strong |
-| `$5D` | `$00260E` | no creator; when forced, GameState becomes 0 within 25–43 frames | only when forced | — | unknown |
+| `$5D` | `$00260E` | not a handler: the entry points 18 bytes into `sub_0025FC` (state routine of another type, table `$0024BE`), at its `bcs`/`move.b #1,(3,a0)` tail; no creator; when forced, GameState becomes 0 within 25–43 frames | only when forced | — | unused (strong) |
 | `$5F` | `$002ADC` | animated, plays sound `$B2`; no creator | only when forced | — | tentative |
-| `$60` | `$002DB8` | no creator; when forced, GameState becomes 0 | only when forced | — | unknown |
+| `$60` | `$002DB8` | not a handler: the entry points at the closing `rts` of the routine before `Obj51_Spider`; no creator; when forced, GameState becomes 0 | only when forced | — | unused (strong) |
 | `$61` | `$002F06` | plays sound `$A8`; no creator; GameState becomes 0 when forced | only when forced | — | tentative |
 | `$62` | `$001F9C` | sparkles: four created when the 4-3 boss is beaten | play: 4-3 (census, boss hit counter `+$2A` set to 15) | `$C8` at `$013E18` | strong |
-| `$64` | `$0020C6` | no creator; when forced, GameState becomes 0 | only when forced | — | unknown |
+| `$64` | `$0020C6` | not a handler: the entry points at the timer-setting tail of the state routine before `sub_0020CE` (`move.w #$3C,(+$22)`; `rts`); no creator; when forced, GameState becomes 0 | only when forced | — | unused (strong) |
 | `$65` | `$002138` | green block | placed 4-0; seen: boss runs; play: 4-0 | — | strong |
 | `$6A` | `$00202A` | piston / screw | placed 4-2; play: 4-2 | — | strong |
 | `$6B` | `$0079B4` | toy soldier variant (created by `$A8`) | seen: attract | `$A8` | tentative |
@@ -319,7 +320,7 @@ lifetime.
 | `$A6` | `$007A4E` | creates objects | script: opening castle scene; seen: attract | scene script (`$00A276`) | tentative |
 | `$A7` | `$007868` | hooded witch (opening scene) | script: opening castle scene; seen: attract | scene script (`$00A276`) | strong |
 | `$A8` | `$0075D0` | Mickey jumping (opening scene) | script: opening castle scene; seen: attract | scene script (`$00A276`) | strong |
-| `$A9` | `$00793C` | small fragment created by `$A7` | seen: attract | `$A7` | unknown |
+| `$A9` | `$00793C` | the hooded figure's talking mouth: an overlay 4 px left and 12 px above `$A7` with the same art (animation 28) whose display bit (+2 bit 2) toggles every 8 frames while she speaks; `$A7` hides it when she stops (`$00792C`) | script: opening castle scene (state `$2A`, seen on screen) | `$A7` (`$0078D4`) | strong |
 | `$AA` | `$007C18` | palette fade: line 1 to black | seen: attract | `$A8` | strong |
 | `$AB` | `$007BCE` | palette fade: line 3 in | script: opening castle scene; seen: attract | scene script (`$00A276`) | strong |
 | `$AC` | `$007404` | palette: line 3 back from white (mode 14) | script: witch-defeated scene; seen: ending run | scene script (`$00A276`) | strong |
@@ -371,8 +372,8 @@ lifetime.
 | `$DC` | `$011682` | 2-3 boss, statue body | seen: between levels; play: 2-3 | `$DB` | strong |
 | `$DD` | `$011814` | 2-3 boss, frog creature | seen: between levels; play: 2-3 | `$DE` | strong |
 | `$DE` | `$011C28` | stone rubble | seen: between levels; play: 2-3 | `$DB` | strong |
-| `$DF` | `$011D14` | no creator; handler next to the 2-3 boss's; art not loaded when forced | only when forced | — | unknown |
-| `$E0` | `$011D42` | no creator; handler next to the 2-3 boss's; art not loaded when forced | only when forced | — | unknown |
+| `$DF` | `$011D14` | a still piece of the 2-3 stone-statue boss art: sets animation 6 of `dat_055542` (the animation `ObjDB`/`ObjDC`/`ObjDE_StoneRubble` use) and then does nothing (state 1 is `rts`); no creator; art not loaded when forced outside 2-3 | only when forced | — | unused (strong) |
+| `$E0` | `$011D42` | identical to `$DF` (same setup, separate copy of the code) | only when forced | — | unused (strong) |
 | `$E1` | `$01051A` | final boss (witch) | placed 5-0; seen: ending run; play: 5-0 | — | confirmed |
 | `$E2` | `$01109C` | palette flash: line 3 to white and back | seen: ending run | `$D0` | strong |
 | `$E3` | `$010BF2` | green skull ghost (witch's magic) | seen: ending run; play: 5-0 | — | strong |
@@ -392,8 +393,8 @@ lifetime.
 |---|---|---|
 | `$36`, `$3B`, `$49`, `$4A`, `$C3`, `$E8` | They share a handler with a named type (`$3554` soldier, `$2906` ghost, `$45C2` walking tree, `$5C2C`). Nothing creates them: no immediate store, no placement record, no scene script. When forced, they behave like their sibling type but with the wrong art. | unused (strong) |
 | `$19`, `$27` | Handlers among the intro objects (`$6E56`, `$716A`). They are not in any scene script and nothing else creates them. | unused (strong) |
-| `$5D`, `$60`, `$61`, `$64` | Handlers (`$260E`, `$2DB8`, `$2F06`, `$20C6`) have no references. When forced, GameState becomes 0 within 25–43 frames in every stage tried. | unused (strong); the reset is observed, not explained |
-| `$5F`, `$B4`, `$DF`, `$E0` | No references. When forced: `$5F` stays in state 0; `$B4` ends after ~75 frames with nothing drawn; `$DF`/`$E0` draw with art that is not loaded. | unused (strong) |
+| `$5D`, `$60`, `$61`, `$64` | Handlers (`$260E`, `$2DB8`, `$2F06`, `$20C6`) have no references. `$5D`, `$60` and `$64` point into the middle or tail of other routines (stale entries, like the non-code entries `$5C`, `$5E`, `$63` next to them). When forced, GameState becomes 0 within 25–43 frames in every stage tried. | unused (strong); the reset is observed, not explained |
+| `$5F`, `$B4`, `$DF`, `$E0` | No references. When forced: `$5F` stays in state 0; `$B4` ends after ~75 frames with nothing drawn; `$DF`/`$E0` show a still frame of the 2-3 statue boss art (unloaded outside 2-3). | unused (strong) |
 
 Three types first listed here were later reached:
 * `$62`: the 4-3 boss counts hits in `+$2A` (`$013DC0`) and is beaten at

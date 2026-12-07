@@ -604,6 +604,7 @@ note = "48 slots x $40 bytes, run by RunObjectSlots from $0018BE."
 [[symbol]]
 addr = 0xFFFFDC00
 name = "PlayerObject"
+size = 0x40
 kind = "ram"
 confidence = "confirmed"
 note = "The player's $40-byte slot (type id 1). Confirmed in Genesis Plus GX: +$10 X grows while Right is held, +$1C goes negative on jump (tests/integration/test_emulator_frames.py). Run separately after ObjectSlots; art streamed by LoadPlayerArt."
@@ -4210,6 +4211,7 @@ note = "RAM jump stub 19: copy of the jmp at $0004BE (InstallRamVectors copies $
 [[symbol]]
 addr = 0xFFFFF224
 name = "VdpCommandScratch"
+size = 0x4
 kind = "ram"
 confidence = "confirmed"
 note = "Long: VDP command word pair built before each DMA/VRAM write (VBlankHandler and the DMA helpers write it, then send it as two words; $FFF226 is the low word). docs/memory-map.md."
@@ -4700,10 +4702,10 @@ note = "Object handler for type $6A (docs/objects.md): piston / screw"
 
 [[symbol]]
 addr = 0x0020C6
-name = "Obj64_Unused"
+name = "Obj64_StaleEntry"
 kind = "code"
-confidence = "unknown"
-note = "Object handler for type $64 (docs/objects.md): no creator; when forced, GameState becomes 0"
+confidence = "strong"
+note = "Type $64 table entry (docs/objects.md): not a handler; points at a timer-setting tail before sub_0020CE. Unused."
 
 [[symbol]]
 addr = 0x002138
@@ -4742,10 +4744,10 @@ note = "Object handler for type $59 (docs/objects.md): no sprite; creates `$5A`/
 
 [[symbol]]
 addr = 0x00260E
-name = "Obj5D_Unused"
+name = "Obj5D_StaleEntry"
 kind = "code"
-confidence = "unknown"
-note = "Object handler for type $5D (docs/objects.md): no creator; when forced, GameState becomes 0 within 25–43 frames"
+confidence = "strong"
+note = "Type $5D table entry (docs/objects.md): not a handler; points 18 bytes into sub_0025FC. Unused."
 
 [[symbol]]
 addr = 0x002644
@@ -4798,10 +4800,10 @@ note = "Object handler for type $52 (docs/objects.md): spider's thread"
 
 [[symbol]]
 addr = 0x002DB8
-name = "Obj60_Unused"
+name = "Obj60_StaleEntry"
 kind = "code"
-confidence = "unknown"
-note = "Object handler for type $60 (docs/objects.md): no creator; when forced, GameState becomes 0"
+confidence = "strong"
+note = "Type $60 table entry (docs/objects.md): not a handler; points at the closing rts of the routine before Obj51_Spider. Unused."
 
 [[symbol]]
 addr = 0x002DC2
@@ -5316,10 +5318,10 @@ note = "Object handler for type $A7 (docs/objects.md): hooded witch (opening sce
 
 [[symbol]]
 addr = 0x00793C
-name = "ObjA9_WitchFragment"
+name = "ObjA9_HoodedFigureMouth"
 kind = "code"
-confidence = "unknown"
-note = "Object handler for type $A9 (docs/objects.md): small fragment created by `$A7`"
+confidence = "strong"
+note = "Object handler for type $A9 (docs/objects.md): the hooded figure's talking mouth in the opening castle scene, created by $A7; display bit toggles every 8 frames."
 
 [[symbol]]
 addr = 0x0079B4
@@ -5757,17 +5759,17 @@ note = "Object handler for type $DE (docs/objects.md): stone rubble"
 
 [[symbol]]
 addr = 0x011D14
-name = "ObjDF_Unused"
+name = "ObjDF_StatuePieceUnused"
 kind = "code"
-confidence = "unknown"
-note = "Object handler for type $DF (docs/objects.md): no creator; handler next to the 2-3 boss's; art not loaded when forced"
+confidence = "strong"
+note = "Object handler for type $DF (docs/objects.md): still frame (animation 6) of the 2-3 statue boss art; no creator."
 
 [[symbol]]
 addr = 0x011D42
-name = "ObjE0_Unused"
+name = "ObjE0_StatuePieceUnused"
 kind = "code"
-confidence = "unknown"
-note = "Object handler for type $E0 (docs/objects.md): no creator; handler next to the 2-3 boss's; art not loaded when forced"
+confidence = "strong"
+note = "Object handler for type $E0 (docs/objects.md): identical copy of $DF; no creator."
 
 [[symbol]]
 addr = 0x011D70
@@ -5870,6 +5872,7 @@ note = "Object handler for type $CA (docs/objects.md): 4-3 boss, upper part (pla
 [[symbol]]
 addr = 0xFFFF9820
 name = "CameraDeadZone"
+size = 0x8
 kind = "ram"
 confidence = "confirmed"
 note = "4 words from the round header +6: X high, X low, Y high, Y low edges of the camera window in screen pixels (forest: $C0/$80/$90/$38). Read by CameraDeadZoneStep ($00F762). Emulator: tools/reference/camera.py predicts the camera every frame in five stages."
@@ -5973,3 +5976,219 @@ kind = "ram"
 size = 0x40
 confidence = "confirmed"
 note = "Plane B scroll state block, same layout as PlaneStateA."
+
+[[symbol]]
+addr = 0xFFFF9800
+name = "RoundFlags"
+kind = "ram"
+confidence = "strong"
+note = "Per-round flag byte, cleared with $FF9801 by sub_00DC2A at round load. Bit 0: plane B scrolls unclamped (set by the round setup routines $00DCD6..$00E24A; tested by UpdateScroll $00F7B4, docs/levels.md). Bits 1-3: one-shot event flags of individual rounds' scroll routines (e.g. bset #1 at $00D724/$00D890, #2 at $00DA36, #3 at $00D53A/$00DA26)."
+
+[[symbol]]
+addr = 0xFFFF9801
+name = "RoundAltFlag"
+kind = "ram"
+confidence = "tentative"
+note = "Byte cleared at round load ($00DC2C) and by scene code ($07A5DA, $07AABA, $07AD28); toggled each pass by the raster routine at $00FD52; when set, sprite building calls sub_001C56 ($001B70, $001BCE), $00D6A4 negates a scroll step and $00FA1E skips the plane A redraw path. Exact meaning open."
+
+[[symbol]]
+addr = 0xFFFF9806
+name = "AnimVramBase"
+kind = "ram"
+confidence = "confirmed"
+note = "Long: first VRAM address SetupAnimSlots gives to tile animation slots (written by round setup, e.g. $00DF4C = $4DA0; read at SetupAnimSlots)."
+
+[[symbol]]
+addr = 0xFFFF9808
+name = "RoundScrollRoutine"
+kind = "ram"
+confidence = "strong"
+note = "Word from round header +0 (LoadRoundHeader): index into the 13-entry per-round scroll/raster routine table $00F6FE (read by sub_00F6E4). docs/levels.md."
+
+[[symbol]]
+addr = 0xFFFF980C
+name = "MapAttrOr"
+kind = "ram"
+confidence = "strong"
+note = "Long OR-ed into every pair of tile words sub_00F2B4 writes ($00F2E2, $00F2EE): priority/palette bits for a block draw; set from a record at $00F2B0, cleared at $00D6D2."
+
+[[symbol]]
+addr = 0xFFFF9828
+name = "DmaQueueTail"
+kind = "ram"
+confidence = "confirmed"
+note = "Pointer to the $FFFFFFFF terminator of DmaQueue; AnimSlotTick appends entries there ($00F192..$00F1E4)."
+
+[[symbol]]
+addr = 0xFFFF982C
+name = "DmaQueuePending"
+kind = "ram"
+confidence = "confirmed"
+note = "Byte set to 1 when AnimSlotTick queued transfers ($00F1E8); VBlank clears it and calls FlushDmaQueue ($00D01E)."
+
+[[symbol]]
+addr = 0xFFFF982E
+name = "DmaQueue"
+kind = "ram"
+confidence = "confirmed"
+note = "Transfers queued by AnimSlotTick for VBlank, terminated by $FFFFFFFF; sent by FlushDmaQueue ($00F1F0). docs/memory-map.md."
+
+[[symbol]]
+addr = 0xFFFF9870
+name = "RoundScratch"
+kind = "ram"
+size = 0x20
+confidence = "strong"
+note = "Per-round work bytes for the level scroll/palette routines; the 64 bytes from here are cleared by sub_0094A6 at round load ($00DC34). The same offsets mean different things in different rounds (e.g. $FF9876 is a byte timer at $00D568 and a word routine index at $00D808), so fields are not named."
+
+[[symbol]]
+addr = 0xFFFF9890
+name = "PaletteFadeScript"
+kind = "ram"
+confidence = "strong"
+note = "Long: pointer to the round's table of palette-fade scripts (set at $00DC54 = dat_00F660). StartPaletteFade ($00F5E2) picks entry d0 from it."
+
+[[symbol]]
+addr = 0xFFFF9894
+name = "PaletteFadeChannels"
+kind = "ram"
+size = 0x12
+confidence = "strong"
+note = "Three 6-byte palette-fade channels (fields at +4 delay, +5 reload, +6 count, +7 first colour, +8 active, +9 ... relative to $FF9890 + 6k), stepped every frame by PaletteFadeTick ($00F512) towards PaletteTarget; cleared by sub_00F650."
+
+[[symbol]]
+addr = 0xFFFFF40C
+name = "SceneScriptIndex"
+kind = "ram"
+confidence = "strong"
+note = "Byte: index of the next entry in the story-scene script (incremented at $00A28A, compared with SceneScriptLast by sub_00A20A/sub_00A242; reset to 0 when a scene starts, $00A0D2/$00A124/$00A18A). At $009CFC a value >= $1F on the title sends GameState 8."
+
+[[symbol]]
+addr = 0xFFFFFF4A
+name = "SceneScriptLast"
+kind = "ram"
+confidence = "strong"
+note = "Byte limit compared with SceneScriptIndex ($00A212, $00A246); reset with it; written by SelectSceneScript and SetLevelRoundFromStage."
+
+[[symbol]]
+addr = 0x00F512
+name = "PaletteFadeTick"
+kind = "code"
+confidence = "strong"
+note = "Steps up to three palette-fade channels (PaletteFadeChannels) one colour nibble towards PaletteTarget per period."
+
+[[symbol]]
+addr = 0x00F5E2
+name = "StartPaletteFade"
+kind = "code"
+confidence = "strong"
+note = "d0 = script index in PaletteFadeScript: starts the first free fade channel (channels at 12, 6, 0)."
+
+[[symbol]]
+addr = 0xFFFFF447
+name = "PlayerHanging"
+kind = "ram"
+confidence = "strong"
+note = "Byte: 1 while Mickey hangs from a vine/rope object. Set with HangObject by Obj0B_HangingVineRope ($000AC0); tested by sub_00B6DC and the input handlers ($0092E0, $00932A); cleared on release ($00AF16, $00B244)."
+
+[[symbol]]
+addr = 0xFFFFF230
+name = "HangObject"
+kind = "ram"
+confidence = "strong"
+note = "Long: the object Mickey is hanging from (stored at $000AC6, read at $00B208/$00B72E for its position)."
+
+[[symbol]]
+addr = 0xFFFFF448
+name = "HangCooldown"
+kind = "ram"
+confidence = "strong"
+note = "Byte: frames before a rope can be grabbed again; set to 8 on letting go ($00B6F0), counted down at $00B728; the rope ignores Mickey while non-zero ($000AB2, $000AD2)."
+
+[[symbol]]
+addr = 0xFFFFF458
+name = "PlayerSprung"
+kind = "ram"
+confidence = "strong"
+note = "Byte set to 1 by springs (Obj06_Spring $000642, ObjD7_SpringStack $012FBA, which also clear FloorContact and play sound $AD); consumed by bclr at $00B970."
+
+[[symbol]]
+addr = 0xFFFFF457
+name = "WallHit"
+kind = "ram"
+confidence = "tentative"
+note = "Byte set to 1 by the wall probe exits sub_00C0B2 / sub_00C114 (ProbeWallLeft/Right) and consumed by bclr at $00BD54 after ProbeWallRight."
+
+[[symbol]]
+addr = 0xFFFF0000
+name = "BlockDefsA"
+kind = "ram"
+size = 0x800
+confidence = "confirmed"
+note = "Plane A 16x16 block definitions, 4 VDP name-table words per block (docs/levels.md; render_round.py reproduces the planes from them, checked cell for cell in the emulator)."
+
+[[symbol]]
+addr = 0xFFFF0800
+name = "BlockDefsB"
+kind = "ram"
+size = 0x800
+confidence = "confirmed"
+note = "Plane B 16x16 block definitions, same layout as BlockDefsA."
+
+[[symbol]]
+addr = 0xFFFFA000
+name = "CollisionTypeBank"
+kind = "ram"
+confidence = "strong"
+note = "Enigma block $00EF28 (map-table entry 68) decompressed here: a word offset index, then 256-byte collision type tables; LoadCollisionTypes copies one to CollisionTypes."
+
+[[symbol]]
+addr = 0xFFFF9000
+name = "VScrollTableA"
+kind = "ram"
+confidence = "confirmed"
+note = "Per-line plane A V-scroll values for the raster scene, walked by HBlankCursor (docs/memory-map.md)."
+
+[[symbol]]
+addr = 0xFFFF9180
+name = "VScrollTableB"
+kind = "ram"
+confidence = "confirmed"
+note = "Per-line plane B V-scroll values for the raster scene."
+
+[[symbol]]
+addr = 0xFFFFE800
+name = "DisplayQueueFlagged"
+kind = "ram"
+size = 0x80
+confidence = "strong"
+note = "Word pointers to slots with +2 bit 7 set, queued for sprite building (RunObjectByType; docs/objects.md)."
+
+[[symbol]]
+addr = 0xFFFFE880
+name = "DisplayQueue"
+kind = "ram"
+size = 0x80
+confidence = "strong"
+note = "Word pointers to the other displayed slots, queued for sprite building."
+
+[[symbol]]
+addr = 0xFFFFF272
+name = "ScreenScrollVelY"
+kind = "ram"
+confidence = "strong"
+note = "Long 16.16 added every frame to PlaneA_VScroll, and half of it to PlaneB_VScroll (sub_07B97C; loc_07B98C adds it to both): vertical scroll speed in the bank-$07 screens driven by sub_07B1AC."
+
+[[symbol]]
+addr = 0xFFFFF276
+name = "ScreenScrollVelX"
+kind = "ram"
+confidence = "strong"
+note = "Long 16.16 added to PlaneA_CameraX and half to PlaneB_CameraX ($07B998); set to $18000 / $FFFE8000 / 0 by sub_07B1AC."
+
+[[symbol]]
+addr = 0xFFFFF374
+name = "WindowVPosShadow"
+kind = "ram"
+confidence = "confirmed"
+note = "Word copy of the VDP window vertical position command ($92xx): written with VDP_CTRL at $07AB8C/$07AB94, then stepped by 1 and re-sent ($07B2A6, $07B8C6, $07B8E0) to slide the window."

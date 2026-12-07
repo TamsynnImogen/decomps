@@ -32,11 +32,31 @@ bytes reached as code / bank size.
 Addresses at `$FF8000` and above are mostly accessed with absolute-short
 addressing (`($xxxx).w`, sign-extended to `$FFFFxxxx`).
 
+Coverage: `tools/disassembler/ram_usage.py` lists every absolutely
+addressed location. 282 of 428 locations are named, and 1,928 of 2,346
+references (82%) go to a name or to a member of a sized structure
+(`Name+offset`, e.g. object slots, palettes, plane scroll blocks). What
+is left (`ram_usage.py --unnamed`): 111 game variables with 1–14 uses each
+(mostly flags in the story-scene and between-level code in bank `$07`
+and player sub-states), 32 addresses in the per-round low buffers above,
+and a few raster-scene locals.
+
 | Address | Name | Notes | Confidence |
 |---|---|---|---|
-| `$FF9000` | — | per-line plane A V-scroll table (raster scene) | confirmed |
-| `$FF9180` | — | per-line plane B V-scroll table | confirmed |
-| `$FF9800–$FF98FF` | — | per-level scroll/raster/palette-effect work area; the same addresses mean different things in different levels (e.g. `$FF9876` is a byte timer at `$00D568` and a word routine index at `$00D808`) | strong (reuse); per-address meanings open |
+| `$FF0000` / `$FF0800` | `BlockDefsA` / `BlockDefsB` | 16×16 block definitions of planes A and B, 4 name-table words per block | confirmed |
+| `$FF1400` | `CollisionTypes` | the round's 256-byte block → collision type table | strong |
+| `$FF2000`, `$FF5000`, `$FF7000`… | — | block maps and per-round data: where a plane's map lives comes from the round header, so these are not given fixed names | strong (per-round) |
+| `$FF9000` | `VScrollTableA` | per-line plane A V-scroll table (raster scene) | confirmed |
+| `$FF9180` | `VScrollTableB` | per-line plane B V-scroll table | confirmed |
+| `$FF9800` | `RoundFlags` | bit 0 plane B unclamped; bits 1–3 one-shot flags of round scroll routines | strong |
+| `$FF9801` | `RoundAltFlag` | toggled by the raster routine; switches sprite and scroll paths | tentative |
+| `$FF9806` | `AnimVramBase` | VRAM for tile animation slots | confirmed |
+| `$FF9808` | `RoundScrollRoutine` | round header +0, table `$00F6FE` | strong |
+| `$FF980C` | `MapAttrOr` | OR-ed into tile words by block draws | strong |
+| `$FF9828`/`$FF982C`/`$FF982E` | `DmaQueueTail`/`DmaQueuePending`/`DmaQueue` | VBlank DMA queue filled by `AnimSlotTick` | confirmed |
+| `$FF9870–$FF988F` | `RoundScratch` | per-round work bytes, cleared at round load; the same offsets mean different things in different rounds (e.g. `$FF9876` is a byte timer at `$00D568` and a word routine index at `$00D808`), so the fields are deliberately not named | strong (reuse) |
+| `$FF9890`/`$FF9894` | `PaletteFadeScript`/`PaletteFadeChannels` | palette fade scripts and three 6-byte channels (`StartPaletteFade` `$00F5E2`, `PaletteFadeTick` `$00F512`) | strong |
+| `$FFA000` | `CollisionTypeBank` | all collision type tables (Enigma block `$00EF28`) | strong |
 | `$FF9810` | `HBlankLine` | line counter, stops after `$C0` | confirmed |
 | `$FF9812` | `HBlankStagedVScroll` | pair written on the next H-int | confirmed |
 | `$FF9816` | `HBlankCursor` | pointer into `$FF9000` | confirmed |
@@ -44,13 +64,18 @@ addressing (`($xxxx).w`, sign-extended to `$FFFFxxxx`).
 | `$FFD000` | `ObjectSlots` | 48 × `$40` bytes | strong |
 | `$FFDC00` | `PlayerObject` | the player's slot, type 1 | confirmed (emulator) |
 | `$FFDC40` | `ObjectSlotsB` | 15 × `$40` bytes | strong |
-| `$FFE800` | — | display queue (flagged slots), word pointers | strong |
-| `$FFE880` | — | display queue (others), word pointers | strong |
+| `$FFE800` | `DisplayQueueFlagged` | display queue (flagged slots), word pointers | strong |
+| `$FFE880` | `DisplayQueue` | display queue (others), word pointers | strong |
 | `$FFEC00` | `HScrollBuffer` | per-line H-scroll, DMA to VRAM `$BC00`/`$AC00` | strong |
 | `$FFD400` (+`$02 $03 $10 $14 $18 $1C $26`) | `Boss…` | slot 16: the boss in stages 4, 8, 12, 22, 26, 27 (emulator); boss code addresses it absolutely | strong |
 | `$FFD440` (+…) | `Boss2…` | slot 17: the boss's second object in those stages | strong |
 | `$FFDC10/14/18/1C` | `PlayerX/Y/VelX/VelY` | player slot fields, 16.16 | confirmed |
 | `$FFF224` | `VdpCommandScratch` | VDP command long built before each DMA | confirmed |
+| `$FFF230`, `$FFF447`, `$FFF448` | `HangObject`, `PlayerHanging`, `HangCooldown` | vine/rope hanging | strong |
+| `$FFF272`/`$FFF276` | `ScreenScrollVelY`/`X` | 16.16 scroll speeds of the bank-`$07` screens (plane B gets half) | strong |
+| `$FFF374` | `WindowVPosShadow` | VDP `$92xx` command, stepped to slide the window | confirmed |
+| `$FFF40C`/`$FFFF4A` | `SceneScriptIndex`/`SceneScriptLast` | story-scene script position and limit | strong |
+| `$FFF457`, `$FFF458` | `WallHit`, `PlayerSprung` | player contact flags | tentative, strong |
 | `$FFF22C` | `Score` | long, binary; matches HUD (emulator) | confirmed |
 | `$FFF320` | `ThrowItems` | word; matches HUD ITEMS (emulator) | confirmed |
 | `$FFF340` | `FadeRequest` | -1 fade out, +1 fade in, 0 idle | strong |

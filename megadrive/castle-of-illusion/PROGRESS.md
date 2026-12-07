@@ -1,7 +1,22 @@
 # Progress
 
-Last updated: 2026-12-06. Supported ROM: USA/Europe rev 00,
+Last updated: 2026-12-07. Supported ROM: USA/Europe rev 00,
 SHA-256 `2d535ff7eda650a64a9093ba6fabf8d5ac87801b898a76b591db41a1c8e47c4f`.
+
+## M2 complete, 2026-12-07
+
+* RAM symbols can carry a size; operands inside a sized structure print
+  as `Name+offset` and count as named. Structures now named and sized:
+  object slots, player slot, palettes, sprite and H-scroll buffers, plane
+  scroll state blocks, block definitions, display and DMA queues, the
+  per-round `$FF98xx` area (round flags, animation VRAM, scroll routine,
+  palette-fade channels, round scratch). 282 of 428 locations, 1928 of
+  2346 references (82%); the regression floor follows.
+* The last six unknown object types are resolved: `$A9` is the hooded
+  figure's talking mouth in the opening castle scene (seen on screen);
+  `$5D`, `$60`, `$64` are stale table entries pointing into other
+  routines; `$DF`/`$E0` are unused still frames of the 2-3 statue boss.
+  Open: why forcing `$5D`/`$60`/`$61`/`$64` resets the game.
 
 ## Core systems (M2) and coverage (M5), 2026-12-06 (late)
 

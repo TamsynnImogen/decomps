@@ -10,13 +10,13 @@ Vectors, reset, hardware init, VBlank, HBlank, main loop. Cold boot and
 frame-sync cadence confirmed in the emulator; the H-int raster scene
 (state `$10`) is the room flip of level 1 round 2, reached in a run.
 
-## M2 — Core systems 🔶
+## M2 — Core systems ✅
 | Item | State | Depends on |
 |---|---|---|
-| Object management | 🔶 slot layout known; every handler named (ObjXX_…); 217 types catalogued in docs/objects.md (3 confirmed, 180 strong, 24 tentative, 6 unknown, 4 unused) | — |
+| Object management | ✅ slot layout, dispatch and display queues documented; every type id resolved: 217 types in docs/objects.md (3 confirmed, 181 strong, 24 tentative names, 9 unused incl. 3 stale table entries; none unknown). Behaviour of individual enemies and bosses is M3 | — |
 | Game states | ✅ all 24 identified on screen (docs/hardware/boot-and-interrupts.md) | — |
 | Timing | ✅ frame sync, lag frames | — |
-| Memory structures | 🔶 RAM map: 105 of 428 absolutely addressed locations named, 58% of references (tools/disassembler/ram_usage.py) | — |
+| Memory structures | ✅ every fixed buffer and structure named and sized (slots, palettes, sprite/scroll buffers, plane state, DMA queue, per-round area; per-round map buffers deliberately left unnamed); 282 of 428 locations, 82% of references (ram_usage.py; regression floor). Remaining: single-purpose flags in scene and player sub-state code, listed by `ram_usage.py --unnamed` | — |
 | Input | ✅ pad read, player mapping, options (docs/input.md) | — |
 | Graphics interface (DMA queue, VRAM layout) | ✅ both register sets, VRAM map (planes checked in the emulator), DMA paths (docs/memory-map.md) | — |
 | Audio interface (68k → Z80 mailbox) | ✅ commands, tables, timing (docs/sound.md) | — |
