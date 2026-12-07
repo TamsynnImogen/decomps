@@ -35,7 +35,8 @@ Done: compression formats (Nemesis, Enigma) and palettes verified against
 the ROM; inventory with evidence; deterministic extraction of tiles,
 tilemaps, palettes (docs/assets.md). Sprite mappings and animation
 format done (docs/sprites.md). Audio: chip register logs (VGM) recorded
-from the game for all sound-test entries (docs/sound.md). Next: palette↔tileset association, level
+from the game for all sound-test entries; a data-driven sequencer model
+predicts all 24,171 FM key-ons in them exactly (docs/sound.md). Next: palette↔tileset association, level
 layouts export, collision, audio.
 Tiles → sprites/mappings → animations → tilemaps/levels → collision →
 palettes → audio → text. Depends on compression analysis (verify each

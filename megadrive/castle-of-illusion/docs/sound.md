@@ -280,9 +280,35 @@ comparing loudness envelopes (RMS per 50 ms) gives correlation 0.968
 once libgme's trim of the 2.0 s of leading silence is aligned. This is
 the reference for a data-driven sequencer model.
 
+## Sequencer model — confirmed (FM key-ons)
+
+`tools/assets/sound_sequencer.py` plays a song's FM tracks from the ROM
+data alone, following the driver: per-track duration counters, notes,
+rests, bare durations (re-strike; nothing while no frequency is set,
+`loc_03D2`), the tempo multiplier, ties (`$E7`, `$E5`, tie mode `$ED`),
+jumps, loops, calls, transposes, detune with the octave renormalisation
+of `sub_03F9` (F-number kept in `$283`–`$508`), the first modulation step
+when it falls in the key-on update (`$F0` with wait = speed = 1), and the
+divider `$EE` (on the control track) that sets how many timer-A ticks
+separate music updates.
+
+`tools/trace_analyser/sound_compare.py` compares it with the register log:
+the music clock is the timer-A reload (`$27` with bit 4), a key-on is a
+`$28` write with operator bits. Result over all 25 sound-test entries,
+60 s each: **all 24,171 FM key-ons** match in timer-A tick, channel and
+frequency word. Song `$90`'s control track reaches its stray jump
+(`$80F2`) at update 3,824 and then pops an empty call stack at `$8107`;
+the model stops that track there (the driver reads the track block's RAM
+instead), with no effect on the notes in that window. Integration test
+`test_sequencer_model_matches_game`.
+
+Not covered yet: PSG tracks, volume/voice/pan state, key-off timing
+(note cut `$E8`), modulation after the key-on, and effects.
+
 ## Not done yet
 
-* A converter from the song data alone (sequencer model) checked against
-  the register logs; an offline FM/PSG renderer for the native port.
+* Extend the sequencer model to PSG tracks and the full register stream
+  (volumes, voices, key-off timing), then an offline FM/PSG renderer for
+  the native port.
 * Name the remaining effect ids from their sites (most are boss
   actions); confirm the tentative meanings in the emulator.

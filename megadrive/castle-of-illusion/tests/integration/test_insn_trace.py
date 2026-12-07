@@ -120,3 +120,20 @@ def test_sound_log_vgm(rom):
     v = sound_log.to_vgm(w)
     assert v[:4] == b"Vgm " and struct.unpack_from("<I", v, 0x04)[0] == len(v) - 4
     assert abs(struct.unpack_from("<I", v, 0x18)[0] / 44100 - times[-1] / sound_log.MCLK) < 0.01
+
+
+def test_sequencer_model_matches_game(rom):
+    """tools/assets/sound_sequencer.py, from the song data alone, predicts
+    every FM key-on the game makes (timer-A tick, channel, frequency
+    word) for three sound-test songs over 20 s: $81 (divider changes,
+    modulation at key-on), $89 (a duration before the first note) and
+    $93. A one-off run over all 25 entries for 60 s each matched all
+    24,171 key-ons. (Same library caveat as test_sound_log_vgm.)"""
+    import sound_log
+    import sound_compare
+    ids = rom.data[sound_log.SOUND_TEST_IDS:sound_log.SOUND_TEST_IDS + 25]
+    host = None
+    for index in (0, 15, 6):
+        w, host = sound_log.capture(index, 20 * 60, host)
+        r = sound_compare.compare(w, ids[index], rom.data)
+        assert r["log"] > 50 and r["diff"] is None and r["equal"] == r["log"] == r["model"], (index, r)
