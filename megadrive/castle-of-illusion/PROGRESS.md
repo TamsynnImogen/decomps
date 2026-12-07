@@ -3,6 +3,22 @@
 Last updated: 2026-12-07. Supported ROM: USA/Europe rev 00,
 SHA-256 `2d535ff7eda650a64a9093ba6fabf8d5ac87801b898a76b591db41a1c8e47c4f`.
 
+## M3 gameplay and M4 assets, 2026-12-07
+
+* M4 complete: `make extract` exports every round (maps, collision,
+  objects, palettes, art loads, plane PNGs), enemy, boss and player
+  sprites, all text, and every song and effect as WAV, all checked
+  against the emulator (ROADMAP M4 lists what remains open).
+* Collision: every type confirmed or explained. Type 7 (sinking) is used
+  in toy round 1-1; 11/12 are water currents; 15 is a barrier only
+  objects feel; 3, 16 and 17 occur in no map.
+* Player/enemy interaction (docs/combat.md): hit boxes (`$0699CE`), the
+  three per-enemy checks, bounce velocities and touch damage, tested on a
+  forest mushroom.
+* Bosses (docs/bosses.md): health byte, hit weights and end condition for
+  all six. `boss_fight.py` beats each one in the emulator.
+  Open: attack patterns, the 2-3 statue trigger, Hard mode in the emulator.
+
 ## M2 complete, 2026-12-07
 
 * RAM symbols can carry a size; operands inside a sized structure print

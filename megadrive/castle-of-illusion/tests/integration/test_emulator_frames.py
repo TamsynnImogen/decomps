@@ -463,6 +463,16 @@ def test_bounce_and_touch(emu):
     assert 0 < emu.u8(0xF446) <= 0x5B
 
 
+def test_boss_health_forest(emu):
+    """docs/bosses.md: the forest boss ($D9) starts at 10 health (Normal);
+    each bounce takes 2 ($011FC0) and the round ends after its gem.
+    boss_fight.py runs the same loop for all six bosses."""
+    import boss_fight
+    seq, end = boss_fight.fight(emu, 4, frames=8000)
+    assert seq[:6] == [10, 8, 6, 4, 2, 0]
+    assert end and end.startswith("game state $24")
+
+
 def _start_game(h, difficulty=0):
     h.load_state(h.boot_state)
     h.run(400)

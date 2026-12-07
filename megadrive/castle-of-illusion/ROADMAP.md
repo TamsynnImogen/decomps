@@ -27,8 +27,16 @@ Level/round structure, block maps, collision-type lookup, stages and a
 static round renderer checked against the emulator (docs/levels.md).
 Camera dead zone and bounds: reference model exact on every frame
 (tools/reference/camera.py).
-Player movement/physics, collision, camera, enemies, bosses, levels.
-Depends on M2 objects + input; strongly helped by M5 traces.
+Collision: all 18 types confirmed in the emulator or explained from the
+code, with per-round usage from the exported maps (docs/levels.md).
+Player/enemy interaction: hit boxes, bounce, touch damage, defeat and
+points, emulator-tested (docs/combat.md). Bosses: health, hit weights and
+end condition for all six, each beaten in the emulator (docs/bosses.md,
+boss_fight.py).
+Open: boss attack patterns and timings; what drops the 2-3 statue
+pieces; Hard-mode boss health only from code; thrown-item hit not
+emulator-tested; per-enemy behaviours beyond the object table
+(docs/objects.md) are not written up.
 
 ## M4 — Asset pipeline ✅
 `make extract` produces, from the user's ROM, into the git-ignored
