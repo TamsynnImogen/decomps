@@ -1,4 +1,4 @@
-# Bosses — confirmed (health and how hits count), partial (attack patterns)
+# Bosses — confirmed (health, how hits count, end), not yet done (attack patterns)
 
 Each boss keeps its health, or a hit count, in one byte of its slot.
 `tools/trace_analyser/boss_fight.py` fights every boss in the emulator and
@@ -36,27 +36,42 @@ bounce held it switching between two states every frame. That is a side
 effect of teleporting, but a real player could probably cause the same
 thing.
 
-## The 2-3 statue cycle — partial
+## The 2-3 statue: knocked down with frogs — confirmed
 
 The statue's handler has no hit check (no `CheckBounced` or
-`CheckThrownItemHit` call in `ObjDB_Boss`). The statue
-(`$DB`, `+$2A` = 4) waits in state 3 until a falling statue piece
-(`$DC`) lands: the piece sets the statue's `+$29` (`$01172E`). The statue
-then pushes the pieces at that height away (piece state 4: 4 px/frame,
-sound `$B5`) and takes 1 from `+$2A` 20 frames later (`$01146C`).
-With the player idle the statue never leaves state 3 (12,000
-frames). In the emulator fight, each of the five cycles came 36–136 frames
-after a bounce on a frog (`$DD`). The code steps between the frog and a
-piece starting to fall have not been traced.
+`CheckThrownItemHit` call in `ObjDB_Boss`): it is damaged by kicking its
+frogs into it. The statue is a stack of pieces (`$DC`).
+
+1. A frog (`$DD`) bounced on or hit by an item flips over (sound `$A8`,
+   state 2, `$0118B2`) and falls to the ground (state 3). There its
+   horizontal speed doubles (`$0118F6`).
+2. Moving right it is in state 4. Moving left (state 5) it slides until
+   it is `$120` px left of the statue, then reverses into state 4
+   (`$011944`).
+3. In state 4 the frog slides right until it is within `$20` px of the
+   statue (`BossX`, `$01191C`). It then sets the statue's `+$29`, stores
+   its own y in the statue's `+$32`, and is defeated (`DefeatEnemy`,
+   points).
+4. The statue, waiting in state 3 (`$01141C`), sends every piece whose y
+   equals that stored y into state 4. That piece is pushed out at
+   4 px/frame (sound `$B5`). 20 frames later the statue takes 1 from
+   `+$2A` (`$01146C`).
+
+A statue piece landing (`$01172E`) also sets `+$29`. With the player
+idle the statue stays in state 3 (12,000 frames). In the emulator fight,
+each of the five cycles came 36–136 frames after a bounce on a frog. That
+matches the slide time. A frame-by-frame log of the frogs confirms the
+chain: frog `$D580` bounced at frame 714 (state 7 → 2 → 3 → 5), turned
+at x = 17 (state 4, vx +4) and reached the statue (x 304) at frame 829.
+The statue's `+$29` was set that frame and `+$2A` went 4 → 3 at 850.
 
 The frogs keep a hop counter in `+$26` (2–5 at random, `$011862`). When it
 runs out, a frog spawns three minions (`$CE`) at speeds 8, 4 and 2
 px/frame toward the player's side (`$0119B4`). On Hard the counter
-restarts at 1–4 (`$011A3A`). A bounce or item on a frog makes every
-minion jump (state 4, `$011AA2`).
+restarts at 1–4 (`$011A3A`). A bounce or item on a frog in state 7 also makes every
+minion jump (state 4, `$011AA2`) before the frog flips over as above.
 
 ## Not yet done
 
 * Attack patterns and phases (the state tables are listed in
   `docs/objects.md`; timings not measured).
-* What makes a 2-3 statue piece fall (above).

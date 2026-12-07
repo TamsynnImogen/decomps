@@ -18,7 +18,8 @@ SHA-256 `2d535ff7eda650a64a9093ba6fabf8d5ac87801b898a76b591db41a1c8e47c4f`.
 * Bosses (docs/bosses.md): health byte, hit weights and end condition for
   all six. `boss_fight.py` beats each one in the emulator.
   Normal and Hard both checked.
-  Open: attack patterns, the 2-3 statue trigger.
+  The 2-3 statue is beaten by kicking its frogs into it.
+  Open: attack patterns.
 
 ## M2 complete, 2026-12-07
 
