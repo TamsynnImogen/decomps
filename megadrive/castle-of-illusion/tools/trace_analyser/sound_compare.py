@@ -53,6 +53,30 @@ def log_keyons(writes):
     return out
 
 
+def log_tones(writes):
+    """[(timer A tick, latch byte, data byte)]: PSG tone writes (a tone
+    latch byte followed by a data byte), with the timer-A tick."""
+    latch = [0, 0]
+    tick = 0
+    out = []
+    pending = None
+    for _, chip, port, val in writes:
+        if chip == "fm":
+            if port in (0, 2):
+                latch[port >> 1] = val
+            elif port == 1 and latch[0] == 0x27 and val & 0x10:
+                tick += 1
+            continue
+        if val & 0x90 == 0x80:
+            pending = val
+        elif not val & 0x80 and pending is not None:
+            out.append((tick, pending, val))
+            pending = None
+        else:
+            pending = None
+    return out
+
+
 def update_ticks(changes, n, initial=1):
     """Timer-A tick of each music update, relative to update 0."""
     div, k, out, t = initial, 0, [], 0
@@ -79,10 +103,19 @@ def compare(writes, song_id, rom):
     model = sorted((t0 + tick_of[n.update], n.channel, n.freq) for n in notes)
     model = [m for m in model if m[0] <= log[-1][0]]
     logs = sorted(log)
+    last_tick = log[-1][0]
+    # Model writes before the capture began are dropped (song $81 is the
+    # options-screen music: selecting entry 0 does not restart it, so its
+    # capture starts mid-song and t0 is negative).
+    mt = sorted((t0 + tick_of[u], a, b) for u, a, b in seq.tones if 0 < t0 + tick_of[u] <= last_tick)
+    lt = [x for x in log_tones(writes) if x[0] <= last_tick]
+    psg_first = next((i for i, (a, b) in enumerate(zip(mt, lt)) if a != b), None)
     same = sum(1 for a, b in zip(model, logs) if a == b)
     first_diff = next((i for i, (a, b) in enumerate(zip(model, logs)) if a != b), None)
     return dict(log=len(logs), model=len(model), matching_prefix=first_diff if first_diff is not None else min(len(model), len(logs)),
                 equal=same, t0=t0, diverged=seq.diverged,
+                psg_log=len(lt), psg_model=len(mt), psg_prefix=psg_first if psg_first is not None else min(len(mt), len(lt)),
+                psg_diff=None if psg_first is None else (mt[psg_first], lt[psg_first]),
                 diff=None if first_diff is None else (model[first_diff], logs[first_diff]))
 
 

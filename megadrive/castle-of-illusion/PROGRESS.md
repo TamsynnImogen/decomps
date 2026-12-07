@@ -35,8 +35,8 @@ SHA-256 `2d535ff7eda650a64a9093ba6fabf8d5ac87801b898a76b591db41a1c8e47c4f`.
 * Audio (M4): the trace core also reports YM2612/PSG writes; all 25
   sound-test entries recorded as VGM (build/, not committed); libgme
   render vs emulator audio envelope r = 0.968. Sequencer model from the
-  song data: all 24,171 FM key-ons over 25 × 60 s exact (tick, channel,
-  frequency).
+  song data: all 24,171 FM key-ons and 205,356 PSG tone writes over
+  25 × 60 s exact.
 
 ## Native foundation (M6), 2026-12-06
 

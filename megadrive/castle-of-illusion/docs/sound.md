@@ -282,33 +282,40 @@ the reference for a data-driven sequencer model.
 
 ## Sequencer model — confirmed (FM key-ons)
 
-`tools/assets/sound_sequencer.py` plays a song's FM tracks from the ROM
-data alone, following the driver: per-track duration counters, notes,
+`tools/assets/sound_sequencer.py` plays a song's FM and PSG tracks from
+the ROM data alone, following the driver: per-track duration counters, notes,
 rests, bare durations (re-strike; nothing while no frequency is set,
 `loc_03D2`), the tempo multiplier, ties (`$E7`, `$E5`, tie mode `$ED`),
 jumps, loops, calls, transposes, detune with the octave renormalisation
 of `sub_03F9` (F-number kept in `$283`–`$508`), the first modulation step
 when it falls in the key-on update (`$F0` with wait = speed = 1), and the
-divider `$EE` (on the control track) that sets how many timer-A ticks
-separate music updates.
+divider `$EE` (on the control track, where every byte below `$E0` is a
+duration) that sets how many timer-A ticks separate music updates. PSG
+tracks write their tone (table `$08C1` + detune, then modulation,
+`sub_0385`) on every update except the first update of a rest without the
+envelope flag (`sub_0EB7`; PSG `$EF` sets ix+8 bit 7) and the update where
+the note cut `$E8` expires (`loc_0ECE`).
 
 `tools/trace_analyser/sound_compare.py` compares it with the register log:
 the music clock is the timer-A reload (`$27` with bit 4), a key-on is a
 `$28` write with operator bits. Result over all 25 sound-test entries,
 60 s each: **all 24,171 FM key-ons** match in timer-A tick, channel and
-frequency word. Song `$90`'s control track reaches its stray jump
+frequency word, and **all 205,356 PSG tone writes** match in tick and
+both bytes. (Song `$81` is the options-screen music, so selecting entry 0
+does not restart it; its capture starts mid-song and the comparison drops
+model writes from before the capture.) Song `$90`'s control track reaches its stray jump
 (`$80F2`) at update 3,824 and then pops an empty call stack at `$8107`;
 the model stops that track there (the driver reads the track block's RAM
 instead), with no effect on the notes in that window. Integration test
 `test_sequencer_model_matches_game`.
 
-Not covered yet: PSG tracks, volume/voice/pan state, key-off timing
-(note cut `$E8`), modulation after the key-on, and effects.
+Not covered yet: volumes and envelopes, voices, pan, FM frequency writes
+after the key-on, key-off timing, PSG noise, and sound effects.
 
 ## Not done yet
 
-* Extend the sequencer model to PSG tracks and the full register stream
-  (volumes, voices, key-off timing), then an offline FM/PSG renderer for
+* Extend the sequencer model to the full register stream (volumes,
+  envelopes, voices, key-off timing, effects), then an offline FM/PSG renderer for
   the native port.
 * Name the remaining effect ids from their sites (most are boss
   actions); confirm the tentative meanings in the emulator.

@@ -124,16 +124,19 @@ def test_sound_log_vgm(rom):
 
 def test_sequencer_model_matches_game(rom):
     """tools/assets/sound_sequencer.py, from the song data alone, predicts
-    every FM key-on the game makes (timer-A tick, channel, frequency
-    word) for three sound-test songs over 20 s: $81 (divider changes,
-    modulation at key-on), $89 (a duration before the first note) and
-    $93. A one-off run over all 25 entries for 60 s each matched all
-    24,171 key-ons. (Same library caveat as test_sound_log_vgm.)"""
+    every FM key-on (timer-A tick, channel, frequency word) and every PSG
+    tone write (tick, both bytes) the game makes for four sound-test songs
+    over 20 s: $81 (already playing: mid-song capture, divider changes,
+    modulation), $89 (a duration before the first note), $93 and $87
+    (PSG note cut). A one-off run over all 25 entries for 60 s each
+    matched all 24,171 key-ons and 205,356 tone writes. (Same library
+    caveat as test_sound_log_vgm.)"""
     import sound_log
     import sound_compare
     ids = rom.data[sound_log.SOUND_TEST_IDS:sound_log.SOUND_TEST_IDS + 25]
     host = None
-    for index in (0, 15, 6):
+    for index in (0, 15, 6, 5):
         w, host = sound_log.capture(index, 20 * 60, host)
         r = sound_compare.compare(w, ids[index], rom.data)
         assert r["log"] > 50 and r["diff"] is None and r["equal"] == r["log"] == r["model"], (index, r)
+        assert r["psg_log"] > 1000 and r["psg_diff"] is None and r["psg_model"] == r["psg_log"], (index, r)
