@@ -90,6 +90,7 @@ fn main() {
         opt("--snap").map_or(format!("frame {frame}"), |p| format!("{} snapshot {}", p.rsplit('/').next().unwrap_or(""), opt("--index").unwrap_or("150".into()))),
         100.0 * st.section_px as f64 / total, 100.0 * st.block_px as f64 / total, 100.0 * st.tile_px as f64 / total, 100.0 * st.original_px as f64 / total
     );
+    println!("camera: plane A x {} (level), plane B x {}", m.ram.u16(0xFA84), m.ram.u16(0xFAC4));
     let differ = hd.iter().zip(&classic).filter(|(a, b)| a != b).count();
     println!("output pixels differing from classic: {differ} of {}", hd.len());
     if args.iter().any(|a| a == "--expect-classic") && differ != 0 {
