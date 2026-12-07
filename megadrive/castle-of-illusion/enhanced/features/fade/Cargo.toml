@@ -1,0 +1,9 @@
+[package]
+name = "coi-fade"
+description = "Smooth (24-bit) palette fades for the enhanced presentation"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]

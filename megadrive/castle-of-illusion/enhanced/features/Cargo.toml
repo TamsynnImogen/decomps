@@ -1,0 +1,20 @@
+# Enhanced features built apart from the faithful game (AGENTS.md rule 6)
+# and, for now, apart from enhanced/'s own workspace (being changed by
+# another agent): smooth fades, save slots, widescreen. To be wired into
+# coi-enhanced.
+[workspace]
+resolver = "2"
+members = ["fade", "present"]
+
+[workspace.package]
+edition = "2021"
+license = "MIT OR Apache-2.0"
+version = "0.1.0"
+publish = false
+
+[profile.dev.package.coi-recomp]
+opt-level = 1
+[profile.dev.package.coi-modding]
+opt-level = 2
+[profile.dev.package.coi-sound]
+opt-level = 2

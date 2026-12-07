@@ -1,0 +1,13 @@
+[package]
+name = "coi-present"
+description = "Enhanced presentation: the VDP's layers per pixel, replacement (HD) planes"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+coi-recomp = { path = "../../../native/recomp" }
+coi-sound = { path = "../../../native/sound" }
+coi-fade = { path = "../fade" }
+png = "0.18"
