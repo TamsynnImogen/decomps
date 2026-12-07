@@ -33,8 +33,9 @@ Player/enemy interaction: hit boxes, bounce, touch damage, defeat and
 points, emulator-tested (docs/combat.md). Bosses: health, hit weights and
 end condition for all six, each beaten in the emulator (docs/bosses.md,
 boss_fight.py).
-Open: boss attack patterns and timings; per-enemy behaviours beyond the object table
-(docs/objects.md) are not written up.
+Open: boss attack patterns and timings; regular enemies are characterised by
+points, reachable hit checks and census speeds (docs/enemies.md), but
+their movement patterns are not described one by one.
 
 ## M4 — Asset pipeline ✅
 `make extract` produces, from the user's ROM, into the git-ignored
