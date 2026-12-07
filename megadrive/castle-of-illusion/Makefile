@@ -4,7 +4,7 @@ ifeq ($(wildcard $(PY)),)
 PY      := python3
 endif
 
-.PHONY: extract help setup inspect disasm verify test native-test native-test-all reference reference-check routine-cases
+.PHONY: extract help setup inspect disasm verify test native-test native-test-all reference reference-check routine-cases recomp frame-snapshots
 
 help:
 	@echo "make setup        - local toolchain + Python venv (no root needed)"
@@ -17,6 +17,8 @@ help:
 	@echo "make reference   - record the reference runs into build/reference (local only)"
 	@echo "make reference-check - re-record them and compare with the committed digests"
 	@echo "make routine-cases - ROM-routine test cases for the native port into build/m7 (local only)"
+	@echo "make recomp       - translate the game code to Rust into build/recomp (local only; then native-test)"
+	@echo "make frame-snapshots - whole-machine snapshots of the reference runs into build/m7/frames (local only)"
 	@echo "Generated output lives in build/ and disassembly/*/generated/;"
 	@echo "delete those folders by hand to start clean."
 
@@ -58,3 +60,9 @@ reference-check:
 routine-cases:
 	$(PY) tools/trace_analyser/routine_cases.py
 	$(PY) tools/trace_analyser/routine_cases.py --fuzz 40000
+
+recomp:
+	$(PY) tools/recomp/gen_rust.py
+
+frame-snapshots:
+	$(PY) tools/trace_analyser/frame_snapshots.py

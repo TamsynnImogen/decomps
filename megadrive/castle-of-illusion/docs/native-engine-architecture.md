@@ -1,17 +1,22 @@
 # Native engine architecture
 
-Status: foundation in place (engine, assets, modding, platform, frontend).
-The `coi` binary shows rounds rebuilt from the user's ROM. Gameplay (M7)
-has started: the player object up to the camera is translated and
-matches the ROM call for call (below, "Game state" and "Verifying
-translated routines").
+Status: the whole game runs natively. Its 68000 code is translated to
+Rust from the user's ROM (below, "Translated code") and reproduces every
+frame of the 33 recorded reference runs; the player object is also
+hand-translated (coi-gameplay) and runs in place of the generated
+routine with the same results ("Game state", "Verifying translated
+routines").
 
 ## Principles
 
 1. **Behaviour first, hardware never.** Gameplay code is a reimplementation
    of the original's *behaviour* (documented in docs/, verified by
    tests), not an emulation of the 68000, VDP or Z80. It must not know
-   about VRAM, DMA or interrupts.
+   about VRAM, DMA or interrupts. Revised for M7 (user decision,
+   2026-12-07): until a routine is hand-translated, the game runs on
+   code translated mechanically from the ROM, which does see the VDP
+   ports; `coi-recomp` holds that code and the small machine model it
+   needs, and `coi-gameplay` stays free of hardware.
 2. **Original numerics.** 16.16 fixed point, 68000 wrapping, original RNG
    and update order, so recorded inputs give the same results.
 3. **Logical vs presentation.** Simulation works in original pixel units
@@ -31,6 +36,7 @@ translated routines").
 | `coi-engine` (`native/engine`) | **started** | fixed point, RNG, timestep, input, replay/divergence. No dependencies. |
 | `coi-modding` (`native/modding`) | **started** | manifests, versions, dependency resolution, load order, asset overlay, profile |
 | `coi-gameplay` (`native/gameplay`) | **started** | game state (work RAM image), player (translated), collision, camera, objects, levels; depends only on `coi-engine` (tests also use `coi-assets` to find the ROM) |
+| `coi-recomp` (`native/recomp`) | **started** | the game's 68000 code translated from the user's ROM (generated into build/, never committed), the machine model it runs on (registers, bus, VDP ports and memories, joypad, interrupts at WaitVBlank), hand-written overrides, frame replay against the original |
 | `coi-assets` (`native/assets`) | **started** | ROM validation (SHA-256), format decoders, asset cache build/validate/rebuild |
 | `coi-render` | planned | renderer abstraction + classic/enhanced/HD modes |
 | `coi-audio` | planned | music/SFX playback: original-driver-faithful synthesis or replacement streams |
@@ -102,6 +108,67 @@ with the translation there.
 Status (2026-12-07), routine `player_body` (PlayerHandler $00AEA2 without
 the camera $00F6E4): see PROGRESS.md for the current counts.
 
+## Translated code
+
+Decision (M7, chosen by the user over hand-translating all ~19,500
+instructions first): `make recomp` (tools/recomp/gen_rust.py) translates
+every routine the analyser knows into Rust, from the user's ROM, into
+build/recomp/coi_recomp.rs. Like the disassembly listing it is derived
+from the ROM, so it is git-ignored and never distributed; `coi-recomp`
+compiles it in when it exists (build.rs) and builds without it otherwise.
+
+The translation is static: each instruction becomes Rust statements on
+the registers and condition codes in `rt::M`; a routine is a function
+looping over its basic blocks. `jsr`/`bsr` push the return address into
+the 68000 stack in work RAM, so RAM stays byte-identical to the
+original, and call the target; a callee that returns somewhere else
+(dropped or replaced return addresses) makes its callers return that
+address up to the top-level loop, which dispatches it. Computed jumps,
+jump tables and the RAM vector stubs at $FFFF60 go through `dispatch`.
+
+There is no instruction decoder and no timing. Interrupts are taken
+where the game waits for them: WaitVBlank ($0095B8) reports the end of a
+frame's logic to the host and takes VBlank; any other wait loop takes it
+after about a frame's worth of translated instructions
+(`rt::STEPS_PER_FRAME`). The VDP model (`vdp.rs`) implements the ports,
+memories, registers and DMA (68000 transfer, fill, copy) without timing.
+The Z80 is not run: 68000 writes to its RAM are kept (the sound driver
+commands), nothing executes them yet.
+
+Hand-written code replaces generated routines through `OVERRIDES` in
+gen_rust.py: WaitVBlank (the frame hook) and PlayerHandler ($00AEA2),
+which runs coi_gameplay::player when `M::native_player` is set and the
+generated routine otherwise. Replacing more routines this way is how the
+generated code shrinks over time.
+
+### Verification: frame snapshots
+
+`make frame-snapshots` (tools/trace_analyser/frame_snapshots.py) replays
+the 33 reference scenarios in a Genesis Plus GX core with a breakpoint
+hook (tools/build/setup_gpgx_trace.sh) and stores, at every WaitVBlank
+entry, the 68000 registers, work RAM, VRAM, CRAM, VSRAM, VDP registers
+and Z80 RAM (build/m7/frames, git-ignored). WaitVBlank is used rather
+than the libretro frame boundary because a libretro frame ends while the
+game is part-way through its next frame's logic; at WaitVBlank a frame's
+logic is complete, which the translated code reproduces exactly.
+
+native/recomp/tests/frames.rs (and the `coi-replay` tool) start the
+translated game from the first snapshot of each recording, feed the
+recorded joypad, and require every later snapshot to match: registers,
+RAM, VRAM, CRAM, VSRAM and VDP registers. Two things are left out and
+counted separately: Z80 RAM (the Z80 does not run) and timing-only RAM:
+LagFrameCount ($FFF370) and the dead stack below the stack pointer. Both
+depend on how many 68000 cycles a long load takes (the original runs some
+loads across several frames without WaitVBlank; the VBlanks that arrive
+meanwhile only count lag frames and push return addresses), which the
+translated code does not model.
+
+Result (2026-12-07): all 33,129 compared frames of the 33 recordings are
+identical, with the generated player and with the hand-translated one
+(the latter without comparing registers: it does not reproduce the
+values PlayerHandler leaves in them, and nothing in the recordings reads
+them).
+
 ## Frame model
 
 ```
@@ -115,9 +182,12 @@ loop:
 ```
 
 Lag frames: the original drops VBlank work when the main loop overruns.
-Whether gameplay ever overruns in practice (and so whether lag frames
-affect behaviour such as RNG) has to be measured with an emulator; the
-simulation API keeps a `lag` input so it can be reproduced if needed.
+Measured over the 33 recordings (frame_snapshots.py): every frame of
+play has its WaitVBlank; frames without one occur only during loads
+(level start, level complete, game-state changes in the attract
+sequence), where the VBlanks only increment LagFrameCount. The
+translated game therefore reproduces gameplay without cycle timing;
+load durations and LagFrameCount are not reproduced.
 
 ## Platform evaluation: SDL3 and wgpu
 
