@@ -48,10 +48,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "coi-platform"
+version = "0.1.0"
+dependencies = [
+ "coi-engine",
+]
+
+[[package]]
 name = "coi-present"
 version = "0.1.0"
 dependencies = [
+ "coi-engine",
  "coi-fade",
+ "coi-platform",
  "coi-recomp",
  "coi-sound",
  "png",

@@ -11,7 +11,9 @@ pub mod hd;
 pub mod export;
 pub mod pack;
 pub mod play;
+pub mod enhance;
 pub mod render_hd;
+pub mod sprites;
 pub mod validate;
 
 use coi_recomp::vdp::Vdp;
@@ -41,6 +43,12 @@ pub struct Line {
     pub b: [Px; MAX_W],
     pub a: [Px; MAX_W],
     pub s: [Px; MAX_W],
+    /// For each sprite pixel, the position in the sprite link list (0 =
+    /// first visited, frontmost) of the sprite that drew it.
+    pub s_rank: [u8; MAX_W],
+    /// Bit r set: the sprite at link rank r was drawn on this line (on
+    /// it, within the per-line limit, not masked by an x = 0 sprite).
+    pub s_drawn: u128,
     /// Plane coordinates of each pixel (x, y) for planes A and B.
     pub a_xy: [(u16, u16); MAX_W],
     pub b_xy: [(u16, u16); MAX_W],
@@ -94,6 +102,8 @@ pub fn layers(v: &Vdp, y: usize) -> Box<Line> {
         b: [Px::default(); MAX_W],
         a: [Px::default(); MAX_W],
         s: [Px::default(); MAX_W],
+        s_rank: [0; MAX_W],
+        s_drawn: 0,
         a_xy: [(0, 0); MAX_W],
         b_xy: [(0, 0); MAX_W],
         blank_left: r[0] & 0x20 != 0,
@@ -156,7 +166,7 @@ pub fn layers(v: &Vdp, y: usize) -> Box<Line> {
     let sat = if h40 { ((r[5] as usize) & 0x7E) << 9 } else { ((r[5] as usize) & 0x7F) << 9 };
     let (max_sprites, max_line, max_dots) = if h40 { (80, 20, 320) } else { (64, 16, 256) };
     let (mut link, mut on_line, mut dots, mut masked) = (0usize, 0, 0, false);
-    for _ in 0..max_sprites {
+    for rank in 0..max_sprites {
         let e = sat + link * 8;
         let sy = (vram_w(v, e) & 0x3FF) as i32 - 128;
         let sz = v.vram[(e + 2) & 0xFFFF];
@@ -172,6 +182,9 @@ pub fn layers(v: &Vdp, y: usize) -> Box<Line> {
             on_line += 1;
             if sx_raw == 0 && on_line > 1 {
                 masked = true;
+            }
+            if !masked {
+                l.s_drawn |= 1u128 << rank;
             }
             let sx = sx_raw - 128;
             let mut row = yy - sy;
@@ -195,6 +208,7 @@ pub fn layers(v: &Vdp, y: usize) -> Box<Line> {
                 let p = tile_px(v, tile, (cc & 7) as usize, (row & 7) as usize);
                 if p != 0 {
                     drawn[x as usize] = true;
+                    l.s_rank[x as usize] = rank as u8;
                     l.s[x as usize] = Px { c: (((attr >> 13) & 3) as u8) << 4 | p, pri: attr & 0x8000 != 0, window: false };
                 }
             }

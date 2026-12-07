@@ -5,6 +5,11 @@
 //! usage: coi-hd-render ROM OUT_PREFIX [--pack DIR ...] [--scale K]
 //!        [--filter nearest|bilinear] [--frame N] [--script S]
 //!        [--only CATEGORY,...] [--expect-classic] [--snap REC.snap [--index N]]
+//!        [--fallback original|enhanced] [--no-sprites]
+//!
+//! Sprites are replaced from the objects of the frame before (the
+//! previous snapshot, or a second run to frame N-1). Also writes
+//! OUT_PREFIX_enhanced_x4.png (the Enhanced mode picture) at scale 4.
 //!
 //! --expect-classic: exit 1 unless the HD picture equals the classic one
 //! (true for an untouched template pack: checks geometry end to end).
@@ -44,23 +49,33 @@ fn main() {
     let script = coi_present::play::parse_script(&opt("--script").unwrap_or(coi_present::play::FOREST_SCRIPT.into()));
 
     // --snap REC.snap --index N: a recorded snapshot instead of playing
-    let m = match opt("--snap") {
+    let (m, objs) = match opt("--snap") {
         Some(p) => {
             let rec = coi_recomp::snapshot::Recording::load(p.as_ref()).expect("recording");
             let mut m = coi_recomp::machine(rom);
-            coi_recomp::snapshot::load(&mut m, &rec.snapshots[opt("--index").map_or(150, |v| v.parse().unwrap())]);
-            m
+            let i: usize = opt("--index").map_or(150, |v| v.parse().unwrap());
+            coi_recomp::snapshot::load(&mut m, &rec.snapshots[i.saturating_sub(1)]);
+            let objs = coi_present::sprites::scan(&m);
+            coi_recomp::snapshot::load(&mut m, &rec.snapshots[i]);
+            (m, objs)
         }
-        None => coi_present::play::play_to(rom, frame, &script),
+        None => {
+            let objs = coi_present::sprites::scan(&coi_present::play::play_to(rom.clone(), frame - 1, &script));
+            (coi_present::play::play_to(rom, frame, &script), objs)
+        }
+    };
+    let fallback = match opt("--fallback").as_deref() {
+        Some("enhanced") => coi_present::render_hd::Fallback::Enhanced,
+        _ => coi_present::render_hd::Fallback::Original,
     };
     let t = Instant::now();
     let packs = Packs::load(&packs_dirs);
     let load_ms = t.elapsed().as_secs_f64() * 1e3;
-    let bytes: usize = packs.blocks.values().chain(packs.tiles.values()).flatten().map(|a| a.img.px.len()).sum::<usize>()
+    let bytes: usize = packs.blocks.values().chain(packs.tiles.values()).chain(packs.sprites.values()).flatten().map(|a| a.img.px.len()).sum::<usize>()
         + packs.sections.iter().map(|s| s.asset.img.px.len()).sum::<usize>();
     println!(
-        "packs {:?}: {} block keys, {} tile keys, {} sections; {:.1} MiB decoded, loaded in {load_ms:.0} ms",
-        packs.names, packs.blocks.len(), packs.tiles.len(), packs.sections.len(), bytes as f64 / 1048576.0
+        "packs {:?}: {} block keys, {} tile keys, {} sprite keys, {} sections; {:.1} MiB decoded, loaded in {load_ms:.0} ms",
+        packs.names, packs.blocks.len(), packs.tiles.len(), packs.sprites.len(), packs.sections.len(), bytes as f64 / 1048576.0
     );
     for p in &packs.problems {
         println!("problem: {p}");
@@ -81,7 +96,12 @@ fn main() {
     let enabled = |c: Category| only.as_ref().is_none_or(|o| o.contains(&c));
     let mut hd = Vec::new();
     let t = Instant::now();
-    let (w, h, st) = render(&m, &packs, &Options { scale, filter, enabled: &enabled }, &mut hd);
+    let mut o = Options::new(scale, filter, &enabled);
+    o.fallback = fallback;
+    if !args.iter().any(|a| a == "--no-sprites") {
+        o.sprites = Some(&objs);
+    }
+    let (w, h, st) = render(&m, &packs, &o, &mut hd);
     let ms = t.elapsed().as_secs_f64() * 1e3;
     write_png(&format!("{out}_hd_x{scale}.png"), w, h, &hd);
     let total = (st.section_px + st.block_px + st.tile_px + st.original_px).max(1) as f64;
@@ -90,6 +110,17 @@ fn main() {
         opt("--snap").map_or(format!("frame {frame}"), |p| format!("{} snapshot {}", p.rsplit('/').next().unwrap_or(""), opt("--index").unwrap_or("150".into()))),
         100.0 * st.section_px as f64 / total, 100.0 * st.block_px as f64 / total, 100.0 * st.tile_px as f64 / total, 100.0 * st.original_px as f64 / total
     );
+    for u in &st.sprites {
+        println!("sprite {} slot ${:04X} type ${:02X} {}x{}: {:?}", u.key, u.slot, u.ty, u.w, u.h, u.status);
+    }
+    println!("sprite pixels: replaced {}, original {}; enhanced fallback pixels {}", st.sprite_hd_px, st.sprite_original_px, st.enhanced_px);
+    if scale == 4 {
+        let mut c1 = vec![0u32; MAX_W * H];
+        for y in 0..H {
+            compose(&layers(&m.vdp, y), &pal, &mut c1[y * MAX_W..][..MAX_W]);
+        }
+        write_png(&format!("{out}_enhanced_x4.png"), MAX_W * 4, H * 4, &coi_present::enhance::enhance(&c1, MAX_W, H, 4));
+    }
     println!("camera: plane A x {} (level), plane B x {}", m.ram.u16(0xFA84), m.ram.u16(0xFAC4));
     let differ = hd.iter().zip(&classic).filter(|(a, b)| a != b).count();
     println!("output pixels differing from classic: {differ} of {}", hd.len());

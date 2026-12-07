@@ -18,6 +18,7 @@
 //! usage: coi-hd-kit ROM OUT_DIR
 
 use coi_present::export::{self, Img, Style};
+use coi_present::sprites::{animation, mapping, render_mapping, Piece};
 use coi_present::pack::{fnv64, tile_key, Packs};
 use coi_present::play::{self, Changes};
 use coi_present::render_hd::{render, Filter, Options};
@@ -80,125 +81,6 @@ fn write_json(p: &Path, v: &Value) {
 }
 
 // ------------------------------------------------------------------ sprites
-
-#[derive(Clone)]
-struct Piece {
-    dy: i8,
-    size: u8,
-    tile: u16,
-    dx: i8,
-}
-
-impl Piece {
-    fn w(&self) -> i32 {
-        ((self.size >> 2 & 3) as i32 + 1) * 8
-    }
-    fn h(&self) -> i32 {
-        ((self.size & 3) as i32 + 1) * 8
-    }
-}
-
-struct Mapping {
-    mirrored: bool,
-    header: [u8; 5],
-    pieces: Vec<Piece>,
-    addr: usize,
-}
-
-/// Animation (count, delay, frame words) as sprites.py `animation`.
-fn animation(rom: &[u8], table: usize, anim: u8) -> Option<(u8, u8, Vec<u16>)> {
-    let off = table.checked_add(anim as usize)?;
-    if off + 2 > rom.len() {
-        return None;
-    }
-    let a = table + u16r(rom, off) as usize;
-    if a + 2 > rom.len() {
-        return None;
-    }
-    let (count, delay) = (rom[a], rom[a + 1]);
-    if a + 2 + 2 * count as usize > rom.len() {
-        return None;
-    }
-    Some((count, delay, (0..count as usize).map(|i| u16r(rom, a + 2 + 2 * i)).collect()))
-}
-
-/// Mapping of one frame, as sprites.py `frame_mapping`.
-fn mapping(rom: &[u8], table: usize, anim: u8, frame: u8) -> Option<Mapping> {
-    let a = table + u16r(rom, table + anim as usize) as usize;
-    let base = a + 2;
-    let w = u16r(rom, base + 2 * frame as usize);
-    let mp = base + ((w.wrapping_sub(2)) & 0x7FFF) as usize;
-    if mp + 6 > rom.len() {
-        return None;
-    }
-    let n = rom[mp];
-    let mut header = [0u8; 5];
-    header.copy_from_slice(&rom[mp + 1..mp + 6]);
-    let mut pieces = vec![];
-    if n & 0x80 == 0 {
-        if n > 40 || mp + 6 + 5 * (n as usize + 1) > rom.len() {
-            return None;
-        }
-        for k in 0..=n as usize {
-            let p = mp + 6 + 5 * k;
-            pieces.push(Piece { dy: rom[p] as i8, size: rom[p + 1], tile: u16r(rom, p + 2), dx: rom[p + 4] as i8 });
-        }
-    }
-    Some(Mapping { mirrored: w & 0x8000 != 0, header, pieces, addr: mp })
-}
-
-/// RGBA image of a mapping frame and the origin (object position) in it;
-/// sprites.py `render_frame` with transparency.
-fn render_mapping(vram: &[u8], pal: &[u32; 64], mp: &Mapping, base: u16) -> Option<(Img, (i32, i32), BTreeSet<u8>)> {
-    let ents: Vec<(i32, i32, &Piece, u16)> = mp
-        .pieces
-        .iter()
-        .map(|p| {
-            if mp.mirrored {
-                (-(p.dx as i32 + p.w()), p.dy as i32, p, (p.tile ^ 0x0800).wrapping_add(base))
-            } else {
-                (p.dx as i32, p.dy as i32, p, p.tile.wrapping_add(base))
-            }
-        })
-        .collect();
-    if ents.is_empty() {
-        return None;
-    }
-    let x0 = ents.iter().map(|e| e.0).min().unwrap();
-    let y0 = ents.iter().map(|e| e.1).min().unwrap();
-    let x1 = ents.iter().map(|e| e.0 + e.2.w()).max().unwrap();
-    let y1 = ents.iter().map(|e| e.1 + e.2.h()).max().unwrap();
-    let (w, h) = ((x1 - x0) as usize, (y1 - y0) as usize);
-    if w > 512 || h > 512 {
-        return None;
-    }
-    let mut img = Img::new(w, h);
-    let mut lines = BTreeSet::new();
-    for &(x, y, p, tw) in ents.iter().rev() {
-        let (tile, line, hf, vf) = ((tw & 0x7FF) as i32, (tw >> 13 & 3) as u8, tw & 0x800 != 0, tw & 0x1000 != 0);
-        lines.insert(line);
-        let (cols, rows) = (p.w() / 8, p.h() / 8);
-        for cx in 0..cols {
-            for cy in 0..rows {
-                let t = (tile + cx * rows + cy) as usize;
-                let ox = x - x0 + 8 * if hf { cols - 1 - cx } else { cx };
-                let oy = y - y0 + 8 * if vf { rows - 1 - cy } else { cy };
-                for py in 0..8 {
-                    let ty = if vf { 7 - py } else { py };
-                    for px in 0..8 {
-                        let tx = if hf { 7 - px } else { px };
-                        let b = vram[(t * 32 + ty * 4 + tx / 2) & 0xFFFF];
-                        let v = if tx % 2 == 0 { b >> 4 } else { b & 15 };
-                        if v != 0 {
-                            img.px[(oy as usize + py) * w + ox as usize + px] = rgba(pal[line as usize * 16 + v as usize]);
-                        }
-                    }
-                }
-            }
-        }
-    }
-    img.px.iter().any(|p| p[3] != 0).then_some((img, (-x0, -y0), lines))
-}
 
 struct SpriteRender {
     img: Img,
@@ -644,7 +526,7 @@ fn stages(rom: &[u8], root: &Path, out: &Path, report: &mut Vec<Value>, sprites:
         std::fs::write(enh.join("manifest.json"), man.to_string()).unwrap();
         let packs = Packs::load(&[enh.clone()]);
         let mut buf = vec![];
-        let (w, h, _) = render(&m, &packs, &Options { scale: 4, filter: Filter::Nearest, enabled: &|_| true }, &mut buf);
+        let (w, h, _) = render(&m, &packs, &Options::new(4, Filter::Nearest, &|_| true), &mut buf);
         let mut img = Img::new(w, h);
         for (o, c) in img.px.iter_mut().zip(&buf) {
             *o = rgba(*c);
@@ -653,7 +535,7 @@ fn stages(rom: &[u8], root: &Path, out: &Path, report: &mut Vec<Value>, sprites:
         let hd_bg = root.join("build/m8/user_bg_x4");
         if st == 0 && hd_bg.join("manifest.json").exists() {
             let packs = Packs::load(&[enh.clone(), hd_bg]);
-            render(&m, &packs, &Options { scale: 4, filter: Filter::Nearest, enabled: &|_| true }, &mut buf);
+            render(&m, &packs, &Options::new(4, Filter::Nearest, &|_| true), &mut buf);
             for (o, c) in img.px.iter_mut().zip(&buf) {
                 *o = rgba(*c);
             }

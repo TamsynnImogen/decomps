@@ -120,6 +120,12 @@ pub struct Manifest {
     pub blocks: Vec<AssetEntry>,
     #[serde(default)]
     pub sections: Vec<SectionEntry>,
+    /// Object sprite frames, keyed `m{MAPPING}{n|h}{BASE}` (sprites.rs);
+    /// the image is the frame's original image times the scale, origin at
+    /// the same place (checked when drawn: wrong sizes are reported and the
+    /// fallback is drawn).
+    #[serde(default)]
+    pub sprites: Vec<AssetEntry>,
     /// The palette the art was made against, per stage (64 colours as
     /// "#RRGGBB"); used to follow the game's fades (renderer).
     #[serde(default)]
@@ -154,6 +160,7 @@ pub struct Packs {
     pub tiles: HashMap<String, Vec<Asset>>,
     pub blocks: HashMap<String, Vec<Asset>>,
     pub sections: Vec<Section>,
+    pub sprites: HashMap<String, Vec<Asset>>,
     pub reference_palettes: HashMap<u16, [u32; 64]>,
     pub animated_tiles: HashMap<u16, std::collections::HashSet<u16>>,
     /// Problems found while loading (wrong sizes, missing files): those
@@ -195,7 +202,7 @@ impl Packs {
         }
         self.names.push(m.name.clone());
         let default_cat = |c: Option<Category>, d| c.unwrap_or(d);
-        let load = |e: &AssetEntry, size: usize, cat: Category, problems: &mut Vec<String>| -> Option<Asset> {
+        let load = |e: &AssetEntry, size: Option<usize>, cat: Category, problems: &mut Vec<String>| -> Option<Asset> {
             let scale = e.scale.unwrap_or(m.scale);
             let img = match inside(dir, &e.file).and_then(|p| HdImage::load(&p)) {
                 Ok(i) => i,
@@ -204,7 +211,7 @@ impl Packs {
                     return None;
                 }
             };
-            if img.w != size * scale || img.h != size * scale {
+            if let Some(size) = size.filter(|&n| img.w != n * scale || img.h != n * scale) {
                 problems.push(format!(
                     "{}: {}: {}x{} but a {size}x{size} original at scale {scale} needs {}x{}; original kept",
                     m.name, e.file, img.w, img.h, size * scale, size * scale
@@ -214,13 +221,22 @@ impl Packs {
             Some(Asset { img, scale, stages: e.stages.clone(), category: default_cat(e.category, cat), clip: e.clip, outside_levels: e.outside_levels })
         };
         for e in &m.tiles {
-            if let Some(a) = load(e, 8, Category::Foreground, &mut self.problems) {
+            if let Some(a) = load(e, Some(8), Category::Foreground, &mut self.problems) {
                 self.tiles.entry(e.key.clone()).or_default().insert(0, a);
             }
         }
         for e in &m.blocks {
-            if let Some(a) = load(e, 16, Category::Foreground, &mut self.problems) {
+            if let Some(a) = load(e, Some(16), Category::Foreground, &mut self.problems) {
                 self.blocks.entry(e.key.clone()).or_default().insert(0, a);
+            }
+        }
+        for e in &m.sprites {
+            if !e.key.starts_with('m') {
+                self.problems.push(format!("{}: sprite key {}: not a frame key (m{{MAPPING}}{{n|h}}{{BASE}})", m.name, e.key));
+                continue;
+            }
+            if let Some(a) = load(e, None, Category::Objects, &mut self.problems) {
+                self.sprites.entry(e.key.clone()).or_default().insert(0, a);
             }
         }
         for s in &m.sections {

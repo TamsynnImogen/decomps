@@ -36,7 +36,7 @@ this system, not a fact about the game.
 | Level terrain | **block** (16×16), or **section** for large features | Blocks are the game's own unit for the map and collision, reused heavily (200 blocks draw the whole stage), and replacements stay aligned with collision by construction. Trees, canopies, rock faces span many blocks with no repeat: sections are easier to paint convincingly |
 | Backgrounds | **section** (the whole plane B: 512×256 px in 0-0) | Small, unique, drawn by painters as one picture |
 | HUD | **tile** (8×8 per palette line) | Few, reused, independent of position |
-| Sprites | **frame** (whole animation frame, per mapping) | Pieces are arbitrary; artists draw frames. Not implemented yet (section 6) |
+| Sprites | **frame** (whole animation frame, per mapping and tile base) | Pieces are arbitrary; artists draw frames (section 3b) |
 
 Tiles are not used for the level: a 16×16 block is the smallest unit the
 level is built from, and its four tiles often only make sense together.
@@ -63,6 +63,82 @@ level is built from, and its four tiles often only make sense together.
 * Wrongly sized art is never stretched: the loader reports it and the
   original is kept. Pack file paths must stay inside the pack.
 
+## 3b. Sprite replacement
+
+**Unit and key.** One replacement per displayed animation frame, keyed
+`m{MAPPING:06X}{n|h}{BASE:04X}`: the ROM address of the frame's mapping,
+`n` or `h` (the frame word's mirror bit, bit 15), and the object's tile
+base (`+$04`). Mapping and base fix every piece's tile, flips, palette
+line, priority and offset, so the key names exactly what the original
+draws. It does not depend on the colours (fades, flashes), on which
+animation shows the frame (Mickey shares frames between animations) or on
+where the object is. Mickey's art is streamed per frame, but its art id is
+in the mapping header, so the key covers it too. Keys are specific to this
+ROM revision, like every address in the project.
+
+*Alternatives examined:* a hash of the drawn image (the artwork kit's
+provisional `s…` keys) changes with every fade step: the forest preview
+held 161 captures of 35 frames. Object type plus animation id plus frame
+is ambiguous (several types share tables; Mickey shows one mapping from
+several animations: 219 frames, 138 distinct keys) and misses frames drawn
+past the end of a list (below).
+
+**Which objects are on screen.** At the end of a frame's logic the game
+has built the sprite table in RAM; it reaches VRAM in the next VBlank. So
+the picture after frame N's logic shows the objects as they were after
+frame N−1's logic. Measured (`coi-sprite-check`): the objects of the
+frame before explain 99.9% of the drawn sprite pixels in three forest
+recordings, those of the same frame only 54–68%. `sprites::scan` reads
+the object slots (player `$FFDC00`, 48 at `$FFD000`, 15 at `$FFDC40`),
+skipping `+$02` bits 0 and 2 as `BuildObjectSprites` ($001AB6) does.
+It does **not** bound the frame index by the animation's frame count:
+the game draws the stored index as it is, and a frozen animation (`+$02`
+bit 1) can hold an index past the list. Mickey's one-frame bounce
+animation `$1C` sits at frame 1 and is drawn from the word after the list
+(578 frames of the 0-0 test run).
+
+**Where and in what order.** `sprites::place` predicts each object's
+pieces (`docs/sprites.md` placement, as `tools/assets/sprites.py`) and
+finds them in the sprite table as the VDP walks its links. That gives the
+object's draw order (its frontmost piece's rank), its box on screen (the
+original frame image's box) and, per pixel of the box, the priority and
+palette line of the frontmost piece. Objects with no piece in the table
+are not drawn.
+
+**Drawing.** Per output pixel, sprite candidates are the replaced objects
+whose box contains the pixel and, if the VDP's sprite pixel there belongs
+to no replaced object, that original pixel. They are composited front to
+back in the game's order (a transparent texel shows the next sprite),
+and the result goes between the planes with the frontmost contributor's
+priority, as on the VDP. A replaced object is drawn only on lines where
+the VDP drew its pieces: the game hides sprites behind the HUD with
+sprite masking (entries at x = 0), and the per-line limit applies the
+same way. A frame whose key is missing but whose mirror (`n`↔`h`) exists
+is drawn from the mirror flipped: every piece mirrors about the origin,
+so the image is exactly the flip. Fades follow the reference palette per
+palette line, as for planes.
+
+**Evidence.** Replacing every displayed object by its own original image
+at 4× must give exactly the classic picture: `coi-sprite-identity` does
+this on every third snapshot of all 33 recordings (11,053 pictures,
+including both boss runs, the attract mode and every stage's idle run):
+0 differing pixels. With every image stored under the mirror key (the
+flip path), forest_run, forest_moves and boss_0_5: 0. `present/tests/sprites.rs` does the same during real play
+(the stage bot, jumps included) and checks that no drawn sprite pixel
+lacks an owner.
+
+**Not covered.** A replacement is drawn inside the original frame's box
+only (its own alpha decides inside it); a sprite cut mid-line by the
+320-dots-per-line limit is drawn whole; sprites from the sprite table
+that no object slot accounts for stay original (none in the 0-0 run).
+
+**Fallback.** `Options::fallback`: where no replaced art is visible in an
+output pixel, the original enlarged (Original) or the Enhanced picture's
+pixel (Enhanced: Codex's coi-enhanced filter, copied to `enhance.rs` and
+computed only for the pixels that need it). The renderer only reads the
+machine, so gameplay cannot depend on the mode: the RAM digest of the
+whole 0-0 run is identical in Classic, Enhanced, HD and Hybrid.
+
 ## 4. Proof of concept: forest 0-0 (measured)
 
 * `coi-hd-export` writes template packs: 200 blocks, 9 section slots
@@ -88,35 +164,77 @@ level is built from, and its four tiles often only make sense together.
   misaligned by about 6 px) is why the first experiment was blurry: the
   art must be 4× the level, i.e. sections of 2,048×1,024 per 512×256.
 
-Performance (CPU reference renderer, one core, release build): 4× frame
-about 55–60 ms, 8× about 210 ms, 2× about 16 ms. Pack loading 5–250 ms.
-Decoded memory: 3.7 MiB for all 200 blocks at 4×, 76.5 MiB for every
-section of 0-0 at 4× plus the background. A real-time path needs the GPU
-(textures per block in an atlas, or sections as textures); not built yet.
+Performance (first version, one core): 4× frame about 55–60 ms. The
+renderer now splits rows over threads, composes front to back (stopping
+at the first opaque layer), skips block and tile lookups under sections
+and avoids libm calls in the inner loop: one core 37 ms, 16 threads
+5–7 ms for a forest frame at 4× (see section 7). Decoded memory: 3.7 MiB
+for all 200 blocks at 4×, 76.5 MiB for every section of 0-0 at 4× plus
+the background. A GPU path (sections and frames as textures) would free
+the CPU; not built (section 6).
 
-## 5. Graphics modes (design; frontend wiring pending)
+## 5. Graphics modes (`coi-hd-play --mode`; coi-enhanced wiring pending)
 
 * **Classic:** no packs (the faithful picture).
-* **Enhanced Classic:** Codex's whole-frame filter (enhanced/frontend,
-  Scale2x + 2× smoothing, 4×), or a generated Scale2x pack, which keeps
-  sprites separate from the planes.
+* **Enhanced:** Codex's whole-frame filter (Scale2x + 2× smoothing, 4×).
 * **HD Remastered:** packs in load order; anything missing falls back to
-  the packs before it (put the Scale2x pack first) and then the original.
-* **Hybrid:** `Options::enabled(Category)` turns categories on or off per
-  frame (`coi-hd-render --only foreground,hud`), so switching at run time
-  costs nothing.
+  the packs before it and then to the Original or Enhanced picture
+  (`--fallback original|enhanced`).
+* **Hybrid:** `--off CATEGORY,…` draws those categories from the fallback
+  instead of the packs: foreground, background, player, enemies, objects
+  (environmental sprites, platforms), collectibles, effects, hud.
+  Categories are per asset in the pack (sprite categories from
+  `data/object_categories.json` when a pack is built), checked per frame,
+  so switching at run time costs nothing.
 
 ## 6. Not done yet / open
 
-* Sprite replacement (player, enemies, objects, collectibles, effects) and
-  its exports with animation metadata. The faithful tools already draw
-  frames (tools/assets/sprites.py, export_player.py); the replacement
-  unit would be a mapping frame, keyed by its pieces' tile contents.
+* The artwork kit's sprite exports (coi-hd-kit) still use image-hash keys
+  and miss frames drawn past an animation's list (Mickey's bounce pose):
+  re-export with frame keys from play coverage (`coi-hd-play --missing`).
 * Menus, story screens and title (only in-level frames were examined).
 * Palette cycling under replacement art (stages with it: clock tower).
 * Map-slot animation (blocks written at run time) works as blocks but not
   under sections: not examined.
-* GPU renderer, atlases, streaming and frontend integration (waits for
-  Codex's frontend work, AGENTS.md rule 6 ownership).
+* GPU renderer, atlases, streaming and integration into coi-enhanced
+  (Codex's frontend, AGENTS.md rule 6 ownership). `coi-hd-play` is the
+  stand-alone test player until then.
 * Other stages: the exporter works from any in-level frame, but only 0-0
   was checked.
+
+## 7. Stage 0-0 HD test (environment v0.2, sprite and HUD previews)
+
+Packs: *Enchanted Forest HD – stage 0-0 environment* v0.2 (8 plane-A
+sections and the whole plane B), the forest sprite preview (converted by
+`tools/sprite_pack_from_preview.py`: 173 frame keys, 138 of them Mickey's;
+126 fade captures and 81 identical duplicates left out), the HUD preview
+(135 tiles). All three load together without merging (`--pack` three
+times), or as one pack made by `tools/merge_packs.py` (same picture, byte
+for byte). Load problems: none. Validator: environment and HUD 0 findings
+against the 0-0 templates; sprites 0 findings (`coi-hd-validate PACK
+--sprites ROM`).
+
+Run: `coi-hd-play --bot stage00` plays 0-0 from power-on with pad input
+only to the round exit (frames 2270–4942), deterministic.
+
+* **Gameplay:** RAM digest identical in Classic, Enhanced, HD (both
+  fallbacks), Hybrid, headless and in a real-time window.
+* **Coverage:** plane samples 99.7% from the packs (sections 89.2%, HUD
+  tiles 10.6%); 48 of 57 sprite frames shown are replaced, 1 is invisible
+  (the round-exit doorway draws a blank tile), 8 are missing: Mickey's
+  bounce pose (above) and the 7 frames of the hit-stars effect (type $03).
+  Still original: the 12 animation states of the sprout tiles (VRAM
+  365–368, never under sections) and score digits 1, 2, 4–9 (the HUD pack
+  was made while the score showed only 0). Exported with
+  `coi-hd-play --missing` for further painting.
+* **Placement:** section joins, background wrap, ground line, platform
+  edges and HUD were checked in close-ups: no seams from the renderer.
+  The v0.2 art itself repeats mirrored samples, visible as symmetric
+  patterns in rock faces and parts of the canopy, and keeps the original's
+  dithered transparency along the grass edge (a row of see-through dots).
+* **Performance** (Ryzen 7 260, 16 threads, 4×): render 7.3 ms average,
+  11.1 ms p99, 1% low 80 fps; in a vsync window the presented rate is the
+  game's 58.8–59.9 fps (the only drops are the game's own loading pauses,
+  equally in Classic), CPU about 3.5 cores, GPU about 8% busy. 317 PNG
+  files (87.5 MiB) decoded once at load in 0.25–0.45 s, none during play;
+  peak RSS 111 MiB headless. With 4 threads the 1% low drops to 58 fps.

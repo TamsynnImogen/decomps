@@ -227,3 +227,84 @@ mod tests {
         assert!(f.iter().any(|x| x.asset == "opaque" && x.text.contains("no transparency")));
     }
 }
+
+/// Checks a pack's sprite entries against the ROM: each key names a frame
+/// mapping (m{MAPPING}{n|h}{BASE}), the image is that frame's box times
+/// the scale, and it draws something. The silhouette is not checked here
+/// (it depends on the art in VRAM at run time): coi-hd-play reports
+/// sprites drawn with a wrong size, and coi-sprite-identity checks
+/// placement end to end.
+pub fn validate_sprites(pack: &Path, rom: &[u8]) -> Result<Vec<Finding>, String> {
+    use crate::sprites::{frame_size, mapping_at, parse_key};
+    let text = std::fs::read_to_string(pack.join("manifest.json")).map_err(|e| format!("manifest.json: {e}"))?;
+    let m: crate::pack::Manifest = serde_json::from_str(&text).map_err(|e| format!("manifest.json: {e}"))?;
+    let mut out = vec![];
+    let mut f = |level, asset: &str, text: String| out.push(Finding { level, asset: asset.to_string(), text });
+    let mut seen = std::collections::HashSet::new();
+    for e in &m.sprites {
+        if !seen.insert(e.key.clone()) {
+            f(Level::Error, &e.key, "duplicate key (only the last entry is used)".into());
+        }
+        let Some((addr, mirrored, _base)) = parse_key(&e.key) else {
+            f(Level::Error, &e.key, "not a frame key m{MAPPING:06X}{n|h}{BASE:04X}".into());
+            continue;
+        };
+        let Some((w, h)) = mapping_at(rom, addr, mirrored).as_ref().and_then(frame_size) else {
+            f(Level::Error, &e.key, format!("no frame mapping with pieces at ${addr:06X}"));
+            continue;
+        };
+        let scale = e.scale.unwrap_or(m.scale);
+        let img = match crate::hd::HdImage::load(&pack.join(&e.file)) {
+            Ok(i) => i,
+            Err(err) => {
+                f(Level::Error, &e.key, err);
+                continue;
+            }
+        };
+        if (img.w, img.h) != (w * scale, h * scale) {
+            f(Level::Error, &e.key, format!("{}: {}x{}, but the frame is {w}x{h}: needs {}x{} at scale {scale}", e.file, img.w, img.h, w * scale, h * scale));
+        }
+        if !img.px.chunks(4).any(|p| p[3] != 0) {
+            f(Level::Warning, &e.key, format!("{}: fully transparent", e.file));
+        }
+        if e.category.is_none() {
+            f(Level::Info, &e.key, "no category (counts as objects in Hybrid mode)".into());
+        }
+    }
+    Ok(out)
+}
+
+#[cfg(test)]
+mod sprite_tests {
+    use super::*;
+
+    #[test]
+    fn sprite_entries_are_checked_against_the_rom() {
+        // a ROM with one frame mapping at $100: one 16x8 piece (size 0b0100)
+        let mut rom = vec![0u8; 0x200];
+        rom[0x100..0x10B].copy_from_slice(&[0, 0, 0, 0, 0, 0, 0xF8, 0x04, 0x00, 0x10, 0xF8]);
+        let dir = std::env::temp_dir().join(format!("coi-sprite-val-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let png = |name: &str, w: u32, h: u32| {
+            let f = std::fs::File::create(dir.join(name)).unwrap();
+            let mut e = png::Encoder::new(f, w, h);
+            e.set_color(png::ColorType::Rgba);
+            e.write_header().unwrap().write_image_data(&vec![255; (w * h * 4) as usize]).unwrap();
+        };
+        png("good.png", 64, 32);
+        png("bad.png", 60, 32);
+        std::fs::write(
+            dir.join("manifest.json"),
+            r#"{"format":1,"name":"t","scale":4,"sprites":[
+                {"key":"m000100n0040","file":"good.png","category":"player"},
+                {"key":"m000100h0040","file":"bad.png","category":"player"},
+                {"key":"s0123","file":"good.png"},
+                {"key":"m000180n0000","file":"good.png"}]}"#,
+        )
+        .unwrap();
+        let f = validate_sprites(&dir, &rom).unwrap();
+        let errors: Vec<&str> = f.iter().filter(|x| x.level == Level::Error).map(|x| x.asset.as_str()).collect();
+        assert_eq!(errors, ["m000100h0040", "s0123", "m000180n0000"], "{f:?}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

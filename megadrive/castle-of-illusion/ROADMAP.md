@@ -123,3 +123,13 @@ version).
 Widescreen (design in docs/native-engine-architecture.md), HD
 replacements, audio replacements, modding tools, custom levels, Lua
 scripting, packaging for Linux/Windows/macOS/Steam Deck.
+
+Done so far (enhanced/features, docs in enhanced/features/docs): smooth
+fades; texture packs for planes and HUD (tiles, blocks, sections) and
+object sprites (frame keys, placed from the sprite table, exact against
+all 33 recordings); Classic / Enhanced / HD / Hybrid with Original or
+Enhanced fallback in the multithreaded CPU renderer; `coi-hd-play`
+(stand-alone HD test player with a pad-only stage 0-0 bot, coverage and
+benchmarks); the stage 0-0 HD test (hd-graphics.md section 7). Open: GPU
+path and wiring into coi-enhanced (Codex's frontend), sprite exports in
+the artwork kit with frame keys, saves, widescreen.

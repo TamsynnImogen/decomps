@@ -9,6 +9,8 @@ publish.workspace = true
 [dependencies]
 coi-recomp = { path = "../../../native/recomp" }
 coi-sound = { path = "../../../native/sound" }
+coi-platform = { path = "../../../native/platform" }
+coi-engine = { path = "../../../native/engine" }
 coi-fade = { path = "../fade" }
 png = "0.18"
 serde = { version = "1", features = ["derive"] }

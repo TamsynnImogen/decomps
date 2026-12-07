@@ -12,8 +12,12 @@ pub struct HdImage {
     pub px: Vec<u8>,
 }
 
+/// PNG files decoded so far (to show that none are decoded during play).
+pub static DECODED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
 impl HdImage {
     pub fn load(path: &Path) -> Result<HdImage, String> {
+        DECODED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let f = std::fs::File::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let mut d = png::Decoder::new(std::io::BufReader::new(f));
         d.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);

@@ -60,7 +60,7 @@ fn template_packs_render_the_classic_picture() {
             assert!(packs.problems.is_empty(), "{:?}", packs.problems);
             for state in [&m, &other] {
                 let mut out = Vec::new();
-                let (_, _, st) = render(state, &packs, &Options { scale, filter: Filter::Nearest, enabled: &|_| true }, &mut out);
+                let (_, _, st) = render(state, &packs, &Options::new(scale, Filter::Nearest, &|_| true), &mut out);
                 assert!(st.original_px * 10 < st.block_px + st.section_px, "art was not used: {st:?}");
                 let want = classic(state, scale);
                 let differ = out.iter().zip(&want).filter(|(a, b)| a != b).count();

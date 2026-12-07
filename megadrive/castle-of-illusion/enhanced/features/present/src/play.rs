@@ -159,3 +159,59 @@ pub fn drive(rom: Vec<u8>, mut step: impl FnMut(&mut M, u64) -> Option<u8> + 'st
     m.hook = None;
     m
 }
+
+/// Plays forest stage 0-0 from power-on with pad input only (no RAM
+/// writes): the title is passed with FOREST_SCRIPT's presses, then the
+/// player runs right, jumps every second and when stuck, and holds DOWN
+/// while falling (the bounce that defeats enemies). Deterministic.
+pub struct StageBot {
+    pub in_level_at: Option<u64>,
+    last_x: i32,
+    still: u32,
+    jump_at: u64,
+    pub max_x: i32,
+}
+
+impl StageBot {
+    pub fn new() -> StageBot {
+        StageBot { in_level_at: None, last_x: 0, still: 0, jump_at: 0, max_x: 0 }
+    }
+
+    pub fn step(&mut self, m: &M, f: u64) -> u8 {
+        const DOWN: u8 = 2;
+        const RIGHT: u8 = 8;
+        const C: u8 = 32;
+        let gs = m.ram.u16(0xF300);
+        if self.in_level_at.is_none() {
+            if gs == 0x0E {
+                self.in_level_at = Some(f);
+            } else {
+                return parse_script(FOREST_SCRIPT).iter().filter(|(s, n, _)| f >= *s && f < s + n).fold(0, |a, s| a | s.2);
+            }
+        }
+        if gs != 0x0E {
+            return 0;
+        }
+        let x = m.ram.u16(0xDC10) as i16 as i32;
+        self.max_x = self.max_x.max(x);
+        if x == self.last_x {
+            self.still += 1;
+        } else {
+            self.still = 0;
+        }
+        self.last_x = x;
+        let since = f - self.jump_at;
+        if since >= 60 || self.still > 20 && since > 30 {
+            self.jump_at = f;
+        }
+        let since = f - self.jump_at;
+        let vy = m.ram.u16(0xDC1C) as i16;
+        let mut keys = RIGHT;
+        if since < 14 {
+            keys |= C;
+        } else if vy > 0 {
+            keys |= DOWN;
+        }
+        keys
+    }
+}
