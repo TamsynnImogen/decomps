@@ -1,4 +1,4 @@
-# Player (partial)
+# Player — physics confirmed, states partly identified
 
 ## Identity — confirmed
 
@@ -45,6 +45,38 @@ same recordings.
 How the routines were found: one frame of `PlayerHandler` was executed on
 Unicorn from the emulator's RAM with a write hook on vx/vy; it reproduced
 the emulator's next-frame velocities exactly and named each writer.
+
+## States — partly identified
+
+`PlayerHandler` dispatches on `+$03` through `tbl_00AF5C` (51 entries,
+`$00AF5C`). Apart from 0 and the last four, states come in pairs: odd
+faces right, even faces left, and both run the same routine. The meanings
+below come from scripted input in the emulator (stage 0 unless noted,
+player kept alive), by `tools/trace_analyser/player_states.py`.
+Rows marked *code* come from the routine alone.
+
+| States | Routine | Seen when | Evidence |
+|---|---|---|---|
+| 0 | `$00AFC2` | initialisation | code |
+| 1/2 | `$00B0A8` | standing; Up alone changes nothing | emulator |
+| 3/4 | `$00B0BC` | walking | emulator |
+| 5/6 | `$00B0C8` | rising after a jump press | emulator |
+| 7/8 | `$00B0D4` | airborne without a jump: dropped in at the round start, after a teleport | emulator |
+| 9/10 | `$00B0E0` | airborne entry seen in the sinking-block drop and in the touch-damage run | emulator, meaning not settled |
+| `$0D`/`$0E` | `$00B0F8` | on the 2-0 slide block (type 4), before `$03` and the slide | emulator |
+| `$0F`/`$10` | `$00B10C` | crouching (Down) | emulator |
+| `$11`/`$12` | `$00B11C` | falling after a jump; friction `$1800` (Velocity rules) | emulator |
+| `$13`/`$14` | `PlayerBounceState` | bounce stance (docs/combat.md) | emulator |
+| `$15`/`$16` | `$00B15A` | throwing while standing | emulator |
+| `$17`/`$18` | `$00B166` | throwing in the air | emulator |
+| `$1B`/`$1C` | `$00B17E` | throwing while crouching | emulator |
+| `$1D`/`$1E` | `$00B18A` | sliding down a slide slope (types 4/5, docs/levels.md) | emulator (`test_collision_types_more`) |
+| `$1F`/`$20` | `$00B192` | the end of the sinking-block drop (sunk under) | emulator |
+| `$21`/`$22` | `$00B1C4` | dying (pit, last try), then state 0 | emulator |
+| `$25`/`$26` | `$00B1FA` | hanging from an object (`HangObject`; Jump lets go) | code |
+| `$27`/`$28` | `$00B292` | swimming (`PlayerSwimMove`) | emulator (4-1) |
+| `$2F`, `$30` | `$00B3CC`, `$00B404` | after the final boss: walking to the centre on his own | emulator (boss_fight.py) |
+| `$0B`/`$0C`, `$19`/`$1A`, `$23`/`$24`, `$29`–`$2E`, `$31`, `$32` | — | not seen in these runs | — |
 
 ## How these were measured
 
