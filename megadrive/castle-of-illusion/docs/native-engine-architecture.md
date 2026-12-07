@@ -28,6 +28,27 @@ routines").
 5. **Data-driven and moddable.** Game definitions, levels and assets load
    through the mod overlay; built-in content is the asset cache generated
    from the user's ROM.
+6. **Faithful and enhanced kept apart** (user decision, 2026-12-07). The
+   decomp and the faithful native game (`native/`: `coi`, verified
+   against the original frame by frame) are never edited for an
+   enhancement. Enhancements live in their own Cargo workspace,
+   `enhanced/`, which depends on the faithful crates by path and builds
+   its own binary; the faithful `coi` stays as it is, so there is always
+   a clean version to go back to (git tag `coi-m7`). Where an enhancement
+   needs to change behaviour, it uses an extension point in the faithful
+   crates (an override table entry like `OVERRIDES`, a host hook like
+   `rt::Event`, a render hook), added off by default and proven inert by
+   the existing tests.
+
+   ```
+   enhanced/                 (planned, M8)
+     Cargo.toml              workspace; path deps on ../native/*
+     frontend/               binary `coi-enhanced`: settings, mods, enhancements
+     widescreen/             wider presented view, camera override
+     render/                 HD / filtered presentation
+     audio/                  replacement music and effects
+     scripting/              Lua
+   ```
 
 ## Workspace (`native/`)
 

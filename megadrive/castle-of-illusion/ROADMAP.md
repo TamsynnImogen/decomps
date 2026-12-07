@@ -117,6 +117,9 @@ Open at the end of M7 (none blocks M8):
 * Coverage is that of the 33 recorded scenarios plus the scripted runs.
 
 ## M8 — Modern enhancements ⬜
+All of it under `enhanced/`, separate from the faithful game in
+`native/` (AGENTS.md rule 6; tag `coi-m7` is the clean faithful
+version).
 Widescreen (design in docs/native-engine-architecture.md), HD
 replacements, audio replacements, modding tools, custom levels, Lua
 scripting, packaging for Linux/Windows/macOS/Steam Deck.

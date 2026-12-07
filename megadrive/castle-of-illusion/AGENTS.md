@@ -21,6 +21,15 @@ PROGRESS.md and docs/methodology.md before substantial work.
 5. Bytes preserved by the rebuild are not "reverse engineered". Report code
    as understood only when its behaviour is documented, and as verified only
    when a test checks it (e.g. `tests/regression/test_routines.py`).
+6. **Keep the faithful game separate from enhancements** (user decision,
+   2026-12-07). Modern features (M8: widescreen, HD, audio replacements,
+   scripting, custom levels) live under `enhanced/`, never in `native/`,
+   `disassembly/`, `analysis/` or `tools/`. They build on the faithful
+   crates as dependencies. A change to a faithful crate is allowed only to
+   add an extension point that is off by default and leaves the faithful
+   game unchanged (`make native-test-all`, including the frame-snapshot
+   and sound tests, must pass unchanged). The tag `coi-m7` marks the clean
+   faithful version.
 
 ## Where knowledge lives
 
