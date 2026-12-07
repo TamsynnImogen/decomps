@@ -423,6 +423,46 @@ def test_collision_types_more(emu):
     assert 0x27 in {s["state"] for s in log}
 
 
+def test_bounce_and_touch(emu):
+    """docs/combat.md: in the forest (stage 0) a mushroom ($50, 200 points)
+    is bounced on from above after pressing jump in the air: it becomes
+    the score sparkle ($03), Score +200, and the player's vy is -3.125
+    (-6.125 with jump held) plus one frame of gravity. Walking into it
+    instead costs one POWER and starts 91 invincible frames."""
+    def s32(v):
+        return v - (1 << 32) if v & 0x80000000 else v
+
+    def tele(x, y):
+        emu.write(PLAYER + 0x10, (x << 16).to_bytes(4, "big"))
+        emu.write(PLAYER + 0x14, (y << 16).to_bytes(4, "big"))
+        emu.write(PLAYER + 0x18, bytes(8))
+    _start_stage(emu, 0)
+    tele(1400, 140)
+    emu.run(60)
+    mush = [0xD000 + 0x40 * k for k in range(48) if emu.u16(0xD000 + 0x40 * k) == 0x50]
+    assert mush
+    a = mush[0]
+    base = emu.save_state()
+    for hold, vy in ((False, -3.125), (True, -6.125)):
+        emu.load_state(base)
+        tele(emu.u16(a + 0x10), emu.u16(a + 0x14) - 70)
+        sc0 = emu.u32(0xF22C)
+        for f in range(40):
+            emu.run(1, {"C"} if f == 2 or (hold and f > 2) else set())
+            if emu.u16(a) == 3:
+                break
+        assert emu.u16(a) == 3 and emu.u32(0xF22C) - sc0 == 200
+        assert s32(emu.u32(PLAYER + 0x1C)) / 65536 == pytest.approx(vy + 0.166, abs=0.01)
+        assert emu.u16(0xF322) == 3
+    emu.load_state(base)
+    tele(emu.u16(a + 0x10) - 40, emu.u16(a + 0x14) - 2)
+    emu.run(2)
+    for _ in range(60):
+        emu.run(1, {"RIGHT"})
+    assert emu.u16(0xF322) == 2 and emu.u16(a) == 0x50
+    assert 0 < emu.u8(0xF446) <= 0x5B
+
+
 def _start_game(h, difficulty=0):
     h.load_state(h.boot_state)
     h.run(400)

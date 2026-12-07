@@ -6227,3 +6227,73 @@ name = "CreditsOrder"
 kind = "data"
 confidence = "strong"
 note = "14 byte pairs (title page, names page) printed in order by the credits ($008B98)."
+
+[[symbol]]
+addr = 0x0699CE
+name = "HitBoxes"
+kind = "data"
+confidence = "confirmed"
+note = "4-byte boxes (dy, height, dx, width; signed offsets from the object position). Object +$20 = body box index, +$21 = stomp/attack box index, both from the frame mapping header. docs/combat.md."
+
+[[symbol]]
+addr = 0x0092D2
+name = "TouchDamagePlayer"
+kind = "code"
+confidence = "confirmed"
+note = "a0 = object: unless invincible, dying or hanging, body box vs the player body box ($FFF330); overlap -> DamagePlayer. Emulator: walking into a mushroom costs one POWER."
+
+[[symbol]]
+addr = 0x009318
+name = "CheckBounced"
+kind = "code"
+confidence = "confirmed"
+note = "a0 = object: only while the player is in the bounce stance ($FFF40B); object stomp box (+$21) vs player attack box ($FFF338); a rising player only counts if not passing up through it. Hit: sets player +$31 bit 1, d7 = 1. Emulator: mushroom."
+
+[[symbol]]
+addr = 0x0093A2
+name = "CheckThrownItemHit"
+kind = "code"
+confidence = "strong"
+note = "a0 = object: body box vs the body box of each thrown item in the first 5 ObjectSlotsB slots (+$22 = 0); a hit clears the item slot, d7 = 1."
+
+[[symbol]]
+addr = 0x00941E
+name = "BuildPlayerBoxes"
+kind = "code"
+confidence = "confirmed"
+note = "PlayerBodyBox ($FFF330) and PlayerAttackBox ($FFF338) as (top, bottom, left, right) from the player position and its +$20/+$21 HitBoxes entries."
+
+[[symbol]]
+addr = 0x0004F0
+name = "DefeatEnemy"
+kind = "code"
+confidence = "confirmed"
+note = "Turns the object into the score sparkle $03 for $37 frames and adds its points (+$2E) to Score (loc_000504: variant, $2F frames). Emulator: mushroom +200."
+
+[[symbol]]
+addr = 0x00B128
+name = "PlayerBounceState"
+kind = "code"
+confidence = "confirmed"
+note = "Player bounce stance: arms $FFF40B; after a hit vy = -3.125 px/frame, -6.125 with jump held (emulator)."
+
+[[symbol]]
+addr = 0xFFFFF330
+name = "PlayerBodyBox"
+kind = "ram"
+confidence = "confirmed"
+note = "4 words top, bottom, left, right (BuildPlayerBoxes)."
+
+[[symbol]]
+addr = 0xFFFFF338
+name = "PlayerAttackBox"
+kind = "ram"
+confidence = "confirmed"
+note = "4 words top, bottom, left, right: the player stomp/attack box."
+
+[[symbol]]
+addr = 0xFFFFF40B
+name = "BounceArmed"
+kind = "ram"
+confidence = "confirmed"
+note = "Byte: 1 while the player is in the bounce stance; CheckBounced does nothing otherwise. Cleared each frame by PlayerHandler ($00AEB8)."
