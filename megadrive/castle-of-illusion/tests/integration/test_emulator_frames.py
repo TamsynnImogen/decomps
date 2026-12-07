@@ -594,3 +594,31 @@ def test_plane_b_parallax_model(emu):
             bounds = [emu.u16(0xFAE0 + 2 * i) for i in range(4)]
             want = follow_plane_b(*b, step_y, routine, emu.u16(0xFA84), emu.u16(0xFA80), bounds, clamp)
             assert want == (emu.u16(0xFAC4), emu.u16(0xFAC0)), (stage, k)
+
+
+def test_level_export_matches_game(emu, rom):
+    """tools/assets/export_levels.py against the game at the start of play
+    (docs/assets.md, "Levels"): the collision table, the plane A map and
+    every block definition the maps use equal work RAM in stages 0, 9, 21
+    and 27 (the final round). (Plane B's map RAM is reused
+    by the final boss, and some toy rounds change map blocks after the
+    start, so those are not compared here.)"""
+    import analyse
+    sys.path.insert(0, str(ROOT / "tools" / "assets"))
+    import export_levels
+    import render_round as rr
+    a = analyse.Analyser(rom.data, *analyse.load_symbols(ROOT / "analysis" / "symbols.toml")).run()
+    for stage in (0, 9, 21, 27):
+        _start_stage(emu, stage)
+        lv, rd = emu.u16(0xFF44), emu.u16(0xFF46)
+        ram, vram, cram, calls = rr.build_state(rom.data, a, lv, rd)
+        hdr = rr.round_header(rom.data, lv, rd)
+        r = emu.ram()
+        col = export_levels.collision_table(rom.data, rr.u16(rom.data, hdr + 4))
+        assert list(r[0x1400:0x1500]) == col, stage
+        pa = export_levels.plane_header(rom.data, hdr + 14)
+        m, n = pa["map_ram"] & 0xFFFF, pa["rows"] * pa["width"]
+        assert r[m:m + n] == ram[m:m + n], stage
+        used = set(ram[m:m + n])
+        for b in used:
+            assert r[8 * b:8 * b + 8] == ram[8 * b:8 * b + 8], (stage, b)

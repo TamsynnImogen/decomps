@@ -90,6 +90,37 @@ palettes as JSON + swatches, and `manifest.json` with ROM offsets,
 formats, evidence and SHA-256 of every output. Same ROM in → identical
 files out. The output is the game's content: keep it local.
 
+## Level export — confirmed (collision, maps, used block definitions)
+
+`tools/assets/export_levels.py` (also run by `make extract`) writes every
+round to `extracted/levels/L-R/` (git-ignored):
+
+* `round.json`: the decoded round header (scroll and parallax routines,
+  collision table number, camera window, both planes' start, size and map
+  address), the stage number, both block maps, both sets of block
+  definitions (tile, palette line, flips, priority), the 256-entry
+  collision type table and the collision type of every plane A block, the
+  object placements (spawn grid and groups, start objects; `spawns.py`),
+  the 64-colour palette, and the loads that built the round: every art
+  block with its ROM address, VRAM address and tile range, and every
+  palette, from the level start and from the round setup code. That last
+  list is the tileset ↔ palette association.
+* `plane_a.png`, `plane_b.png`; `manifest.json` with SHA-256 per file.
+  Output is byte-identical between runs.
+
+State comes from `render_round.build_state` (level-start loads replayed,
+round setup run on the 68000 emulator). Checked against the game at the
+start of play in all 28 stages: the collision table is identical in all
+28; the plane A map in 26 (toy rounds 1-0 and 1-1 have 26 and 182 blocks
+changed by the time play starts; which code changes them is not yet
+traced); every block definition a map uses is identical in all of them.
+Plane B's map matches everywhere except the final round, whose map RAM
+(`$FF5000`) the final boss reuses. Two findings: collision table 13 (the
+final round) is the last in the bank and shorter than 256 bytes, so the
+game's copy runs past the decompressed data into zeros; definitions of
+blocks no map uses are leftover RAM and differ from the reconstruction.
+Integration test `test_level_export_matches_game` (stages 0, 9, 21, 27).
+
 ## Levels (from ArtLists and the demos)
 
 `CurrentLevel` (`$FFFF44`) selects the `ArtLists` group and
