@@ -127,6 +127,14 @@ flip path), forest_run, forest_moves and boss_0_5: 0. `present/tests/sprites.rs`
 (the stage bot, jumps included) and checks that no drawn sprite pixel
 lacks an owner.
 
+**Fades.** The game fades by scaling each colour component by step/64
+and truncating ($07C2FE), so dark colours reach black long before bright
+ones. While a palette line is fading, a plane pixel is darkened by the
+luminance ratio of the original colour it replaces (reference palette
+against CRAM), not the line's average, so bright grass stays visible
+while the trees go dark, as in the original. Outside fades the output is
+unchanged.
+
 **Same key, other art.** Mapping and base do not pin down the tiles'
 contents when art is loaded per scene: the title-screen Mickey (type $30,
 `m04F422n8090`) has the key of a frame captured in the attract scene with

@@ -2,6 +2,8 @@
   "about": "Hybrid-mode category per object type id (docs/objects.md descriptions). Used by pack builders to label sprite entries; the renderer reads the category from the pack. Types not listed default to 'objects'. Extend as packs cover more stages.",
   "player": "player",
   "types": {
+    "$03": "effects",
+    "$07": "objects",
     "$0B": "objects",
     "$0C": "collectibles",
     "$30": "objects",

@@ -168,6 +168,12 @@ struct Ctx<'a, 'p> {
     in_level: bool,
     /// Per palette line, per channel: current / reference brightness.
     fade: [[f32; 3]; 4],
+    /// Per colour, while its line fades: current / reference luminance of
+    /// that colour (negative: use the line's `fade`). The game's fade
+    /// ($07C2FE: each component times step / 64, truncated) turns dark
+    /// colours black long before bright ones, so a plane pixel is faded
+    /// like the original colour it replaces.
+    colour_fade: [f32; 64],
     pw: usize,
     ph: usize,
     cam_x: i64,
@@ -204,6 +210,18 @@ pub fn render<'p>(m: &M, packs: &'p Packs, o: &Options, out: &mut Vec<u32>) -> (
                 if refr > 0.0 {
                     *fc = (cur / refr).clamp(0.0, 1.0);
                 }
+            }
+        }
+    }
+    let mut colour_fade = [-1f32; 64];
+    if let Some(r) = stage.and_then(|st| packs.reference_palettes.get(&st)) {
+        let lum = |c: [f32; 3]| 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+        for (i, cf) in colour_fade.iter_mut().enumerate() {
+            let line = i / 16;
+            let fading = fade[line].iter().sum::<f32>() < 3.0 * 0.97;
+            let (cur, refr) = (lum(rgb_f(pal[i])), lum(rgb_f(r[i])));
+            if fading && i % 16 != 0 && refr > 0.0 {
+                *cf = (cur / refr).clamp(0.0, 1.0);
             }
         }
     }
@@ -288,6 +306,7 @@ pub fn render<'p>(m: &M, packs: &'p Packs, o: &Options, out: &mut Vec<u32>) -> (
         stage,
         in_level,
         fade,
+        colour_fade,
         pw,
         ph,
         cam_x: m.ram.u16(0xFA84) as i64,
@@ -456,8 +475,9 @@ fn row<'p>(c: &Ctx<'_, 'p>, fr: &mut Frame<'p>, st: &mut Stats, y: usize, l: &Li
                         if a.clip && !p.opaque() {
                             col = [0.0; 4];
                         }
+                        let cf = if p.opaque() { c.colour_fade[p.c as usize & 63] } else { -1.0 };
                         for k in 0..3 {
-                            col[k] *= c.fade[line][k];
+                            col[k] *= if cf >= 0.0 { cf } else { c.fade[line][k] };
                         }
                     }
                     (col, asset.is_some())

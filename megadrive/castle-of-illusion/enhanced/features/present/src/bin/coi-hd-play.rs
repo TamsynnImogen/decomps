@@ -16,6 +16,8 @@
 //! effects, hud). --bot stage00 stops 120 frames after the stage ends.
 //! --missing DIR: the original art of everything drawn without a
 //! replacement (sprite frames, plane and HUD cells) with metadata.
+//! --all-sprites: with --missing, export every sprite frame shown (for
+//! redrawing), not only those without a replacement.
 //! --hud-tiles T,T,...: with --missing, also these VRAM tiles (palette
 //! line 0) as HUD cells when no pack replaces them, even if not drawn in
 //! this run (e.g. score digits the run never showed).
@@ -245,6 +247,7 @@ fn main() {
     let start = Instant::now();
     let cpu0 = cpu_seconds();
     let missing_on = missing_dir.is_some();
+    let all_sprites = flag("--all-sprites");
     let hud_tiles: Vec<u16> = opt("--hud-tiles").map_or(vec![], |v| v.split(',').filter(|x| !x.is_empty()).map(|x| x.parse().unwrap()).collect());
     let trace_path = opt("--trace").map(PathBuf::from);
     let trace = trace_path.as_ref().map(|_| Rc::new(RefCell::new(Vec::<String>::new())));
@@ -302,7 +305,7 @@ fn main() {
                             if let Some((img, org, lines)) = render_mapping(&m.vdp.vram[..], &pal, &mp, u.obj.base) {
                                 a.images.insert(coi_present::pack::fnv64(img.px.iter().map(|p| (p[3] != 0) as u8)));
                                 let b = brightness(&img.px);
-                                if missing_on && u.status != SpriteStatus::Replaced && a.best.as_ref().is_none_or(|x| b > x.0) {
+                                if missing_on && (all_sprites || u.status != SpriteStatus::Replaced) && a.best.as_ref().is_none_or(|x| b > x.0) {
                                     a.best = Some((b, img, org, u.obj.clone(), lines));
                                 }
                             }
