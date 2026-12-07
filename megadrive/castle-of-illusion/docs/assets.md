@@ -72,10 +72,10 @@ Current result: **155 Nemesis blocks (242,793 bytes), 74 Enigma
 (51,698 bytes), 36 palettes**, no overlaps. With the 73,978 bytes of
 traced code, about 72% of the ROM is now classified.
 
-Not yet covered: uncompressed art (for example the player's frames,
-streamed by `LoadPlayerArt` from the table at `$016B80`), sprite mappings,
-animation scripts, level layouts and object placement, collision data,
-palettes loaded by indexed `lea (tbl,pc,dn)` forms, sound data.
+Since covered elsewhere: the player's uncompressed art (docs/sprites.md,
+`export_player.py`), sprite mappings and animations, level layouts,
+object placement and collision (Level export below), sound data
+(docs/sound.md), text (docs/text.md).
 
 ## Extraction
 
@@ -108,13 +108,15 @@ round to `extracted/levels/L-R/` (git-ignored):
 * `plane_a.png`, `plane_b.png`; `manifest.json` with SHA-256 per file.
 * `sprites/TT_AA_FF.png`: every frame of every animation of the round's
   regular enemies (per-round table `EnemyGfxTable` `$0589FC`: type, tile
-  base, points), drawn with the round's tiles and palette; `enemies` in
-  `round.json` gives each animation's delay and each frame's pieces. 162
-  animations, 603 frames over all rounds. An animation is dropped (and
-  listed under `rejected_animation_ids`) when a frame draws tiles outside
-  the art the round loaded: 4 cases (`$35` in 1-1 and 1-2, `$6A` in 4-2,
-  `$32` in 5-0), whose art comes from elsewhere. Bosses, the player and
-  objects outside the enemy table are not in this export.
+  base, points) and of its start objects (the six bosses, doors, gems,
+  set pieces; tile base from the handler's own store), drawn with the
+  round's tiles and palette; `enemies` in `round.json` gives each
+  animation's delay and each frame's pieces. 715 frames over all rounds.
+  An animation is dropped (and listed under `rejected_animation_ids`)
+  when a frame draws tiles outside the art the round loaded (art that
+  other code supplies later). Colours are the round's start palette (the
+  final round's is dimmed). The player is exported separately
+  (`export_player.py`, docs/sprites.md).
   Output is byte-identical between runs.
 
 State comes from `render_round.build_state` (level-start loads replayed,

@@ -57,3 +57,21 @@ handler and the first animation id that handler sets. The animation-id
 choice is heuristic (first `moveq #n,d0` before a set-animation call, or
 `move.b #n,(+$0A)`); types `$33 $38 $56 $59` find none, and one sprite in
 1-2 renders garbled (wrong id or tiles not loaded statically).
+
+## Player art — confirmed (drawn frames match the game's Mickey)
+
+The player's tiles are streamed, not resident. The player's animation
+stepper (`$00C5DC`) copies header byte 5 of each new frame's mapping to
+`+$30` and sets `$FFF404` bit 0; `LoadPlayerArt` (`$00D486`) then uploads
+32 uncompressed tiles (1,024 bytes) from `PlayerArt[id − 1]` (`$016B80`,
+72 pointers) to VRAM `$0800` (tile `$40`, the player's tile base).
+Id 0 uploads nothing (`$00D49A`).
+
+The player's animation table `$021A56` has 40 animations (the table ends
+where the first animation starts, offset `$50`), 240 frames.
+`tools/assets/export_player.py` draws every frame with its art (forest
+palette) and each art block, into `extracted/player/` (git-ignored).
+Animations `$4A` and `$4E` contain frames with id 0. Other code sets those
+animations (`$002950`–`$0029E0`; bank `$07` at `$07B3AC`, `$07B916`) and
+puts its own art at those tiles. Those 21 frames are listed but not
+drawn.

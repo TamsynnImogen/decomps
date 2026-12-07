@@ -149,14 +149,22 @@ def export_enemies(d, analysis, level, rnd, vram, cram, out_dir: Path, loaded=()
     sprites.round_enemies): each animation id the handler sets (static
     search, sprites.type_sprite_setup), every frame drawn with the round's
     VRAM and palette as sprites/TT_AA_FF.png (unset pixels black), and its
-    mapping pieces and timing in the returned list. Bosses and objects not
-    in that table are not included (their art is loaded by their own code)."""
+    mapping pieces and timing in the returned list. Also the round's start
+    objects (bosses, set pieces), with the tile base their handler stores."""
     import sprites
     from montage import write_png
     out = []
-    for t, (base, pts) in sorted(sprites.round_enemies(d, level, rnd).items()):
-        tables, _, ids = sprites.type_sprite_setup(analysis, t)
-        ent = dict(type=f"${t:02X}", tile_base=f"${base:04X}", points=pts, animations=[])
+    jobs = [(t, base, pts, "enemy_table") for t, (base, pts) in sorted(sprites.round_enemies(d, level, rnd).items())]
+    # Start objects (bosses and fixed set pieces): tile base and table from
+    # the handler's own immediate stores (first found), no points.
+    _, starts = spawns.start_objects(d, level, rnd)
+    for t in sorted({o["type"] for o in starts} - {j[0] for j in jobs}):
+        tables, bases, _ = sprites.type_sprite_setup(analysis, t, limit=3000)
+        if tables and bases:
+            jobs.append((t, bases[0], None, "start_object"))
+    for t, base, pts, source in jobs:
+        tables, _, ids = sprites.type_sprite_setup(analysis, t, limit=3000 if source == "start_object" else 600)
+        ent = dict(type=f"${t:02X}", source=source, tile_base=f"${base:04X}", points=pts, animations=[])
         for tb in tables[:1]:
             for aid in ids:
                 try:
