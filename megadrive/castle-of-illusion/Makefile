@@ -30,6 +30,7 @@ disasm:
 extract: disasm
 	$(PY) tools/assets/extract.py
 	$(PY) tools/assets/export_levels.py
+	$(PY) tools/assets/text.py --out extracted/text
 
 verify:
 	$(PY) tools/binary_compare/compare.py "$$($(PY) tools/common/rom.py)" build/coi.bin --map build/coi.map.json

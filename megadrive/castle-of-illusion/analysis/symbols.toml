@@ -6192,3 +6192,38 @@ name = "WindowVPosShadow"
 kind = "ram"
 confidence = "confirmed"
 note = "Word copy of the VDP window vertical position command ($92xx): written with VDP_CTRL at $07AB8C/$07AB94, then stepped by 1 and re-sent ($07B2A6, $07B8C6, $07B8E0) to slide the window."
+
+[[symbol]]
+addr = 0x0590B6
+name = "PrintTextPage4"
+kind = "code"
+confidence = "confirmed"
+note = "d3 = page, d0 = VDP address: PrintTextPage with 4 lines, attribute $2000."
+
+[[symbol]]
+addr = 0x0590BC
+name = "PrintTextPage"
+kind = "code"
+confidence = "confirmed"
+note = "d3 = page (TextPages), d2 = lines-1, d0 = VDP address, d6 = attribute: 37 characters per line, tile = code + $10 + d6."
+
+[[symbol]]
+addr = 0x07C156
+name = "PrintTextRecord"
+kind = "code"
+confidence = "confirmed"
+note = "a1 = text record: long VDP address, word columns-1, rows-1, attribute+offset, then the bytes (docs/text.md)."
+
+[[symbol]]
+addr = 0x057D76
+name = "TextPages"
+kind = "data"
+confidence = "confirmed"
+note = "35 long pointers to text pages (docs/text.md; tools/assets/text.py). Every page decodes with the font read from VRAM."
+
+[[symbol]]
+addr = 0x058978
+name = "CreditsOrder"
+kind = "data"
+confidence = "strong"
+note = "14 byte pairs (title page, names page) printed in order by the credits ($008B98)."

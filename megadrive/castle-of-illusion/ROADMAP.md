@@ -36,8 +36,11 @@ the ROM; inventory with evidence; deterministic extraction of tiles,
 tilemaps, palettes (docs/assets.md). Sprite mappings and animation
 format done (docs/sprites.md). Audio: chip register logs (VGM) recorded
 from the game for all sound-test entries; a data-driven sequencer model
-predicts all 24,171 FM key-ons and 205,356 PSG tone writes in them exactly (docs/sound.md). Next: palette↔tileset association, level
-layouts export, collision, audio.
+predicts all 24,171 FM key-ons and 205,356 PSG tone writes in them exactly (docs/sound.md). Levels: every round exported (maps, block definitions, collision,
+objects, art and palette loads = tileset↔palette association), checked
+against the game in all 28 stages (export_levels.py). Text: all 35 pages
+and 19 message records decoded, font read from VRAM (docs/text.md).
+Next: audio.
 Tiles → sprites/mappings → animations → tilemaps/levels → collision →
 palettes → audio → text. Depends on compression analysis (verify each
 decompressor by executing the ROM routine, as for the RNG). Output formats
