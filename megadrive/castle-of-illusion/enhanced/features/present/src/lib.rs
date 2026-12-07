@@ -8,6 +8,11 @@
 //! (AGENTS.md rule 6).
 
 pub mod hd;
+pub mod export;
+pub mod pack;
+pub mod play;
+pub mod render_hd;
+pub mod validate;
 
 use coi_recomp::vdp::Vdp;
 

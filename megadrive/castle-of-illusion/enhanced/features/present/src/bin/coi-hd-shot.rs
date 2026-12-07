@@ -8,39 +8,9 @@
 
 use coi_present::hd::{HdImage, HdPlane};
 use coi_present::{console_palette, layers, MAX_W, H};
-use coi_recomp::rt::Event;
-use std::cell::RefCell;
 use std::path::Path;
-use std::rc::Rc;
 
 const S: usize = 4;
-
-struct Stop;
-
-fn parse_script(s: &str) -> Vec<(u64, u64, u8)> {
-    s.split(',')
-        .filter(|x| !x.is_empty())
-        .map(|item| {
-            let (when, keys) = item.split_once(':').unwrap();
-            let (f, n) = when.split_once('+').unwrap();
-            let mut b = 0u8;
-            for k in keys.split('+') {
-                b |= match k {
-                    "UP" => 1,
-                    "DOWN" => 2,
-                    "LEFT" => 4,
-                    "RIGHT" => 8,
-                    "B" => 16,
-                    "C" => 32,
-                    "A" => 64,
-                    "START" => 128,
-                    _ => panic!("button {k}"),
-                };
-            }
-            (f.parse().unwrap(), n.parse().unwrap(), b)
-        })
-        .collect()
-}
 
 fn write_png(path: &str, w: usize, h: usize, rgb: &[u32]) {
     let f = std::fs::File::create(path).unwrap();
@@ -57,38 +27,12 @@ fn main() {
     let out = args[2].clone();
     let opt = |k: &str| args.iter().position(|a| a == k).map(|i| args[i + 1].clone());
     let frame: u64 = opt("--frame").map_or(3000, |v| v.parse().unwrap());
-    let script = parse_script(&opt("--script").unwrap_or(
+    let script = coi_present::play::parse_script(&opt("--script").unwrap_or(
         "1000+10:START,1200+10:START,1400+10:START,1600+10:START,1800+10:START,2000+10:START,2200+10:START,2600+1400:RIGHT".into(),
     ));
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
 
-    let mut m = coi_recomp::machine(rom.clone());
-    m.native_player = true;
-    let got = Rc::new(RefCell::new(None));
-    let g = got.clone();
-    let mut fr = 0u64;
-    m.hook = Some(Box::new(move |m, e| match e {
-        Event::FrameEnd => fr = m.frames,
-        Event::VBlank => {
-            m.pad = script.iter().filter(|(f, n, _)| fr >= *f && fr < f + n).fold(0, |a, s| a | s.2);
-        }
-        Event::FrameLogicDone => {
-            if fr + 1 >= frame {
-                *g.borrow_mut() = Some(());
-                std::panic::resume_unwind(Box::new(Stop));
-            }
-        }
-    }));
-    let pc = m.reset();
-    let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| m.run_from(pc)));
-    if let Err(p) = r {
-        if !p.is::<Stop>() {
-            std::panic::resume_unwind(p);
-        }
-    }
-    m.hook = None;
-    assert!(got.borrow().is_some());
-
+    let m = coi_present::play::play_to(rom.clone(), frame, &script);
     let stage = m.ram.u16(0xFF42);
     let (level, round) = (m.rom[0x9FF0 + 0] as usize, 0usize);
     let _ = (level, round);

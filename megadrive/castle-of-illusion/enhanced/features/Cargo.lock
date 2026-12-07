@@ -55,6 +55,8 @@ dependencies = [
  "coi-recomp",
  "coi-sound",
  "png",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
