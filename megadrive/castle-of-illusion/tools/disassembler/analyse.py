@@ -170,7 +170,9 @@ class Analyser:
             if in_rom(s.addr) and s.kind in ("code", "data", "table"):
                 self.a.symbols[s.addr] = s
             else:
-                self.a.ext_symbols[s.addr] = s
+                # a structure and its first field may share an address
+                key = s.addr if s.addr not in self.a.ext_symbols else (s.addr, s.name)
+                self.a.ext_symbols[key] = s
         self.manual_tables = tables
 
     # -------------------------------------------------------------- helpers

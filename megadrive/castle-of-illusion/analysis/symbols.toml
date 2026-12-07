@@ -100,6 +100,7 @@ note = "Unrolled move.l (a1)+,(a2)+ x32. Callers enter part-way in to copy fewer
 [[symbol]]
 addr = 0xFFFFFF60
 name = "RamVectors"
+size = 0x78
 kind = "ram"
 confidence = "confirmed"
 note = "RAM copy of RamVectorStubs."
@@ -338,6 +339,7 @@ note = "bit 0: VBlankHandler DMAs PaletteBuffer (64 words) to CRAM and clears th
 [[symbol]]
 addr = 0xFFFFF780
 name = "PaletteBuffer"
+size = 0x80
 kind = "ram"
 confidence = "confirmed"
 note = "64 words: DMA source for CRAM $0000 (VDP regs $93/$94 = $0040 words; $95-$97 = source $FFF780>>1)."
@@ -345,6 +347,7 @@ note = "64 words: DMA source for CRAM $0000 (VDP regs $93/$94 = $0040 words; $95
 [[symbol]]
 addr = 0xFFFFF500
 name = "SpriteTableBuffer"
+size = 0x280
 kind = "ram"
 confidence = "confirmed"
 note = "$280 bytes (80 sprites x 8): DMA source for the sprite attribute table at VRAM $A800 (VBlankMode 0,1,4,5) or $B800 (modes 2,3)."
@@ -352,6 +355,7 @@ note = "$280 bytes (80 sprites x 8): DMA source for the sprite attribute table a
 [[symbol]]
 addr = 0xFFFFEC00
 name = "HScrollBuffer"
+size = 0x380
 kind = "ram"
 confidence = "strong"
 note = "DMA source for the H-scroll table: $400 bytes to VRAM $BC00 (modes 2,3) or $300 bytes to VRAM $AC00 (mode 4)."
@@ -592,6 +596,7 @@ confidence = "confirmed"
 [[symbol]]
 addr = 0xFFFFD000
 name = "ObjectSlots"
+size = 0xC00
 kind = "ram"
 confidence = "strong"
 note = "48 slots x $40 bytes, run by RunObjectSlots from $0018BE."
@@ -606,6 +611,7 @@ note = "The player's $40-byte slot (type id 1). Confirmed in Genesis Plus GX: +$
 [[symbol]]
 addr = 0xFFFFDC40
 name = "ObjectSlotsB"
+size = 0x3C0
 kind = "ram"
 confidence = "strong"
 note = "15 slots x $40 bytes, run after ObjectSlotDC00."
@@ -4260,6 +4266,7 @@ note = "Word: palette fade to run: -1 fades PaletteBuffer out over 64 steps, +1 
 [[symbol]]
 addr = 0xFFFFF800
 name = "PaletteTarget"
+size = 0x80
 kind = "ram"
 confidence = "strong"
 note = "64 colours: target palette of fades (LoadPaletteTarget writes it; sub_07C2A2/sub_07C310 scale it into PaletteBuffer)."
@@ -5950,3 +5957,19 @@ name = "UpdateScroll"
 kind = "code"
 confidence = "strong"
 note = "Per frame: ScrollPlaneApply for plane A, UpdateParallax, then plane B either through ScrollPlaneApply (clamped) or, with bit 0 of $FF9800, unclamped with the per-line scroll paths ($FF9870 = 2 or 3)."
+
+[[symbol]]
+addr = 0xFFFFFA80
+name = "PlaneStateA"
+kind = "ram"
+size = 0x40
+confidence = "confirmed"
+note = "Plane A scroll state block (docs/levels.md, Camera): +0 Y, +4 X, +8 map pointer, +$C rows, +$E width, +$14/+$18 previous Y/X, +$1C/+$1E step, +$20..+$26 clamps, +$28 VDP command for the exposed row/column, +$3E redraw flag."
+
+[[symbol]]
+addr = 0xFFFFFAC0
+name = "PlaneStateB"
+kind = "ram"
+size = 0x40
+confidence = "confirmed"
+note = "Plane B scroll state block, same layout as PlaneStateA."

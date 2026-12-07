@@ -85,7 +85,14 @@ class Emitter:
         self.probe = probe
         self.ext_by24 = {}
         for s in a.ext_symbols.values():
-            self.ext_by24[s.addr & 0xFFFFFF] = s
+            k = s.addr & 0xFFFFFF
+            # a field name beats a structure that starts at the same address
+            if k not in self.ext_by24 or (self.ext_by24[k].size and not s.size):
+                self.ext_by24[k] = s
+        # Sized RAM structures (symbol `size`): an operand inside one is
+        # written as Name+offset when no symbol starts at that address.
+        self.ext_ranges = sorted((s.addr & 0xFFFFFF, (s.addr & 0xFFFFFF) + s.size, s)
+                                 for s in a.ext_symbols.values() if s.size)
         self.stats = {"insn": 0, "insn_raw": 0, "data_bytes": 0,
                       "table_bytes": 0}
 
@@ -105,6 +112,11 @@ class Emitter:
             s = self.ext_by24.get(v24)
             if s:
                 return _ext_expr(s, value, kind)
+            for lo, hi, s in self.ext_ranges:
+                if lo < v24 < hi:
+                    e = _ext_expr(s, (value - (v24 - lo)) & 0xFFFFFFFF, kind)
+                    if e:
+                        return f"{e}+0x{v24 - lo:x}" if e == s.name else f"({e})+0x{v24 - lo:x}"
             return None
         if kind == "imm_small":
             # Byte/word immediates are symbolic only when declared as a

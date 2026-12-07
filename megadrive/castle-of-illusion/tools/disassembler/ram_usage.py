@@ -70,6 +70,12 @@ def main(argv=None):
     a = analyse.Analyser(rom.data, *analyse.load_symbols(ROOT / "analysis" / "symbols.toml")).run()
     syms = tomllib.load(open(ROOT / "analysis" / "symbols.toml", "rb"))["symbol"]
     named = {s["addr"] & 0xFFFFFF: s["name"] for s in syms if s.get("kind") == "ram"}
+    # addresses inside a sized structure count as named (Name+offset)
+    for s in syms:
+        if s.get("kind") == "ram" and s.get("size"):
+            base = s["addr"] & 0xFFFFFF
+            for x in range(base + 1, base + s["size"]):
+                named.setdefault(x, f"{s['name']}+${x - base:X}")
     code_names = {s["addr"]: s["name"] for s in syms if s.get("kind") == "code"}
     labels = sorted(set(code_names) | {t for i in a.instructions.values() if i.flow == "call" and i.target is not None for t in [i.target]})
     def owner(x):
