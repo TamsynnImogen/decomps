@@ -29,7 +29,7 @@ SHA-256 `2d535ff7eda650a64a9093ba6fabf8d5ac87801b898a76b591db41a1c8e47c4f`.
   reference core over 4,000 frames of title, intro and play: loudness
   envelope correlation 0.977, log-spectrum correlation median 0.873,
   level 0.92. Not bit-exact; see docs/native-engine-architecture.md,
-  "Sound".
+  "Sound". Accepted as variance for now (user decision).
 * Found on the way: the original's loads run with VBlank masked for up
   to 88 frames, at about 14,360 translated instructions a frame; the
   driver writes only 0 to the YM2612's SSG-EG registers in every

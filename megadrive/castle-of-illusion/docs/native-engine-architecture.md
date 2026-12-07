@@ -251,6 +251,10 @@ Verification:
 
 Open: the YM2612 and PSG output is not compared sample by sample with a
 known-accurate model, and the FM/PSG mixing level is chosen, not measured.
+The user accepted this variance (write order and synthesis not
+bit-exact) as acceptable for now, 2026-12-07; improving it later means
+replacing `ym2612.rs`/`psg.rs` or calibrating when sound commands arrive,
+measured with the tools above.
 
 ## Platform evaluation: SDL3 and wgpu
 

@@ -111,6 +111,9 @@ Open at the end of M7 (none blocks M8):
 * Sound commands reach the driver at an estimated point in the frame, so
   the driver's two timer paths sometimes interleave differently; the
   YM2612/PSG model is not bit-exact and the FM/PSG mix level is chosen.
+  **Accepted variance (user decision, 2026-12-07):** acceptable for now;
+  the audio is likely to change later. `recomp/tests/sound.rs` keeps the
+  measured agreement as the floor.
 * Coverage is that of the 33 recorded scenarios plus the scripted runs.
 
 ## M8 — Modern enhancements ⬜
