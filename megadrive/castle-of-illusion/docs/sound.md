@@ -319,3 +319,18 @@ after the key-on, key-off timing, PSG noise, and sound effects.
   the native port.
 * Name the remaining effect ids from their sites (most are boss
   actions); confirm the tentative meanings in the emulator.
+
+## Audio export — confirmed (rendered by the game's driver)
+
+`tools/assets/export_audio.py` (`make extract`) writes every song (27 ids)
+and effect (40 ids) as 16-bit stereo 44,100 Hz WAV to
+`extracted/audio/` (git-ignored), with a manifest (lengths, leading
+silence trimmed, SHA-256). Each id is started from the quiet options
+screen by writing it to the Z80 mailbox (songs `$1C0C`, effects `$1C0A`,
+as `PlaySound` does) and the emulator's audio output is recorded: songs
+for 60 s (`--song-seconds`) or until 3 s of silence (`$8A`, `$92`, `$99`
+and `$9C` end by themselves), effects until 1 s of silence. Effects `$B3`
+and `$C8` (same data) never fall silent and are cut at 15 s. Output is
+byte-identical between runs. Loop points are not exported. VGM logs of
+the same sounds: `tools/trace_analyser/sound_log.py` (needs the trace
+core).

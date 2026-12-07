@@ -106,6 +106,15 @@ round to `extracted/levels/L-R/` (git-ignored):
   palette, from the level start and from the round setup code. That last
   list is the tileset ↔ palette association.
 * `plane_a.png`, `plane_b.png`; `manifest.json` with SHA-256 per file.
+* `sprites/TT_AA_FF.png`: every frame of every animation of the round's
+  regular enemies (per-round table `EnemyGfxTable` `$0589FC`: type, tile
+  base, points), drawn with the round's tiles and palette; `enemies` in
+  `round.json` gives each animation's delay and each frame's pieces. 162
+  animations, 603 frames over all rounds. An animation is dropped (and
+  listed under `rejected_animation_ids`) when a frame draws tiles outside
+  the art the round loaded: 4 cases (`$35` in 1-1 and 1-2, `$6A` in 4-2,
+  `$32` in 5-0), whose art comes from elsewhere. Bosses, the player and
+  objects outside the enemy table are not in this export.
   Output is byte-identical between runs.
 
 State comes from `render_round.build_state` (level-start loads replayed,

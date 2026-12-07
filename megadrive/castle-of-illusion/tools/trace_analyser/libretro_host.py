@@ -196,6 +196,21 @@ class LibretroHost:
                 o ^= 1
             C.memset(self._ram_ptr + o, b, 1)
 
+    def av_info(self):
+        """(fps, audio sample rate) as the core reports them."""
+        class Geometry(C.Structure):
+            _fields_ = [("base_width", C.c_uint), ("base_height", C.c_uint), ("max_width", C.c_uint),
+                        ("max_height", C.c_uint), ("aspect_ratio", C.c_float)]
+
+        class Timing(C.Structure):
+            _fields_ = [("fps", C.c_double), ("sample_rate", C.c_double)]
+
+        class AvInfo(C.Structure):
+            _fields_ = [("geometry", Geometry), ("timing", Timing)]
+        info = AvInfo()
+        self.lib.retro_get_system_av_info(C.byref(info))
+        return info.timing.fps, info.timing.sample_rate
+
     def u8(self, addr):
         return self.ram()[addr & 0xFFFF]
 

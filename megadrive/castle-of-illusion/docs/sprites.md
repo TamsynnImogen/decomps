@@ -19,8 +19,10 @@ few fixed HUD sprites, then every object in the display queues
 | `+$02` bit 1 | animation frozen; bit 3 = position already in screen space |
 
 * **Animation table:** word offsets from the table start, indexed by `+$0A`.
-* **Animation:** byte last frame index, byte delay (frames per step), then
-  one word per frame: (offset + 2) from the start of this word list; bit 15
+* **Animation:** byte frame count n, byte delay (frames per step), then
+  n words, one per frame (`BuildObjectSprites` `$001ADA`: frame + 1, back
+  to 0 when it reaches n; an earlier version of this page called the byte
+  the last frame index, which made exports draw one frame too many): (offset + 2) from the start of this word list; bit 15
   = draw this frame mirrored.
 * **Frame mapping:** byte n−1 (negative: nothing drawn), five header bytes
   (bytes 1–2 are copied to `+$20/+$21`, bytes 3–4 instead when mirrored —

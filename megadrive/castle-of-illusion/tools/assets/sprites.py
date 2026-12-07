@@ -5,7 +5,7 @@ Format, from the sprite builder `BuildObjectSprites` ($001AB6):
 
 * Animation table (object +$06): word offsets, indexed by the animation id
   (object +$0A, an even byte offset), from the table start.
-* Animation: byte (last frame index), byte (frame delay), then one word
+* Animation: byte (frame count n), byte (frame delay), then one word
   per frame: (offset + 2) from the word list start, bit 15 = draw
   mirrored.
 * Frame mapping: byte n-1 (negative = nothing drawn), 5 header bytes
@@ -46,10 +46,11 @@ class Piece:
 
 
 def animation(rom, table, anim_id):
-    """(last frame index, delay, [frame words])."""
+    """(frame count, delay, [frame words]). The count is the wrap point of
+    the frame index ($001ADA: addq / cmp / reset to 0)."""
     a = table + _u16(rom, table + anim_id)
-    last, delay = rom[a], rom[a + 1]
-    return last, delay, [_u16(rom, a + 2 + 2 * i) for i in range(last + 1)]
+    count, delay = rom[a], rom[a + 1]
+    return count, delay, [_u16(rom, a + 2 + 2 * i) for i in range(count)]
 
 
 def frame_mapping(rom, table, anim_id, frame):

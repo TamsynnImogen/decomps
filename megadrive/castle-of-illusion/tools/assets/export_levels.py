@@ -16,6 +16,10 @@ Per round, into OUT/L-R/ (git-ignored: game content):
   that built the round: what art went to which VRAM address and which
   palettes were applied (the tileset <-> palette association).
 * plane_a.png, plane_b.png: the planes drawn from that data.
+* sprites/TT_AA_FF.png: every frame of every animation of the round's
+  regular enemies (type, animation id, frame), drawn with the round's
+  tiles and palette; "enemies" in round.json lists them with timing and
+  mapping pieces (export_enemies).
 
 The state comes from render_round.build_state(execute=True): the
 level-start loads replayed statically, then the round setup routine run
@@ -122,6 +126,65 @@ def art_loads(d, level, rnd, calls):
     return out
 
 
+def frame_plausible(pieces, base, loaded):
+    """A frame is kept only if it looks like a mapping for this art: at
+    most 24 pieces, offsets within +-96 pixels, and every tile it draws
+    inside art the round loaded. The static search can pick up animation
+    ids that belong to another table of the same handler; read with the
+    wrong table they decode as garbage, and this filter drops them."""
+    if not pieces or len(pieces) > 24:
+        return bool(not pieces)
+    for p in pieces:
+        if abs(p.dx) > 96 or abs(p.dy) > 96:
+            return False
+        t0 = (p.tile + base) & 0x7FF
+        for t in range(t0, t0 + p.width * p.height // 64):
+            if not any(a <= t < b for a, b in loaded):
+                return False
+    return True
+
+
+def export_enemies(d, analysis, level, rnd, vram, cram, out_dir: Path, loaded=()):
+    """Every regular enemy of the round (the per-round table $0589FC,
+    sprites.round_enemies): each animation id the handler sets (static
+    search, sprites.type_sprite_setup), every frame drawn with the round's
+    VRAM and palette as sprites/TT_AA_FF.png (unset pixels black), and its
+    mapping pieces and timing in the returned list. Bosses and objects not
+    in that table are not included (their art is loaded by their own code)."""
+    import sprites
+    from montage import write_png
+    out = []
+    for t, (base, pts) in sorted(sprites.round_enemies(d, level, rnd).items()):
+        tables, _, ids = sprites.type_sprite_setup(analysis, t)
+        ent = dict(type=f"${t:02X}", tile_base=f"${base:04X}", points=pts, animations=[])
+        for tb in tables[:1]:
+            for aid in ids:
+                try:
+                    count, delay, words = sprites.animation(d, tb, aid)
+                except IndexError:
+                    continue
+                if not 0 < count <= 64:
+                    continue
+                frames = []
+                maps = [sprites.frame_mapping(d, tb, aid, f) for f in range(count)]
+                if not all(frame_plausible(m[2], base, loaded) for m in maps):
+                    ent.setdefault("rejected_animation_ids", []).append(aid)
+                    continue
+                for f in range(count):
+                    mir, hdr, pcs = maps[f]
+                    w, h, rows, origin = sprites.render_frame(pcs, mir, base, vram, cram)
+                    name = f"{t:02X}_{aid:02X}_{f:02X}.png"
+                    if w:
+                        (out_dir / "sprites").mkdir(parents=True, exist_ok=True)
+                        write_png(out_dir / "sprites" / name, w, h, rows)
+                    frames.append(dict(png=name if w else None, mirrored=mir, origin=list(origin),
+                                       pieces=[dict(dx=p.dx, dy=p.dy, width=p.width, height=p.height,
+                                                    tile=f"${p.tile:04X}") for p in pcs]))
+                ent["animations"].append(dict(table=f"${tb:06X}", id=aid, delay=delay, frames=frames))
+        out.append(ent)
+    return out
+
+
 def export_round(d, analysis, level, rnd, out_dir: Path):
     from montage import write_png
     ram, vram, cram, calls = rr.build_state(d, analysis, level, rnd)
@@ -155,6 +218,8 @@ def export_round(d, analysis, level, rnd, out_dir: Path):
                    art=art_loads(d, level, rnd, [c for c in calls + static_setup])),
     )
     out_dir.mkdir(parents=True, exist_ok=True)
+    loaded = [(a["first_tile"], a["first_tile"] + a["tiles"]) for a in data["loads"]["art"]]
+    data["enemies"] = export_enemies(d, analysis, level, rnd, vram, cram, out_dir, loaded)
     (out_dir / "round.json").write_text(json.dumps(data, indent=1, default=_jsonable) + "\n")
     for pl in "ab":
         w, h, rows = rr.render_plane(d, ram, vram, cram, level, rnd, pl)
@@ -186,9 +251,10 @@ def main(argv=None):
             if args.only and f"{lv}-{r}" not in args.only:
                 continue
             data = export_round(rom.data, a, lv, r, out / f"{lv}-{r}")
-            files = sorted((out / f"{lv}-{r}").iterdir())
+            rd = out / f"{lv}-{r}"
+            files = sorted(f for f in rd.rglob("*") if f.is_file())
             manifest.append(dict(round=f"{lv}-{r}", stage=data["stage"],
-                                 files={f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in files}))
+                                 files={str(f.relative_to(rd)): hashlib.sha256(f.read_bytes()).hexdigest() for f in files}))
             print(f"{lv}-{r}: stage {data['stage']}, A {len(data['plane_a']['map'][0])}x{len(data['plane_a']['map'])}, "
                   f"collision table {data['header']['collision_table']}, "
                   f"{sum(len(g['records']) for g in data['objects']['spawn_list']['groups'].values())} placed objects")
