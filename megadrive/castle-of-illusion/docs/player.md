@@ -76,7 +76,12 @@ Rows marked *code* come from the routine alone.
 | `$25`/`$26` | `$00B1FA` | hanging from an object (`HangObject`; Jump lets go) | code |
 | `$27`/`$28` | `$00B292` | swimming (`PlayerSwimMove`) | emulator (4-1) |
 | `$2F`, `$30` | `$00B3CC`, `$00B404` | after the final boss: walking to the centre on his own | emulator (boss_fight.py) |
-| `$0B`/`$0C`, `$19`/`$1A`, `$23`/`$24`, `$29`–`$2E`, `$31`, `$32` | — | not seen in these runs | — |
+| `$0B`/`$0C` | `$00B0EC` | landing with horizontal speed from states `$0F`–`$1C` (`$00B994`); seen once, after walking off the 2-0 slide | code; emulator (once) |
+| `$19`/`$1A` | `$00B172` | throwing from the bounce stance (`$00B8D8`: airborne, Shot pressed, an item left and a free item slot) | code |
+| `$23` | `$00B1E8` | knocked down for `$7F` frames: `$FFF444` bit 0 is set by `sub_0092B2`, the touch check used by the rolling apples (`$54`, `$57`) and the dark ball (`$4C`) (`$00CA4A`) | code |
+| `$29`/`$2A` | `$00B2A2` | entered when trigger zone `$0F` sets `$FFF44D` (`$00B59A`): position saved to `$FFF35E`/`$FFF360`, sound `$B4`, animation `$48`, routine chosen by the zone's parameter. In 2-0 (zones 1–5, in the water) the player is carried off and reappears elsewhere about 110 frames later (zone 1: from (1208, 608) to (856, 149)) | code; emulator |
+| `$2B`/`$2C` | `$00B322` | entered when trigger zone `$8F` sets `$FFF452` (`$00B56C`): velocity cleared, `PlayerDying` = 1 (so nothing hurts him meanwhile). In 3-1 the two zones at x 1264 move the player between y 480 and y 992 (about 145 frames) | code; emulator |
+| `$24`, `$2D`/`$2E`, `$31`, `$32` | `$00B1E8`, `$00B386`, `$00B460`, `$00B47C` | not seen, setters not traced | — |
 
 ## How these were measured
 

@@ -71,3 +71,19 @@ ns['_start_stage'](h,9); h.run(200); tele(234*16+8,3*16-40)
 print(f'{"slide 2-0 long":28s}',seqp([set()]*200+[{'RIGHT'}]*60+[{'C'}]*3+[set()]*60))
 ns['_start_stage'](h,0); h.run(400)
 print(f'{"walk 400 frames right":28s}',seqp([{'RIGHT'}]*400))
+
+# trigger zones: $0F in 2-0 (state $29), $8F in 3-1 (state $2B)
+import json
+for rnd,st,t in (('2-0',9,0x0F),('3-1',14,0x8F)):
+    d=json.load(open(ROOT / 'extracted' / 'levels' / rnd / 'round.json'))
+    recs=[r for r in d['objects']['start_objects']['records'] if r['type']==t]
+    print(rnd,hex(t),[(r['x'],r['y'],r['param']) for r in recs])
+    for r in recs[:3]:
+        ns['_start_stage'](h,st); h.run(100)
+        oc.teleport(h,r['x']-60,r['y']-30)
+        out=[]
+        for f in range(200):
+            oc.keep_alive(h); h.run(1,{'RIGHT'} if f<120 else set())
+            s=(h.u8(P+3),h.u8(0xF44D),h.u8(0xF452),h.u8(0xF448+0x0) if False else 0)
+            if not out or out[-1][1:]!=s: out.append((f,)+s)
+        print('  zone at',r['x'],r['y'],'param',r['param'],'->',[(f,hex(a),b,c) for f,a,b,c,_ in out][:14],'pos',h.u16(P+0x10),h.u16(P+0x14),'gs',hex(h.u16(0xF300)))
