@@ -114,8 +114,8 @@ round to `extracted/levels/L-R/` (git-ignored):
   animation's delay and each frame's pieces. 715 frames over all rounds.
   An animation is dropped (and listed under `rejected_animation_ids`)
   when a frame draws tiles outside the art the round loaded (art that
-  other code supplies later). Colours are the round's start palette (the
-  final round's is dimmed). The player is exported separately
+  other code supplies later). Colours are the round's start palette
+  (Mizrabel in the final round comes out dim; not compared with the game). The player is exported separately
   (`export_player.py`, docs/sprites.md).
   Output is byte-identical between runs.
 

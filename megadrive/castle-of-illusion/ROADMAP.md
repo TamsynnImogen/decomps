@@ -30,22 +30,24 @@ Camera dead zone and bounds: reference model exact on every frame
 Player movement/physics, collision, camera, enemies, bosses, levels.
 Depends on M2 objects + input; strongly helped by M5 traces.
 
-## M4 — Asset pipeline 🔶
-Done: compression formats (Nemesis, Enigma) and palettes verified against
-the ROM; inventory with evidence; deterministic extraction of tiles,
-tilemaps, palettes (docs/assets.md). Sprite mappings and animation
-format done (docs/sprites.md). Audio: chip register logs (VGM) recorded
-from the game for all sound-test entries; a data-driven sequencer model
-predicts all 24,171 FM key-ons and 205,356 PSG tone writes in them exactly (docs/sound.md). Levels: every round exported (maps, block definitions, collision,
-objects, art and palette loads = tileset↔palette association), checked
-against the game in all 28 stages (export_levels.py). Text: all 35 pages
-and 19 message records decoded, font read from VRAM (docs/text.md).
-Next: audio.
-Tiles → sprites/mappings → animations → tilemaps/levels → collision →
-palettes → audio → text. Depends on compression analysis (verify each
-decompressor by executing the ROM routine, as for the RNG). Output formats
-per the project brief (PNG/JSON/JSON5/WAV-FLAC-OGG), with ROM offsets,
-compression and ids recorded; deterministic, cache in `extracted/`.
+## M4 — Asset pipeline ✅
+`make extract` produces, from the user's ROM, into the git-ignored
+`extracted/` (deterministic, SHA-256 manifests):
+* tiles, tilemaps, palettes (Nemesis/Enigma verified; docs/assets.md);
+* levels: every round's maps, block definitions, collision, object
+  placement, art and palette loads (tileset↔palette), plane PNGs, checked
+  against the game in all 28 stages (export_levels.py);
+* sprites: every animation frame of each round's enemies and start
+  objects incl. the six bosses (715 frames), and the player's 40
+  animations with streamed art (export_player.py; docs/sprites.md);
+* text: all 35 pages, credits and 19 message records (docs/text.md);
+* audio: all 27 songs and 40 effects as WAV rendered by the game's own
+  driver (export_audio.py), VGM logs (sound_log.py), the song/effect data
+  parsed, and a sequencer model that predicts every FM key-on and PSG tone
+  write of 25 songs (docs/sound.md).
+Open: loop points for the WAVs; volumes/envelopes/voices in the
+sequencer model (needed for a native renderer, M7); 4 enemy animations
+whose art is supplied by other code are not drawn.
 
 ## M5 — Verification infrastructure 🔶
 | Item | State |
