@@ -1,4 +1,4 @@
-# Player ↔ object interaction — confirmed (bounce, touch damage), strong (thrown items)
+# Player ↔ object interaction — confirmed
 
 ## Boxes
 
@@ -66,5 +66,7 @@ death flag (player `+$31` bit 2) and takes a TRY. It plays sound `$A3`.
 into the mushroom instead costs one POWER, starts the invincibility timer,
 and the mushroom stays.
 
-Not yet checked in the emulator: the thrown-item hit and the
-rising-player rule.
+In the same test, an item thrown with Shot (A) from 90 px away uses one
+item, and the mushroom turns into `$03` for +200, without touching POWER.
+
+Not yet checked in the emulator: the rising-player rule.

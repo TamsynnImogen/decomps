@@ -461,6 +461,17 @@ def test_bounce_and_touch(emu):
         emu.run(1, {"RIGHT"})
     assert emu.u16(0xF322) == 2 and emu.u16(a) == 0x50
     assert 0 < emu.u8(0xF446) <= 0x5B
+    # a thrown item (Shot, A) from 90 px away: one item used, same result
+    emu.load_state(base)
+    emu.write(0xF320, (5).to_bytes(2, "big"))
+    tele(emu.u16(a + 0x10) - 90, emu.u16(a + 0x14) - 2)
+    emu.run(20, {"RIGHT"})
+    emu.run(1)
+    sc0 = emu.u32(0xF22C)
+    for f in range(60):
+        emu.run(1, {"A"} if f < 3 else set())
+    assert emu.u16(0xF320) == 4 and emu.u32(0xF22C) - sc0 == 200
+    assert emu.u16(a) in (0, 3) and emu.u16(0xF322) == 3
 
 
 def test_boss_health_forest(emu):

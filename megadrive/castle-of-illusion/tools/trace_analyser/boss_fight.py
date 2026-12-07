@@ -2,7 +2,10 @@
 """Fight each boss in the emulator and record its health field
 (docs/bosses.md).
 
-    boss_fight.py [STAGE ...]      default: all six boss stages
+    boss_fight.py [--hard] [STAGE ...]   default: all six boss stages
+
+--hard writes Difficulty ($FFFF0D) = 1 on every frame until the round
+is running, as the options screen would have set it.
 
 The player is kept alive (POWER, tries and invincibility rewritten each
 frame, as object_census.keep_alive does) and teleported above a live
@@ -43,8 +46,25 @@ def field_value(r, typ, off):
     return None
 
 
-def fight(h, stage, frames=40000):
-    assert oc.reach_gameplay_at(h, stage), stage
+def reach(h, stage, difficulty=0):
+    """object_census.reach_gameplay_at, with Difficulty forced."""
+    h.load_state(h.boot_state)
+    for i in range(6000):
+        h.write(0xFF0D, bytes([difficulty]))
+        if i < 400:
+            h.run(1)
+            continue
+        if h.u16(0xF300) == 0x0E and h.u16(PLAYER) == 1 and h.u16(0xFF42) == stage:
+            h.run(40)
+            return True
+        if h.u16(0xF300) != 0x0E:
+            h.write(0xFF42, stage.to_bytes(2, "big"))
+        h.run(1, {"START"} if (i // 8) % 2 else set())
+    return False
+
+
+def fight(h, stage, frames=40000, difficulty=0):
+    assert reach(h, stage, difficulty), stage
     typ, off = WATCH[stage]
     seq, k, cooldown, end = [], 0, 0, None
     for i in range(frames):
@@ -96,8 +116,9 @@ def main(argv=None):
     h = LibretroHost(find_rom(), workdir=str(ROOT / "build" / "emu"))
     h.calibrate_ram_order()
     h.boot_state = h.save_state()
-    for stage in [int(a) for a in argv] or WATCH:
-        seq, end = fight(h, stage)
+    hard = "--hard" in argv
+    for stage in [int(a) for a in argv if a != "--hard"] or WATCH:
+        seq, end = fight(h, stage, difficulty=int(hard))
         typ, off = WATCH[stage]
         print(f"stage {stage}: ${typ:02X} +${off:02X} {seq}; {end or 'still in the round'}", flush=True)
 

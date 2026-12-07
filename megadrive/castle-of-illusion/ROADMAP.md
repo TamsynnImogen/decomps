@@ -34,8 +34,7 @@ points, emulator-tested (docs/combat.md). Bosses: health, hit weights and
 end condition for all six, each beaten in the emulator (docs/bosses.md,
 boss_fight.py).
 Open: boss attack patterns and timings; what drops the 2-3 statue
-pieces; Hard-mode boss health only from code; thrown-item hit not
-emulator-tested; per-enemy behaviours beyond the object table
+pieces; per-enemy behaviours beyond the object table
 (docs/objects.md) are not written up.
 
 ## M4 — Asset pipeline ✅
